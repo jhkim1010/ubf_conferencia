@@ -24,6 +24,22 @@ String airportKey(Object? raw) {
   return s;
 }
 
+/// 주최국. 국제 수양회가 아니거나 모르면 null — 그때는 아무도 빼지 않는다.
+String? hostCountryOf(Map<String, dynamic>? program) =>
+    program?['program_type'] == 'international'
+    ? program!['host_country'] as String?
+    : null;
+
+/// 주최국에서 오는 사람인가.
+bool isHostCountry(Map<String, dynamic> r, String? hostCountry) =>
+    hostCountry != null && r['country'] == hostCountry;
+
+/// 도착 비행에 넣을 줄인가 — 비행을 적었고, 주최국 사람이 아니다(2026-11).
+/// 주최국 사람은 마중이 필요 없다. 섞이면 공항에 보낼 차가 남는다.
+/// 서버의 arrival_flight_count 와 같은 규칙이다.
+bool arrivalRow(Map<String, dynamic> r, String? hostCountry) =>
+    r['arrival_flight'] != null && !isHostCountry(r, hostCountry);
+
 /// 도착 날(yyyy-MM-dd). 모르면 ''.
 String arrivalDayKey(Map<String, dynamic> r) {
   final f = r['arrival_flight'] as Map?;
@@ -41,6 +57,8 @@ int arrivalHeads(Map<String, dynamic> r) {
   for (final c in (r['companions'] as List?) ?? const []) {
     if (c is! Map) continue;
     if (c['registersSeparately'] == true) continue;
+    // 자기 계정으로도 등록했으면 그 줄에서 센다(companion_cover.js).
+    if (c['hasOwnRegistration'] == true) continue;
     if (c['sameFlightAsPrimary'] == false) continue;
     n++;
   }
@@ -54,6 +72,8 @@ int otherFlightCompanions(Map<String, dynamic> r) {
   for (final c in (r['companions'] as List?) ?? const []) {
     if (c is! Map) continue;
     if (c['registersSeparately'] == true) continue;
+    // 자기 계정으로도 등록했으면 그 줄에서 센다(companion_cover.js).
+    if (c['hasOwnRegistration'] == true) continue;
     if (c['sameFlightAsPrimary'] == false) n++;
   }
   return n;

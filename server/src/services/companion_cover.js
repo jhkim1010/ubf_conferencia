@@ -86,3 +86,36 @@ export async function registrationsNamed(programId, names, exceptId) {
   `;
   return regs.filter((r) => keys.has(nameKey(r.real_name))).map((r) => r.id);
 }
+
+/// 자기 계정으로도 등록한 동반자 줄의 id 들. 명단이 이 동반자를 두 번
+/// 세지 않도록 표시하는 데 쓴다 — 그 사람은 자기 줄로 이미 센다.
+export async function coveredCompanionIds(programId) {
+  const ids = new Set();
+  for (const v of (await loadCoverMap(programId)).values()) {
+    ids.add(v.companionId);
+  }
+  return ids;
+}
+
+/// 동반 인원 가운데 외국에서 오는 사람. 동반자는 나라를 적지 않으므로
+/// 대표자의 나라를 따른다. 국제 수양회가 아니면(주최국을 모르면) null —
+/// "외국 n명" 을 아예 안 보여 주는 규칙(foreign_registrations)과 같다.
+export async function jointCompanionForeign(programId) {
+  const rows = await sql`
+    SELECT c.id,
+           (r.country IS NOT NULL AND r.country <> p.host_country) AS foreign
+      FROM companions c
+      JOIN registrations r ON r.id = c.registration_id
+      JOIN programs p ON p.id = r.program_id
+     WHERE r.program_id = ${programId}
+       AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+       AND c.registers_separately = false
+  `;
+  const [program] = await sql`
+    SELECT (program_type = 'international' AND host_country IS NOT NULL) AS intl
+      FROM programs WHERE id = ${programId}
+  `;
+  if (!program?.intl) return null;
+  const covered = await coveredCompanionIds(programId);
+  return rows.filter((c) => c.foreign === true && !covered.has(c.id)).length;
+}

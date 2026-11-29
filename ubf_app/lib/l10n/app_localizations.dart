@@ -8585,6 +8585,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{regs} registrations · {companions} companions'**
   String sumWantingBreakdown(int regs, int companions);
+
+  /// No description provided for @dashStatTotalInclCompanions.
+  ///
+  /// In en, this message translates to:
+  /// **'{regs} registrations + {companions} companions'**
+  String dashStatTotalInclCompanions(int regs, int companions);
+
+  /// No description provided for @xlsMenuAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tables in one Excel file'**
+  String get xlsMenuAll;
+
+  /// No description provided for @xlsMenuAllSub.
+  ///
+  /// In en, this message translates to:
+  /// **'One sheet per table'**
+  String get xlsMenuAllSub;
+
+  /// No description provided for @xlsMenuOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One table at a time'**
+  String get xlsMenuOne;
+
+  /// No description provided for @xlsMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Building the Excel file…'**
+  String get xlsMaking;
+
+  /// No description provided for @xlsSheetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get xlsSheetSummary;
+
+  /// No description provided for @xlsSheetCompanions.
+  ///
+  /// In en, this message translates to:
+  /// **'Companions'**
+  String get xlsSheetCompanions;
+
+  /// No description provided for @xlsSheetServiceRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Service roles'**
+  String get xlsSheetServiceRoles;
+
+  /// No description provided for @xlsSheetDeparture.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure flights'**
+  String get xlsSheetDeparture;
+
+  /// No description provided for @xlsColPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get xlsColPrimary;
+
+  /// No description provided for @xlsColSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Registers separately'**
+  String get xlsColSeparate;
+
+  /// No description provided for @xlsColSameFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Same flight'**
+  String get xlsColSameFlight;
+
+  /// No description provided for @xlsColPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get xlsColPaid;
+
+  /// No description provided for @xlsColTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour'**
+  String get xlsColTour;
+
+  /// No description provided for @xlsColKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get xlsColKind;
+
+  /// No description provided for @xlsKindSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Self'**
+  String get xlsKindSelf;
+
+  /// No description provided for @xlsKindCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion'**
+  String get xlsKindCompanion;
+
+  /// No description provided for @xlsColResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Can help with'**
+  String get xlsColResources;
+
+  /// No description provided for @xlsColNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get xlsColNote;
+
+  /// No description provided for @xlsColRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get xlsColRole;
+
+  /// No description provided for @xlsColStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get xlsColStatus;
+
+  /// No description provided for @xlsColLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get xlsColLead;
+
+  /// No description provided for @xlsColHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get xlsColHeads;
+
+  /// No description provided for @xlsColFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Flight'**
+  String get xlsColFlight;
+
+  /// No description provided for @xlsColAirport.
+  ///
+  /// In en, this message translates to:
+  /// **'Airport'**
+  String get xlsColAirport;
+
+  /// No description provided for @xlsColAirportAsTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Airport (as typed)'**
+  String get xlsColAirportAsTyped;
+
+  /// No description provided for @xlsColTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get xlsColTime;
+
+  /// No description provided for @xlsColTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket'**
+  String get xlsColTicket;
+
+  /// No description provided for @xlsColCancelledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled on'**
+  String get xlsColCancelledAt;
+
+  /// No description provided for @xlsColCancelledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by'**
+  String get xlsColCancelledBy;
+
+  /// No description provided for @xlsColReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get xlsColReason;
+
+  /// No description provided for @xlsColRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get xlsColRefunded;
+
+  /// No description provided for @xlsColItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get xlsColItem;
+
+  /// No description provided for @xlsColValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get xlsColValue;
+
+  /// No description provided for @xlsSumPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Total people (incl. companions)'**
+  String get xlsSumPeople;
+
+  /// No description provided for @xlsSumRegs.
+  ///
+  /// In en, this message translates to:
+  /// **'Registrations'**
+  String get xlsSumRegs;
+
+  /// No description provided for @xlsSumCompanions.
+  ///
+  /// In en, this message translates to:
+  /// **'Companions coming along'**
+  String get xlsSumCompanions;
+
+  /// No description provided for @xlsSumForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'From abroad (incl. companions)'**
+  String get xlsSumForeign;
+
+  /// No description provided for @xlsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get xlsYes;
+
+  /// No description provided for @xlsSumTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour · {name}'**
+  String xlsSumTour(String name);
+
+  /// No description provided for @xlsSumArrAirport.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival airport · {name}'**
+  String xlsSumArrAirport(String name);
+
+  /// No description provided for @xlsSumArrDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival date · {name}'**
+  String xlsSumArrDay(String name);
 }
 
 class _AppLocalizationsDelegate

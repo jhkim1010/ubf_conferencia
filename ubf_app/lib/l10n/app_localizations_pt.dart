@@ -4813,4 +4813,138 @@ class AppLocalizationsPt extends AppLocalizations {
   String sumWantingBreakdown(int regs, int companions) {
     return '$regs inscrições · $companions acompanhantes';
   }
+
+  @override
+  String dashStatTotalInclCompanions(int regs, int companions) {
+    return '$regs inscrições + $companions acompanhantes';
+  }
+
+  @override
+  String get xlsMenuAll => 'Todas as tabelas em um só Excel';
+
+  @override
+  String get xlsMenuAllSub => 'Uma planilha por tabela';
+
+  @override
+  String get xlsMenuOne => 'Uma tabela por vez';
+
+  @override
+  String get xlsMaking => 'Criando o arquivo Excel…';
+
+  @override
+  String get xlsSheetSummary => 'Resumo';
+
+  @override
+  String get xlsSheetCompanions => 'Acompanhantes';
+
+  @override
+  String get xlsSheetServiceRoles => 'Funções de serviço';
+
+  @override
+  String get xlsSheetDeparture => 'Voos de partida';
+
+  @override
+  String get xlsColPrimary => 'Titular';
+
+  @override
+  String get xlsColSeparate => 'Inscreve-se à parte';
+
+  @override
+  String get xlsColSameFlight => 'Mesmo voo';
+
+  @override
+  String get xlsColPaid => 'Pago';
+
+  @override
+  String get xlsColTour => 'Passeio';
+
+  @override
+  String get xlsColKind => 'Tipo';
+
+  @override
+  String get xlsKindSelf => 'Titular';
+
+  @override
+  String get xlsKindCompanion => 'Acompanhante';
+
+  @override
+  String get xlsColResources => 'Pode ajudar com';
+
+  @override
+  String get xlsColNote => 'Nota';
+
+  @override
+  String get xlsColRole => 'Função';
+
+  @override
+  String get xlsColStatus => 'Status';
+
+  @override
+  String get xlsColLead => 'Líder';
+
+  @override
+  String get xlsColHeads => 'Pessoas';
+
+  @override
+  String get xlsColFlight => 'Voo';
+
+  @override
+  String get xlsColAirport => 'Aeroporto';
+
+  @override
+  String get xlsColAirportAsTyped => 'Aeroporto (como digitado)';
+
+  @override
+  String get xlsColTime => 'Horário';
+
+  @override
+  String get xlsColTicket => 'Passagem';
+
+  @override
+  String get xlsColCancelledAt => 'Cancelado em';
+
+  @override
+  String get xlsColCancelledBy => 'Cancelado por';
+
+  @override
+  String get xlsColReason => 'Motivo';
+
+  @override
+  String get xlsColRefunded => 'Reembolsado';
+
+  @override
+  String get xlsColItem => 'Item';
+
+  @override
+  String get xlsColValue => 'Valor';
+
+  @override
+  String get xlsSumPeople => 'Total de pessoas (com acompanhantes)';
+
+  @override
+  String get xlsSumRegs => 'Inscrições';
+
+  @override
+  String get xlsSumCompanions => 'Acompanhantes';
+
+  @override
+  String get xlsSumForeign => 'Do exterior (com acompanhantes)';
+
+  @override
+  String get xlsYes => 'Sim';
+
+  @override
+  String xlsSumTour(String name) {
+    return 'Passeio · $name';
+  }
+
+  @override
+  String xlsSumArrAirport(String name) {
+    return 'Aeroporto de chegada · $name';
+  }
+
+  @override
+  String xlsSumArrDay(String name) {
+    return 'Data de chegada · $name';
+  }
 }

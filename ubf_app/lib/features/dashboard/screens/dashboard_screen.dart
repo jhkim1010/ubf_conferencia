@@ -7,6 +7,7 @@ import '../../../core/utils/export_service.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import 'roster_table_screen.dart';
 import 'tour_signups_screen.dart';
+import '../export/program_workbook.dart';
 import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/service_role_label.dart';
 import '../../../core/utils/money.dart';
@@ -51,39 +52,91 @@ class DashboardScreen extends ConsumerWidget {
               tooltip: l10n.dashEditSettings,
               onPressed: () => context.push('/leader/program/$programId/edit'),
             ),
-          // 내보내기 메뉴
+          // 내보내기 메뉴(2026-11). 맨 위는 모든 표를 엑셀 한 파일로,
+          // 그 아래는 표 하나씩. 맡은 분야의 표만 나온다.
           PopupMenuButton<String>(
             icon: const Icon(Icons.download),
             tooltip: l10n.dashExport,
             onSelected: (val) async {
-              final registrations = (registrationsAsync.valueOrNull ?? [])
-                  .cast<Map<String, dynamic>>();
-              final programName =
-                  (programAsync.valueOrNull?['name'] as String?) ?? 'program';
-              // 내보내기 파일도 수양회가 정한 통화를 따른다.
-              final currency = Currency.of(
-                programAsync.valueOrNull?['currency'] as String?,
-              );
-              if (val == 'csv') {
-                await ExportService.exportToCsv(
-                  registrations,
-                  programName,
-                  l10n,
-                  currency: currency,
+              final program = programAsync.valueOrNull;
+              if (program == null) return;
+              final messenger = ScaffoldMessenger.of(context);
+              final currency = Currency.of(program['currency'] as String?);
+              final programName = (program['name'] as String?) ?? 'program';
+              try {
+                if (val == 'csv') {
+                  await ExportService.exportToCsv(
+                    (registrationsAsync.valueOrNull ?? [])
+                        .cast<Map<String, dynamic>>(),
+                    programName,
+                    l10n,
+                    currency: currency,
+                  );
+                  return;
+                }
+                final mine = scopesOf(statsAsync.valueOrNull?['myScopes']);
+                final which = val == 'all'
+                    ? sheetsFor(mine)
+                    : [WorkbookSheet.values.byName(val)];
+                // 여러 표를 받아 오느라 몇 초 걸린다. 말이 없으면 안 눌린
+                // 줄 알고 또 누른다.
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.xlsMaking),
+                    duration: const Duration(seconds: 2),
+                  ),
                 );
-              } else {
-                await ExportService.exportToExcel(
-                  registrations,
-                  programName,
-                  l10n,
-                  currency: currency,
+                await exportProgramWorkbook(
+                  l10n: l10n,
+                  programId: programId,
+                  program: program,
+                  stats: statsAsync.valueOrNull,
+                  which: which,
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.commonErrorDetail('$e')),
+                    backgroundColor: Colors.red,
+                  ),
                 );
               }
             },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'excel', child: Text(l10n.dashExportExcel)),
-              PopupMenuItem(value: 'csv', child: Text(l10n.dashExportCsv)),
-            ],
+            itemBuilder: (_) {
+              final mine = scopesOf(statsAsync.valueOrNull?['myScopes']);
+              return [
+                PopupMenuItem(
+                  value: 'all',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.table_view, color: Colors.green),
+                    title: Text(
+                      l10n.xlsMenuAll,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(l10n.xlsMenuAllSub),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  enabled: false,
+                  height: 32,
+                  child: Text(
+                    l10n.xlsMenuOne,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                for (final s in sheetsFor(mine))
+                  PopupMenuItem(
+                    value: s.name,
+                    child: Text(sheetTitle(l10n, s)),
+                  ),
+                if (canSee(mine, 'registration')) ...[
+                  const PopupMenuDivider(),
+                  PopupMenuItem(value: 'csv', child: Text(l10n.dashExportCsv)),
+                ],
+              ];
+            },
           ),
         ],
       ),
@@ -470,15 +523,26 @@ class _StatsGrid extends StatelessWidget {
                 // 함께 등록한 동반자는 등록 수에 섞지 않고 따로 적는다.
                 // 방·식사·버스는 동반자까지 세어야 하고, 등록·입금은
                 // 등록 수로 본다 — 둘 다 보여야 한다.
+                //
+                // 큰 숫자는 **오는 사람 수**다(2026-11) — 방·식사·버스를
+                // 잡을 때 보는 숫자. 등록 수는 아래 작은 글씨로 나눠 적는다.
                 label: n('companion_count') > 0
-                    ? l10n.dashStatTotalWithCompanions(n('companion_count'))
+                    ? l10n.dashStatTotalInclCompanions(
+                        n('total_registrations'),
+                        n('companion_count'),
+                      )
                     : l10n.dashStatTotal,
                 total: n('total_registrations'),
                 preview: rows('recent'),
                 value: withForeignCount(
                   l10n,
-                  l10n.unitPeople(n('total_registrations')),
-                  stats!['foreign_registrations'],
+                  l10n.unitPeople(
+                    n('total_registrations') + n('companion_count'),
+                  ),
+                  stats!['foreign_registrations'] == null
+                      ? null
+                      : n('foreign_registrations') +
+                            n('foreign_companion_count'),
                 ),
                 icon: Icons.people,
                 color: Colors.blue,

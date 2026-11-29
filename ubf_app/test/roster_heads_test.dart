@@ -24,6 +24,13 @@ final _people = <Map<String, dynamic>>[
       {'name': 'Bebe', 'age': 3, 'registersSeparately': false},
       // 따로 등록 — 자기 줄(r2)이 있으므로 여기서 세지 않는다.
       {'name': 'Ana', 'registersSeparately': true},
+      // 함께 등록했지만 자기 계정으로도 등록함(서버가 표시) — 그 줄에서 센다.
+      {
+        'name': 'Ana',
+        'gender': 'F',
+        'registersSeparately': false,
+        'hasOwnRegistration': true,
+      },
     ],
   },
   {

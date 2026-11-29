@@ -15,11 +15,12 @@ Map<String, dynamic> _p(
   String? airport,
   String? when,
   bool confirmed = true,
+  String country = 'BR',
   List<Map<String, dynamic>> companions = const [],
 }) => {
   'id': name,
   'real_name': name,
-  'country': 'BR',
+  'country': country,
   'submitted': true,
   'arrival_confirmed': confirmed,
   'arrival_flight': {'arrival_airport': ?airport, 'scheduled_arrival': ?when},
@@ -36,6 +37,8 @@ final _people = [
       {'name': 'Kid', 'registersSeparately': false},
       // 따로 등록한 사람은 자기 줄이 있다 — 세지 않는다.
       {'name': 'Own', 'registersSeparately': true},
+      // 자기 계정으로도 등록함 — 그 줄에서 센다(companion_cover.js).
+      {'name': 'Dup', 'registersSeparately': false, 'hasOwnRegistration': true},
       // 다른 편 — 공항·날을 모른다.
       {
         'name': 'Late',
@@ -48,6 +51,14 @@ final _people = [
   _p('Dani', confirmed: false, when: '2027-01-21T00:00'),
   _p('Eva', confirmed: false),
 ];
+
+/// 주최국(아르헨티나) 사람 — 도착 비행 표에서 빠진다.
+final _host = _p(
+  'Hugo',
+  airport: 'EZE',
+  when: '2027-01-20T08:00',
+  country: 'AR',
+);
 
 void main() {
   test('공항 이름은 IATA 세 글자로 모은다', () {
@@ -89,6 +100,14 @@ void main() {
     );
   });
 
+  test('주최국 사람은 도착 비행에서 뺀다', () {
+    final program = {'program_type': 'international', 'host_country': 'AR'};
+    expect(arrivalRow(_host, hostCountryOf(program)), isFalse);
+    expect(arrivalRow(_people.first, hostCountryOf(program)), isTrue);
+    // 국내 수양회면 아무도 빼지 않는다.
+    expect(arrivalRow(_host, hostCountryOf({'program_type': 'local'})), isTrue);
+  });
+
   test('고른 칩은 0명이어도 남는다', () {
     final t = ArrivalTally.of(const [], pickedAirports: {'GRU'});
     expect(t.byAirport.single.key, 'GRU');
@@ -103,10 +122,17 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          programRegistrationsProvider('p1').overrideWith((_) async => _people),
-          programByIdProvider(
+          programRegistrationsProvider(
             'p1',
-          ).overrideWith((_) async => {'name': 'T', 'currency': 'USD'}),
+          ).overrideWith((_) async => [..._people, _host]),
+          programByIdProvider('p1').overrideWith(
+            (_) async => {
+              'name': 'T',
+              'currency': 'USD',
+              'program_type': 'international',
+              'host_country': 'AR',
+            },
+          ),
           programStatsProvider('p1').overrideWith((_) async => {}),
         ],
         child: const MaterialApp(
@@ -131,15 +157,17 @@ void main() {
     expect(find.text('공항 미기재'), findsOneWidget);
     expect(find.textContaining('EZE 3'), findsOneWidget); // 1월 20일 줄
     expect(find.textContaining('다른 편'), findsOneWidget);
-    expect(find.text('5건'), findsOneWidget);
+    expect(find.text('5건 · 6명'), findsOneWidget); // Hugo(주최국)는 빠진다
+    expect(find.text('인원'), findsOneWidget); // 줄마다 같은 편 인원 칸
+    expect(find.text('Hugo'), findsNothing);
 
     await tester.tap(find.text('EZE'));
     await tester.pumpAndSettle();
-    expect(find.text('2건'), findsOneWidget);
+    expect(find.text('2건 · 3명'), findsOneWidget); // Ana 1 + Bruno 가족 2
     expect(find.text('전체 보기'), findsOneWidget);
 
     await tester.tap(find.text('전체 보기'));
     await tester.pumpAndSettle();
-    expect(find.text('5건'), findsOneWidget);
+    expect(find.text('5건 · 6명'), findsOneWidget);
   });
 }

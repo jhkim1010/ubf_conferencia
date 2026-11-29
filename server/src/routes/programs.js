@@ -3,7 +3,11 @@ import { translateField } from '../services/translate_api.js';
 import { pickLanguage } from '../services/messages.js';
 import { sql } from '../db.js';
 import { recountRegistrationTotal, recountNamesakes, companionNamesOf } from '../services/registration_recount.js';
-import { jointCompanionHeadcount } from '../services/companion_cover.js';
+import {
+  coveredCompanionIds,
+  jointCompanionForeign,
+  jointCompanionHeadcount,
+} from '../services/companion_cover.js';
 import { noteAdminEdit } from '../services/edit_mail.js';
 import { planTravelEdit } from '../services/travel_edit.js';
 import { normalizeTourFlights, tourMovements } from '../services/tour_flights.js';
@@ -1072,7 +1076,14 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
         COUNT(r.id) FILTER (
           WHERE COALESCE(array_length(r.volunteer_resources, 1), 0) > 0
         ) AS volunteer_count,
-        COUNT(r.id) FILTER (WHERE flight_confirmed(r.arrival_flight)) AS arrival_flight_count,
+        -- 도착 비행은 주최국 사람을 빼고 센다(2026-11). 그 사람들은 마중이
+        -- 필요 없고, 섞이면 공항에 보낼 차가 남는다.
+        COUNT(r.id) FILTER (
+          WHERE flight_confirmed(r.arrival_flight)
+            AND NOT (p.program_type = 'international'
+                     AND p.host_country IS NOT NULL
+                     AND r.country IS NOT DISTINCT FROM p.host_country)
+        ) AS arrival_flight_count,
         COUNT(r.id) FILTER (WHERE flight_confirmed(r.departure_flight)) AS departure_flight_count,
         COUNT(pay.id) FILTER (WHERE pay.status = 'pending') AS pending_payment_count,
         COUNT(pay.id) FILTER (WHERE pay.status = 'confirmed') AS confirmed_payment_count,
@@ -1093,6 +1104,9 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
     // 동반자, 그리고 함께 등록됐지만 자기 계정으로도 등록한 사람은 등록
     // 인원으로 이미 셌으니 넣지 않는다(companion_cover.js).
     stats.companion_count = await jointCompanionHeadcount(req.params.id);
+    // 첫 카드의 "외국 n명" 에도 동반자를 넣는다(2026-11). 국제 수양회가
+    // 아니면 null 이다.
+    stats.foreign_companion_count = await jointCompanionForeign(req.params.id);
 
     // 카드 안에 보여 줄 최근 몇 줄.
     //
@@ -1187,6 +1201,14 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
         FROM registrations r
         WHERE r.program_id = ${id} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
           AND flight_confirmed(r.arrival_flight)
+          -- 주최국 사람은 뺀다(위 arrival_flight_count 와 같은 규칙).
+          AND NOT EXISTS (
+            SELECT 1 FROM programs hp
+             WHERE hp.id = r.program_id
+               AND hp.program_type = 'international'
+               AND hp.host_country IS NOT NULL
+               AND r.country IS NOT DISTINCT FROM hp.host_country
+          )
         ORDER BY r.arrival_flight->>'scheduled_arrival' LIMIT ${LIMIT}
       `,
       // 입금은 대기·확인을 한 목록으로 준다. 아직 낸 적이 없는 사람도
@@ -1257,6 +1279,7 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         -- 이 줄이 곧 그 사람이다.
         COALESCE((
           SELECT json_agg(json_build_object(
+                   'id', c.id,
                    'name', c.real_name,
                    'age', c.age,
                    'gender', c.gender,
@@ -1331,6 +1354,18 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
       ORDER BY r.created_at ASC
     `;
+
+    // 함께 등록했는데 자기 계정으로도 등록한 동반자(companion_cover.js).
+    // 그 사람은 자기 줄로 이미 세므로, 앱이 동반자까지 셀 때 빼도록
+    // 표시한다. 표시가 없으면 같은 사람이 두 번 세어진다.
+    const covered = await coveredCompanionIds(req.params.id);
+    if (covered.size > 0) {
+      for (const r of registrations) {
+        for (const c of r.companions ?? []) {
+          if (covered.has(c.id)) c.hasOwnRegistration = true;
+        }
+      }
+    }
 
     res.json(registrations);
   } catch (err) {

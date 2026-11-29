@@ -1,11 +1,10 @@
-import 'dart:io';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:csv/csv.dart';
-import 'package:excel/excel.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../l10n/app_localizations.dart';
 import '../constants/world_countries.dart';
+import 'file_download.dart';
 import 'hotel_nights.dart';
 import 'money.dart';
 
@@ -25,6 +24,17 @@ class ExportService {
     Map<String, dynamic> r, {
     required bool withOptions,
   }) => _row(l10n, 0, r, withOptions: withOptions, currency: Currency.usd);
+
+  /// 참가자 명단 칸 — 엑셀 묶음(program_workbook)의 첫 표가 같은 것을 쓴다.
+  static List<String> rosterHeaders(AppLocalizations l10n) =>
+      _headers(l10n, withOptions: false);
+
+  static List<dynamic> rosterRow(
+    AppLocalizations l10n,
+    int index,
+    Map<String, dynamic> r, {
+    required Currency currency,
+  }) => _row(l10n, index, r, withOptions: false, currency: currency);
 
   static List<String> _headers(
     AppLocalizations l10n, {
@@ -125,7 +135,14 @@ class ExportService {
           ? (Money.parse(r['hotel_cost']) ?? 0)
           : '',
       currency.code,
-      r['payment_status'] ?? l10n.expUnregistered,
+      // 명단 API 는 입금을 payment 묶음으로 준다. 예전에는 없는 칸
+      // (payment_status)을 읽어 모두 "미등록" 으로 나갔다.
+      switch ((r['payment'] as Map?)?['status'] ?? r['payment_status']) {
+        'confirmed' => l10n.dashPayConfirmed,
+        'pending' => l10n.dashPayPending,
+        null => l10n.expUnregistered,
+        final other => '$other',
+      },
       r['submitted'] == true ? l10n.dashStatusDone : l10n.expIncomplete,
     ];
   }
@@ -145,79 +162,12 @@ class ExportService {
     }
 
     final csv = const ListToCsvConverter().convert(rows);
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/${programName}_${l10n.expRoster}.csv');
-    await file.writeAsString(csv);
-
-    await Share.shareXFiles([
-      XFile(file.path),
-    ], subject: '$programName ${l10n.expRoster}');
-  }
-
-  // Excel 내보내기
-  static Future<void> exportToExcel(
-    List<Map<String, dynamic>> registrations,
-    String programName,
-    AppLocalizations l10n, {
-    Currency currency = Currency.usd,
-  }) async {
-    final excel = Excel.createExcel();
-    final sheet = excel[l10n.expRoster];
-
-    // 헤더 스타일
-    final headerStyle = CellStyle(
-      bold: true,
-      backgroundColorHex: ExcelColor.fromHexString('#1565C0'),
-      fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
+    // 앞의 BOM 이 없으면 엑셀이 한국어·스페인어 글자를 깨뜨려 연다.
+    // 파일은 saveBytes 로 낸다 — 임시 폴더에 쓰는 방식은 웹에서 안 된다.
+    await saveBytes(
+      Uint8List.fromList(utf8.encode('\uFEFF$csv')),
+      '${programName}_${l10n.expRoster}.csv',
+      subject: '$programName ${l10n.expRoster}',
     );
-
-    // 헤더 작성 (엑셀은 옵션 컬럼 제외)
-    final headers = _headers(l10n, withOptions: false);
-    for (var i = 0; i < headers.length; i++) {
-      final cell = sheet.cell(
-        CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0),
-      );
-      cell.value = TextCellValue(headers[i]);
-      cell.cellStyle = headerStyle;
-    }
-
-    // 데이터 작성
-    for (var rowIdx = 0; rowIdx < registrations.length; rowIdx++) {
-      final rowData = _row(
-        l10n,
-        rowIdx,
-        registrations[rowIdx],
-        withOptions: false,
-        currency: currency,
-      );
-      for (var colIdx = 0; colIdx < rowData.length; colIdx++) {
-        final cell = sheet.cell(
-          CellIndex.indexByColumnRow(columnIndex: colIdx, rowIndex: rowIdx + 1),
-        );
-        final value = rowData[colIdx];
-        if (value is int) {
-          cell.value = IntCellValue(value);
-        } else if (value is double) {
-          cell.value = DoubleCellValue(value);
-        } else {
-          cell.value = TextCellValue(value.toString());
-        }
-      }
-    }
-
-    // 컬럼 너비 자동 조정 (본명·성경이름)
-    sheet.setColumnWidth(1, 15);
-    sheet.setColumnWidth(2, 15);
-
-    final fileBytes = excel.encode();
-    if (fileBytes == null) return;
-
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/${programName}_${l10n.expRoster}.xlsx');
-    await file.writeAsBytes(fileBytes);
-
-    await Share.shareXFiles([
-      XFile(file.path),
-    ], subject: '$programName ${l10n.expRoster}');
   }
 }

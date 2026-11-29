@@ -228,14 +228,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     _ => r['submitted'] == true,
   };
 
-  bool _keep(Map<String, dynamic> r) => switch (widget.view) {
+  bool _keep(Map<String, dynamic> r, String? host) => switch (widget.view) {
     RosterView.all => true,
     // 식사 제한은 여기서 거르지 않는다 — 서버가 걸러 준 명단을 그대로 쓴다.
     RosterView.meals => true,
     // 입금 현황은 전원을 보여 준다 — 아직 낸 적이 없는 사람이야말로
     // 담당자가 봐야 할 줄이다.
     RosterView.payments => true,
-    RosterView.arrival => r['arrival_flight'] != null,
+    // 주최국 사람은 마중이 필요 없다 — 표에서도 셈에서도 뺀다(2026-11).
+    RosterView.arrival => arrivalRow(r, host),
   };
 
   /// 표의 칸들 — 머리글과 그 칸의 줄 세우기 값을 **한 줄에 함께** 둔다.
@@ -290,6 +291,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     // 다른 보기는 각자 볼 것이 따로 있고, 칸을 늘리면 그것이 좁아진다.
     if (widget.view == RosterView.all)
       (id: 'phone', width: 170, header: l10n.regPhone, sortKey: rosterPhoneKey),
+    // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
+    // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
+    if (widget.view == RosterView.arrival)
+      (
+        id: 'heads',
+        width: 80,
+        header: l10n.xlsColHeads,
+        sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
+      ),
     switch (widget.view) {
       RosterView.meals => (
         id: 'meals',
@@ -340,7 +350,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
-    _ => [0.5, 2.2, 1.4, 1.5, 1.0, 2.0],
+    RosterView.arrival => [0.5, 2.2, 1.4, 1.5, 1.0, 0.6, 2.0],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -454,6 +464,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
             '${data[i]['age'] ?? ''}',
           ].where((s) => s.isNotEmpty).join(' / '),
           if (widget.view == RosterView.all) '${data[i]['phone'] ?? ''}',
+          if (widget.view == RosterView.arrival) '${arrivalHeads(data[i])}',
           last(data[i]),
           if (widget.view == RosterView.all) _payCell(l10n, data[i], currency),
           if (widget.view == RosterView.payments)
@@ -801,7 +812,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           // 셈에 쓸 전체와, 걸러 낸 것을 나눠 둔다. 칩에 적을 수는 전체에서
           // 세야 한다 — 거른 것으로 세면 안 고른 칩이 0이 되어 더 고를 수가
           // 없다.
-          final all = raw.cast<Map<String, dynamic>>().where(_keep).toList();
+          final host = hostCountryOf(program);
+          final all = raw
+              .cast<Map<String, dynamic>>()
+              .where((r) => _keep(r, host))
+              .toList();
           final data = all.where(_matches).where(_nameHit).toList();
           _sortRows(data, l10n, currency);
           final headers = _headers(l10n);
@@ -846,7 +861,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.tblCount(rows.length),
+                            // 도착 비행은 사람 수를 함께 — 차를 잡는 숫자다.
+                            widget.view == RosterView.arrival
+                                ? '${l10n.tblCount(rows.length)} · '
+                                      '${l10n.unitPeople(data.fold<int>(0, (n, r) => n + arrivalHeads(r)))}'
+                                : l10n.tblCount(rows.length),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
@@ -1296,11 +1315,15 @@ class _MoneySummary extends StatelessWidget {
 /// 한 줄(등록)에 담긴 사람들 — 대표자와, 따로 등록하지 않은 동반자.
 ///
 /// 따로 등록한 동반자는 자기 줄이 있으므로 넣지 않는다(두 번 세면 방과
-/// 밥이 남는다). 동반자의 나라는 적지 않으므로 대표자의 나라를 따른다.
+/// 밥이 남는다). 함께 등록했는데 자기 계정으로도 등록한 사람
+/// (hasOwnRegistration, 서버의 companion_cover.js)도 같은 까닭으로 뺀다.
+/// 동반자의 나라는 적지 않으므로 대표자의 나라를 따른다.
 List<Map<String, dynamic>> _persons(Map<String, dynamic> r) => [
   r,
   for (final c in (r['companions'] as List?) ?? const [])
-    if (c is Map && c['registersSeparately'] != true)
+    if (c is Map &&
+        c['registersSeparately'] != true &&
+        c['hasOwnRegistration'] != true)
       {'country': r['country'], 'gender': c['gender'], 'age': c['age']},
 ];
 

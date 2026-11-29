@@ -4692,4 +4692,138 @@ class AppLocalizationsKo extends AppLocalizations {
   String sumWantingBreakdown(int regs, int companions) {
     return '등록 $regs건 · 함께 오는 동반자 $companions명';
   }
+
+  @override
+  String dashStatTotalInclCompanions(int regs, int companions) {
+    return '등록 $regs건 + 동반자 $companions명';
+  }
+
+  @override
+  String get xlsMenuAll => '모든 표를 엑셀 한 파일로';
+
+  @override
+  String get xlsMenuAllSub => '표마다 시트 하나';
+
+  @override
+  String get xlsMenuOne => '하나씩 엑셀로';
+
+  @override
+  String get xlsMaking => '엑셀 파일을 만드는 중…';
+
+  @override
+  String get xlsSheetSummary => '요약';
+
+  @override
+  String get xlsSheetCompanions => '동반자';
+
+  @override
+  String get xlsSheetServiceRoles => '봉사 역할';
+
+  @override
+  String get xlsSheetDeparture => '출발 비행';
+
+  @override
+  String get xlsColPrimary => '대표자';
+
+  @override
+  String get xlsColSeparate => '따로 등록';
+
+  @override
+  String get xlsColSameFlight => '같은 비행기';
+
+  @override
+  String get xlsColPaid => '낸 돈';
+
+  @override
+  String get xlsColTour => '투어';
+
+  @override
+  String get xlsColKind => '구분';
+
+  @override
+  String get xlsKindSelf => '본인';
+
+  @override
+  String get xlsKindCompanion => '동반자';
+
+  @override
+  String get xlsColResources => '할 수 있는 일';
+
+  @override
+  String get xlsColNote => '메모';
+
+  @override
+  String get xlsColRole => '역할';
+
+  @override
+  String get xlsColStatus => '상태';
+
+  @override
+  String get xlsColLead => '팀장';
+
+  @override
+  String get xlsColHeads => '인원';
+
+  @override
+  String get xlsColFlight => '편명';
+
+  @override
+  String get xlsColAirport => '공항';
+
+  @override
+  String get xlsColAirportAsTyped => '공항 (적은 그대로)';
+
+  @override
+  String get xlsColTime => '시각';
+
+  @override
+  String get xlsColTicket => '항공권';
+
+  @override
+  String get xlsColCancelledAt => '취소한 날';
+
+  @override
+  String get xlsColCancelledBy => '취소한 사람';
+
+  @override
+  String get xlsColReason => '이유';
+
+  @override
+  String get xlsColRefunded => '환불';
+
+  @override
+  String get xlsColItem => '항목';
+
+  @override
+  String get xlsColValue => '값';
+
+  @override
+  String get xlsSumPeople => '총 인원 (동반자 포함)';
+
+  @override
+  String get xlsSumRegs => '등록';
+
+  @override
+  String get xlsSumCompanions => '함께 오는 동반자';
+
+  @override
+  String get xlsSumForeign => '외국에서 오는 사람 (동반자 포함)';
+
+  @override
+  String get xlsYes => '예';
+
+  @override
+  String xlsSumTour(String name) {
+    return '투어 · $name';
+  }
+
+  @override
+  String xlsSumArrAirport(String name) {
+    return '도착 공항 · $name';
+  }
+
+  @override
+  String xlsSumArrDay(String name) {
+    return '도착 날 · $name';
+  }
 }
