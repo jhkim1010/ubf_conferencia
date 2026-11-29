@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../l10n/app_localizations.dart';
 import '../constants/world_countries.dart';
+import 'roster_sort.dart';
 import 'file_download.dart';
 
 // 식사 제한 명단 PDF — 주방·구매 담당에게 그대로 넘길 수 있는 한 장짜리 문서.
@@ -43,8 +44,10 @@ class MealPdfService {
   }) async {
     final font = await _loadFont();
     final program = (data['program'] as Map<String, dynamic>?) ?? const {};
-    final people = (data['people'] as List? ?? const [])
-        .cast<Map<String, dynamic>>();
+    // 국가 → 지부 → 이름(2026-11, 모든 내보내기와 같다).
+    final people = sortedForExport(
+      (data['people'] as List? ?? const []).cast<Map<String, dynamic>>(),
+    );
     final programName = (program['name'] as String?) ?? '';
     final total = (data['total'] as int?) ?? 0;
 

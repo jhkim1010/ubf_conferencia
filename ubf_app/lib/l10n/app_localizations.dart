@@ -8837,6 +8837,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arrival date · {name}'**
   String xlsSumArrDay(String name);
+
+  /// No description provided for @rosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get rosterTitle;
+
+  /// No description provided for @rosterViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get rosterViewAll;
+
+  /// No description provided for @rosterViewArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrivals'**
+  String get rosterViewArrival;
+
+  /// No description provided for @rosterViewDeparture.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures'**
+  String get rosterViewDeparture;
+
+  /// No description provided for @rosterViewPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get rosterViewPayments;
+
+  /// No description provided for @rosterViewMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get rosterViewMeals;
+
+  /// No description provided for @depSumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People departing'**
+  String get depSumTitle;
+
+  /// No description provided for @rosterHostExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} from the host country ({country}) are left out of this table.'**
+  String rosterHostExcluded(String country, int count);
 }
 
 class _AppLocalizationsDelegate

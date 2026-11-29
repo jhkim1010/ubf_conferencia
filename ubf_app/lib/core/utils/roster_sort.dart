@@ -10,11 +10,18 @@ import 'payment_state.dart';
 /// 화면에서 빼 둔 이유는 눈으로만 확인할 수 없어서다. 여기 있으면
 /// test/roster_sort_test.dart 가 대신 지킨다.
 
-/// 표시할 이름. 세례명이 있으면 그것, 없으면 본명.
+/// 표시할 이름. 세례명이 있으면 그것, 없으면 본명. 이미 표시 이름으로
+/// 받은 줄(취소한 사람 명단의 name)은 그것.
 String rosterNameKey(Map<String, dynamic> r) {
   final bible = '${r['bible_name'] ?? ''}'.trim();
   final legal = '${r['real_name'] ?? ''}'.trim();
-  return (bible.isNotEmpty ? bible : legal).toLowerCase();
+  final shown = '${r['name'] ?? ''}'.trim();
+  return (bible.isNotEmpty
+          ? bible
+          : legal.isNotEmpty
+          ? legal
+          : shown)
+      .toLowerCase();
 }
 
 /// 성별로 묶고 그 안에서 나이순.
@@ -66,6 +73,24 @@ String rosterHotelKey(Map<String, dynamic> r) {
   final cost = Money.parse(r['hotel_cost']) ?? 0;
   return cost > 0 ? cost.toStringAsFixed(2).padLeft(12, '0') : '';
 }
+
+/// 내보내는 파일의 줄 순서(2026-11): **국가 → 지부 → 이름**.
+///
+/// 화면에서는 담당자가 칸을 눌러 마음대로 세우지만, 파일은 인쇄해 나눠
+/// 주거나 나라별로 잘라 보내는 데 쓴다. 그때 누가 받아도 같은 순서여야
+/// 한다 — 지난번에 받은 파일과 줄을 맞춰 볼 수 있게. 빈 값은 맨 뒤.
+int compareForExport(Map<String, dynamic> a, Map<String, dynamic> b) {
+  for (final key in [rosterCountryKey, rosterBranchKey, rosterNameKey]) {
+    final c = compareRosterKeys(key(a), key(b), ascending: true);
+    if (c != 0) return c;
+  }
+  return 0;
+}
+
+/// [rows] 를 내보낼 순서로 세운 새 목록. 원래 목록은 건드리지 않는다.
+List<Map<String, dynamic>> sortedForExport(
+  Iterable<Map<String, dynamic>> rows,
+) => [...rows]..sort(compareForExport);
 
 /// 두 줄 세우기 값을 견준다.
 ///

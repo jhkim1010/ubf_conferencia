@@ -20,8 +20,9 @@ import '../../../core/utils/table_export.dart';
 import '../../program/providers/program_provider.dart';
 import 'participant_editor.dart';
 
-/// 대시보드 카드에서 열리는 표. 카드마다 무엇을 보여 줄지가 다르다.
-enum RosterView { all, meals, payments, arrival }
+/// 참가자 화면의 보기(2026-11). 화면 하나에서 위의 단추로 바꾼다 —
+/// 대시보드 카드는 각자 맞는 보기로 연다. 순서가 곧 단추 순서다.
+enum RosterView { all, arrival, departure, payments, meals }
 
 // 카드의 숫자만으로는 아무것도 못 한다. 두 번 누르면 그 숫자가 누구인지
 // 표로 보이고, 그대로 PDF·엑셀로 내보내 나눌 수 있다.
@@ -45,11 +46,46 @@ class RosterTableScreen extends ConsumerStatefulWidget {
 class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   bool _busy = false;
 
-  String _title(AppLocalizations l10n) => switch (widget.view) {
+  /// 지금 보기. 카드에서 받은 것으로 시작해 위의 단추로 바뀐다.
+  late RosterView _view = widget.view;
+
+  bool get _isFlight =>
+      _view == RosterView.arrival || _view == RosterView.departure;
+
+  FlightLeg get _leg =>
+      _view == RosterView.departure ? FlightLeg.departure : FlightLeg.arrival;
+
+  /// 보기를 바꾼다. 나라·성별·나이·이름 거르기는 그대로 둔다 — "브라질
+  /// 사람들의 도착" 을 보려고 넘어가는 것이다. 공항·날은 도착과 출발이
+  /// 서로 달라 푼다. 줄 세우기도 칸이 달라지므로 처음으로.
+  void _switchView(RosterView v) {
+    if (v == _view) return;
+    setState(() {
+      _view = v;
+      _pickedAirports.clear();
+      _pickedDays.clear();
+      _sortCol = null;
+      _sortAsc = true;
+      _widths = ColumnWidths();
+    });
+    _loadWidths();
+  }
+
+  /// 내보내는 파일의 이름 — 어느 보기인지가 드러나야 한다.
+  String _title(AppLocalizations l10n) => switch (_view) {
     RosterView.all => l10n.tblAllAttendees,
     RosterView.meals => l10n.dashStatFoodRestriction,
     RosterView.payments => l10n.tblPayments,
     RosterView.arrival => l10n.dashStatArrival,
+    RosterView.departure => l10n.xlsSheetDeparture,
+  };
+
+  String _viewLabel(AppLocalizations l10n, RosterView v) => switch (v) {
+    RosterView.all => l10n.rosterViewAll,
+    RosterView.arrival => l10n.rosterViewArrival,
+    RosterView.departure => l10n.rosterViewDeparture,
+    RosterView.payments => l10n.rosterViewPayments,
+    RosterView.meals => l10n.rosterViewMeals,
   };
 
   // ── 칩으로 거르기 ────────────────────────────────────────
@@ -95,11 +131,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   /// 한 사람이라도 걸리면 그 줄을 남긴다. "여성" 을 골랐는데 아내와 함께
   /// 오는 남편의 줄이 빠지면 그 아내가 표에서 사라진다.
   bool _matches(Map<String, dynamic> r, {String? skip}) {
-    if (skip != 'airport' && _pickedAirports.isNotEmpty) {
-      if (!_pickedAirports.contains(arrivalAirportKey(r))) return false;
+    if (_isFlight && skip != 'airport' && _pickedAirports.isNotEmpty) {
+      if (!_pickedAirports.contains(legAirportKey(r, _leg))) return false;
     }
-    if (skip != 'day' && _pickedDays.isNotEmpty) {
-      if (!_pickedDays.contains(arrivalDayKey(r))) return false;
+    if (_isFlight && skip != 'day' && _pickedDays.isNotEmpty) {
+      if (!_pickedDays.contains(legDayKey(r, _leg))) return false;
     }
     return _persons(r).any((p) => _personHit(p, skip: skip));
   }
@@ -159,7 +195,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   // 줄이 잘려 보이는데 고칠 길이 없었다. 바꾼 폭은 이 기기에 기억한다 —
   // 볼 때마다 다시 맞추게 할 수는 없다. 보기마다 따로다(칸이 다르다).
   ColumnWidths _widths = ColumnWidths();
-  String get _widthsKey => 'roster_col_widths_${widget.view.name}';
+  String get _widthsKey => 'roster_col_widths_${_view.name}';
 
   @override
   void initState() {
@@ -223,20 +259,29 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   }
 
   /// 이 줄이 "끝난" 줄인가. 크림색을 입힐지 정한다.
-  bool _done(Map<String, dynamic> r) => switch (widget.view) {
+  bool _done(Map<String, dynamic> r) => switch (_view) {
     RosterView.payments => (r['payment'] as Map?)?['status'] == 'confirmed',
     _ => r['submitted'] == true,
   };
 
-  bool _keep(Map<String, dynamic> r, String? host) => switch (widget.view) {
+  bool _keep(
+    Map<String, dynamic> r,
+    String? host,
+    Set<Object?> mealIds, [
+    RosterView? view,
+  ]) => switch (view ?? _view) {
     RosterView.all => true,
-    // 식사 제한은 여기서 거르지 않는다 — 서버가 걸러 준 명단을 그대로 쓴다.
-    RosterView.meals => true,
+    // 식사 제한이 있는 사람인지는 서버가 정한다(has_food_restriction, 027).
+    // 낱말 목록('없음'/'none'/'ninguno'…)을 앱에도 두었더니 언어를 더할 때
+    // 한쪽만 늘어나 카드와 표가 어긋났다. 서버가 준 명단의 id 로 고른다 —
+    // 그래야 이 보기에서도 고치기·취소가 된다(예전 식사 표는 id 가 없었다).
+    RosterView.meals => mealIds.contains(r['id']),
     // 입금 현황은 전원을 보여 준다 — 아직 낸 적이 없는 사람이야말로
     // 담당자가 봐야 할 줄이다.
     RosterView.payments => true,
     // 주최국 사람은 마중이 필요 없다 — 표에서도 셈에서도 뺀다(2026-11).
-    RosterView.arrival => arrivalRow(r, host),
+    RosterView.arrival => legRow(r, host, FlightLeg.arrival),
+    RosterView.departure => legRow(r, host, FlightLeg.departure),
   };
 
   /// 표의 칸들 — 머리글과 그 칸의 줄 세우기 값을 **한 줄에 함께** 둔다.
@@ -289,18 +334,18 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     ),
     // 전화번호(068). 픽업·배차에서 사람을 찾을 때 쓴다. 전체 명단에만 둔다 —
     // 다른 보기는 각자 볼 것이 따로 있고, 칸을 늘리면 그것이 좁아진다.
-    if (widget.view == RosterView.all)
+    if (_view == RosterView.all)
       (id: 'phone', width: 170, header: l10n.regPhone, sortKey: rosterPhoneKey),
     // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
     // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
-    if (widget.view == RosterView.arrival)
+    if (_isFlight)
       (
         id: 'heads',
         width: 80,
         header: l10n.xlsColHeads,
         sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
       ),
-    switch (widget.view) {
+    switch (_view) {
       RosterView.meals => (
         id: 'meals',
         width: 320,
@@ -313,6 +358,13 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         header: l10n.colFlight,
         sortKey: (r) =>
             '${(r['arrival_flight'] as Map?)?['scheduled_arrival'] ?? ''}',
+      ),
+      RosterView.departure => (
+        id: 'flight',
+        width: 240,
+        header: l10n.expDepFlight,
+        sortKey: (r) =>
+            '${(r['departure_flight'] as Map?)?['scheduled_departure'] ?? ''}',
       ),
       RosterView.payments => (
         id: 'payment',
@@ -329,11 +381,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     },
     // 숙박비는 참가비와 섞지 않는다 — 호텔에 따로 내는 돈이라
     // 합계에 더해 두면 담당자가 받을 금액을 잘못 세게 된다.
-    if (widget.view == RosterView.payments)
+    if (_view == RosterView.payments)
       (id: 'hotel', width: 140, header: l10n.colHotel, sortKey: rosterHotelKey),
     // 전체 명단에서는 입금도 한 칸으로 본다. 돈은 담당자가 가장 자주
     // 확인하는 것인데 지금까지 다른 표로 넘어가야 보였다.
-    if (widget.view == RosterView.all)
+    if (_view == RosterView.all)
       (
         id: 'payment',
         width: 220,
@@ -346,11 +398,12 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     for (final c in _columns(l10n)) c.header,
   ];
 
-  List<double> get _flex => switch (widget.view) {
+  List<double> get _flex => switch (_view) {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
-    RosterView.arrival => [0.5, 2.2, 1.4, 1.5, 1.0, 0.6, 2.0],
+    RosterView.arrival ||
+    RosterView.departure => [0.5, 2.2, 1.4, 1.5, 1.0, 0.6, 2.0],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -366,21 +419,23 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     Currency currency,
   ) {
     String last(Map<String, dynamic> r) {
-      switch (widget.view) {
+      switch (_view) {
         case RosterView.meals:
           return [
             (r['food_requirements'] as String?) ?? '',
             if (r['skips_breakfast'] == true) '[${l10n.mealsSkipsBreakfast}]',
           ].where((s) => s.isNotEmpty).join('  ');
         case RosterView.arrival:
-          final f = r['arrival_flight'] as Map<String, dynamic>?;
+        case RosterView.departure:
+          final leg = _leg;
+          final f = r[leg.flightKey] as Map<String, dynamic>?;
           if (f == null) return '';
-          final when = '${f['scheduled_arrival'] ?? ''}';
+          final when = '${f[leg.timeField] ?? ''}';
           return [
-            r['arrival_confirmed'] == true
+            r[leg.confirmedKey] == true
                 ? (f['flight_no'] ?? '')
                 : l10n.expFlightEstimated,
-            f['arrival_airport'] ?? '',
+            f[leg.airportField] ?? '',
             when.length >= 16 ? when.substring(0, 16).replaceAll('T', ' ') : '',
           ].where((s) => '$s'.isNotEmpty).join(' · ');
         case RosterView.payments:
@@ -463,12 +518,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                 : '',
             '${data[i]['age'] ?? ''}',
           ].where((s) => s.isNotEmpty).join(' / '),
-          if (widget.view == RosterView.all) '${data[i]['phone'] ?? ''}',
-          if (widget.view == RosterView.arrival) '${arrivalHeads(data[i])}',
+          if (_view == RosterView.all) '${data[i]['phone'] ?? ''}',
+          if (_isFlight) '${arrivalHeads(data[i])}',
           last(data[i]),
-          if (widget.view == RosterView.all) _payCell(l10n, data[i], currency),
-          if (widget.view == RosterView.payments)
-            _hotelCell(l10n, data[i], currency),
+          if (_view == RosterView.all) _payCell(l10n, data[i], currency),
+          if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
     ];
   }
@@ -775,56 +829,195 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    // 식사 제한만 서버가 걸러 준 명단을 쓴다.
-    //
-    // 낱말 목록('없음' / 'none' / 'ninguno' / 'nenhum' …)을 앱에도 두었더니
-    // 포르투갈어를 넣을 때 한쪽만 늘어나, 카드는 4명 표는 2명이 됐다.
-    // 판정은 한 곳(has_food_restriction, 027)에만 있어야 한다.
-    final regsAsync = widget.view == RosterView.meals
-        ? ref
-              .watch(programMealsProvider(widget.programId))
-              .whenData((d) => (d?['people'] as List?) ?? const [])
-        : ref.watch(programRegistrationsProvider(widget.programId));
+    // 모든 보기가 같은 명단을 쓴다(2026-11). 보기를 바꿔도 다시 받지 않고,
+    // 고치기·입금·취소가 어느 보기에서나 같은 줄로 된다.
+    final regsAsync = ref.watch(programRegistrationsProvider(widget.programId));
+    // "식사" 보기에 들 사람 — 판정은 서버 한 곳(has_food_restriction).
+    final mealIds = <Object?>{
+      for (final p
+          in (ref
+                      .watch(programMealsProvider(widget.programId))
+                      .valueOrNull?['people']
+                  as List?) ??
+              const [])
+        if (p is Map) p['id'],
+    };
     final program = ref
         .watch(programByIdProvider(widget.programId))
         .valueOrNull;
     final programName = (program?['name'] as String?) ?? '';
     final currency = Currency.of(program?['currency'] as String?);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_title(l10n)),
+        title: Text(l10n.rosterTitle),
         actions: [
-          if (widget.view != RosterView.meals)
-            IconButton(
-              tooltip: l10n.cancelledListTitle,
-              icon: const Icon(Icons.event_busy),
-              // 환불 표시와 기록까지 있는 화면으로 간다(082).
-              onPressed: () =>
-                  context.push('/leader/program/${widget.programId}/cancelled'),
-            ),
+          IconButton(
+            tooltip: l10n.cancelledListTitle,
+            icon: const Icon(Icons.event_busy),
+            // 환불 표시와 기록까지 있는 화면으로 간다(082).
+            onPressed: () =>
+                context.push('/leader/program/${widget.programId}/cancelled'),
+          ),
         ],
       ),
       body: regsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(l10n.commonErrorDetail('$e'))),
         data: (raw) {
+          final host = hostCountryOf(program);
+          final everyone = raw.cast<Map<String, dynamic>>().toList();
           // 셈에 쓸 전체와, 걸러 낸 것을 나눠 둔다. 칩에 적을 수는 전체에서
           // 세야 한다 — 거른 것으로 세면 안 고른 칩이 0이 되어 더 고를 수가
           // 없다.
-          final host = hostCountryOf(program);
-          final all = raw
-              .cast<Map<String, dynamic>>()
-              .where((r) => _keep(r, host))
-              .toList();
+          final all = everyone.where((r) => _keep(r, host, mealIds)).toList();
           final data = all.where(_matches).where(_nameHit).toList();
           _sortRows(data, l10n, currency);
           final headers = _headers(l10n);
           final rows = _rows(l10n, data, currency);
-          final table = _table(l10n, theme, data, headers, rows, currency);
+          // 파일은 화면의 줄 세우기와 상관없이 국가 → 지부 → 이름(2026-11).
+          List<List<String>> exportRows() =>
+              _rows(l10n, sortedForExport(data), currency);
+          final table = rows.isEmpty
+              ? Center(child: Text(l10n.tblEmpty))
+              : _table(l10n, theme, data, headers, rows, currency);
+
+          // 보기마다 세는 단위. 돈과 식사는 등록마다(건), 나머지는 오는
+          // 사람 수 — 비행은 같은 편 동반자까지, 전체는 함께 오는 동반자까지.
+          bool byRegistration(RosterView v) =>
+              v == RosterView.payments || v == RosterView.meals;
+          int unitCount(RosterView v, Iterable<Map<String, dynamic>> rs) =>
+              switch (v) {
+                RosterView.payments || RosterView.meals => rs.length,
+                RosterView.arrival || RosterView.departure => rs.fold<int>(
+                  0,
+                  (n, r) => n + arrivalHeads(r),
+                ),
+                RosterView.all => _hitPersons(rs).length,
+              };
+          // 다른 보기의 단추에 적을 수 — 나라·성별·나이·이름 거르기는
+          // 따라가고(넘어가도 유지되므로), 공항·날은 넘어가면 풀린다.
+          int countFor(RosterView v) {
+            if (v == _view) return unitCount(v, data);
+            return unitCount(
+              v,
+              everyone
+                  .where((r) => _keep(r, host, mealIds, v))
+                  .where((r) => _persons(r).any((p) => _personHit(p)))
+                  .where(_nameHit),
+            );
+          }
+
+          String unitText(RosterView v, int n) =>
+              byRegistration(v) ? l10n.tblCount(n) : l10n.unitPeople(n);
+
+          final countLine = byRegistration(_view)
+              ? l10n.tblCount(rows.length)
+              : '${l10n.tblCount(rows.length)} · '
+                    '${l10n.unitPeople(unitCount(_view, data))}';
+          // 비행 보기에서는 주최국 사람이 왜 없는지 적는다 — 말없이 빠지면
+          // 명단이 모자란 줄 안다.
+          final hostLeftOut = _isFlight && host != null
+              ? everyone
+                    .where((r) => r[_leg.flightKey] != null)
+                    .where((r) => isHostCountry(r, host))
+                    .length
+              : 0;
+          final note = hostLeftOut > 0
+              ? l10n.rosterHostExcluded(
+                  WorldCountries.display(host) ?? host!,
+                  hostLeftOut,
+                )
+              : l10n.tblUnfinishedNote;
+
+          // 누가 오는가 — 모든 보기에 둔다. 여기서 고른 것이 보기를 바꿔도
+          // 남는다.
+          final who = _WhoSummary(
+            // 이름으로 찾은 것도 칩의 셈에 넣는다. 안 넣으면 "seoul" 로
+            // 2명인데 칩은 Argentina 4 라고 적혀 있고, 눌러 보면 0명이 나온다.
+            // 칩의 수는 사람 수다 — 함께 오는 동반자를 넣는다(2026-11).
+            countBy: (skip) => _hitPersons(
+              all.where((r) => _matches(r, skip: skip)).where(_nameHit),
+              skip: skip,
+            ),
+            pickedCountries: _pickedCountries,
+            pickedGenders: _pickedGenders,
+            pickedBands: _pickedBands,
+            onCountry: (k) => _toggle(_pickedCountries, k),
+            onGender: (k) => _toggle(_pickedGenders, k),
+            onBand: (k) => _toggle(_pickedBands, k),
+            onClear: _filtering ? _clearPicked : null,
+          );
+          final panel = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 돈 셈은 **지금 보고 있는 사람들** 것이다. 표는 걸러 놓고
+              // 셈만 전체면 두 숫자가 어긋나 어느 쪽을 믿을지 알 수 없다.
+              if (_view == RosterView.all || _view == RosterView.payments) ...[
+                _MoneySummary(
+                  people: data,
+                  heads: _hitPersons(data).length,
+                  currency: currency,
+                ),
+                const SizedBox(height: 12),
+              ],
+              // 마중·배웅 차를 언제, 어느 공항으로 보낼지. 공항·날을
+              // 누르면 그 사람들만 표에 남는다.
+              if (_isFlight) ...[
+                _ArrivalSummary(
+                  leg: _leg,
+                  countBy: (skip) => all
+                      .where((r) => _matches(r, skip: skip))
+                      .where(_nameHit)
+                      .toList(),
+                  shown: data,
+                  pickedAirports: _pickedAirports,
+                  pickedDays: _pickedDays,
+                  onAirport: (k) => _toggle(_pickedAirports, k),
+                  onDay: (k) => _toggle(_pickedDays, k),
+                  // "전체 보기" 는 아래 한 곳에만 — 둘이면 어느 것을
+                  // 눌러야 하는지 묻게 된다. 둘 다 모든 거르기를 푼다.
+                  onClear: null,
+                ),
+                const SizedBox(height: 12),
+              ],
+              who,
+            ],
+          );
 
           return Column(
             children: [
+              // 보기 단추(2026-11). 옆에 그 보기의 수를 적는다.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Row(
+                  children: [
+                    for (final v in RosterView.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          showCheckmark: false,
+                          selected: v == _view,
+                          onSelected: (_) => _switchView(v),
+                          label: Text(
+                            '${_viewLabel(l10n, v)}  '
+                            '${unitText(v, countFor(v))}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(
@@ -861,15 +1054,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            // 도착 비행은 사람 수를 함께 — 차를 잡는 숫자다.
-                            widget.view == RosterView.arrival
-                                ? '${l10n.tblCount(rows.length)} · '
-                                      '${l10n.unitPeople(data.fold<int>(0, (n, r) => n + arrivalHeads(r)))}'
-                                : l10n.tblCount(rows.length),
+                            countLine,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            l10n.tblUnfinishedNote,
+                            note,
                             style: TextStyle(
                               fontSize: 11.5,
                               color: Colors.grey[700],
@@ -881,7 +1070,12 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                     OutlinedButton.icon(
                       onPressed: _busy || rows.isEmpty
                           ? null
-                          : () => _export(true, programName, headers, rows),
+                          : () => _export(
+                              true,
+                              programName,
+                              headers,
+                              exportRows(),
+                            ),
                       icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                       label: Text(l10n.tblExportPdf),
                     ),
@@ -889,20 +1083,22 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                     FilledButton.icon(
                       onPressed: _busy || rows.isEmpty
                           ? null
-                          : () => _export(false, programName, headers, rows),
+                          : () => _export(
+                              false,
+                              programName,
+                              headers,
+                              exportRows(),
+                            ),
                       icon: const Icon(Icons.table_view_outlined, size: 18),
                       label: Text(l10n.tblExportExcel),
                     ),
                   ],
                 ),
               ),
-              if (rows.isEmpty)
-                Expanded(child: Center(child: Text(l10n.tblEmpty)))
-              else if ((widget.view == RosterView.all ||
-                      widget.view == RosterView.arrival) &&
-                  MediaQuery.sizeOf(context).width >= 1000)
+              if (wide)
                 // 넓은 화면에서는 왼쪽에 셈, 오른쪽에 표. 담당자가 표를
-                // 훑어 세던 것을 화면이 대신 센다.
+                // 훑어 세던 것을 화면이 대신 센다. 표가 비어도 왼쪽은 남긴다
+                // — 거르기를 풀 곳이 거기다.
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -912,62 +1108,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         flex: 1,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 8, 16),
-                          child: widget.view == RosterView.arrival
-                              // 마중 차를 언제, 어느 공항으로 보낼지(2026-11).
-                              // 표를 훑어 세던 것을 화면이 센다. 공항·날을
-                              // 누르면 그 사람들만 표에 남는다.
-                              ? _ArrivalSummary(
-                                  countBy: (skip) => all
-                                      .where((r) => _matches(r, skip: skip))
-                                      .where(_nameHit)
-                                      .toList(),
-                                  shown: data,
-                                  pickedAirports: _pickedAirports,
-                                  pickedDays: _pickedDays,
-                                  onAirport: (k) => _toggle(_pickedAirports, k),
-                                  onDay: (k) => _toggle(_pickedDays, k),
-                                  onClear: _filtering ? _clearPicked : null,
-                                )
-                              : Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    // 돈 셈은 **지금 보고 있는 사람들** 것이다.
-                                    // 표는 걸러 놓고 셈만 전체면 두 숫자가
-                                    // 어긋나 어느 쪽을 믿을지 알 수 없다.
-                                    _MoneySummary(
-                                      people: data,
-                                      heads: _hitPersons(data).length,
-                                      currency: currency,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _WhoSummary(
-                                      // 이름으로 찾은 것도 칩의 셈에 넣는다.
-                                      // 안 넣으면 "seoul" 로 2명인데 칩은
-                                      // Argentina 4 라고 적혀 있고, 눌러 보면
-                                      // 0명이 나온다.
-                                      // 칩의 수는 사람 수다 — 함께 오는
-                                      // 동반자를 넣는다(2026-11).
-                                      countBy: (skip) => _hitPersons(
-                                        all
-                                            .where(
-                                              (r) => _matches(r, skip: skip),
-                                            )
-                                            .where(_nameHit),
-                                        skip: skip,
-                                      ),
-                                      pickedCountries: _pickedCountries,
-                                      pickedGenders: _pickedGenders,
-                                      pickedBands: _pickedBands,
-                                      onCountry: (k) =>
-                                          _toggle(_pickedCountries, k),
-                                      onGender: (k) =>
-                                          _toggle(_pickedGenders, k),
-                                      onBand: (k) => _toggle(_pickedBands, k),
-                                      onClear: _filtering ? _clearPicked : null,
-                                    ),
-                                  ],
-                                ),
+                          child: panel,
                         ),
                       ),
                       Expanded(flex: 2, child: table),
@@ -1165,7 +1306,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         ),
                         // "못 갑니다" 전화를 받으면 줄에서 바로 취소한다.
                         // 확인 창(인원·이유)이 먼저 뜨므로 잘못 눌러도 된다.
-                        if (canCancel && widget.view != RosterView.meals)
+                        if (canCancel)
                           IconButton(
                             icon: Icon(
                               Icons.event_busy,
@@ -1552,6 +1693,8 @@ class _WhoSummary extends StatelessWidget {
 /// 공항·날의 칩은 자기 묶음의 조건을 빼고 센다 — 그래야 다른 공항,
 /// 다른 날을 더 고를 수 있다.
 class _ArrivalSummary extends StatelessWidget {
+  /// 도착인가 출발인가. 셈은 같고 열쇠(공항·날·확정)만 다르다.
+  final FlightLeg leg;
   final List<Map<String, dynamic>> Function(String skip) countBy;
   final List<Map<String, dynamic>> shown;
   final Set<String> pickedAirports;
@@ -1561,6 +1704,7 @@ class _ArrivalSummary extends StatelessWidget {
   final VoidCallback? onClear;
 
   const _ArrivalSummary({
+    required this.leg,
     required this.countBy,
     required this.shown,
     required this.pickedAirports,
@@ -1575,12 +1719,17 @@ class _ArrivalSummary extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final total = ArrivalTally.of(shown);
+    final total = ArrivalTally.of(shown, leg: leg);
     final airports = ArrivalTally.of(
       countBy('airport'),
+      leg: leg,
       pickedAirports: pickedAirports,
     ).byAirport;
-    final days = ArrivalTally.of(countBy('day'), pickedDays: pickedDays).byDay;
+    final days = ArrivalTally.of(
+      countBy('day'),
+      pickedDays: pickedDays,
+      leg: leg,
+    ).byDay;
 
     String airportLabel(String k) => k.isEmpty ? l10n.arrSumNoAirport : k;
     String dayLabel(String k) {
@@ -1710,7 +1859,13 @@ class _ArrivalSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                line(l10n.arrSumTitle, l10n.unitPeople(total.heads), big: true),
+                line(
+                  leg == FlightLeg.departure
+                      ? l10n.depSumTitle
+                      : l10n.arrSumTitle,
+                  l10n.unitPeople(total.heads),
+                  big: true,
+                ),
                 Text(
                   l10n.arrSumHeadsNote,
                   style: TextStyle(fontSize: 11.5, color: muted),

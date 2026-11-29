@@ -157,13 +157,15 @@ void main() {
       for (final s in buildSheets(l10n, _data, WorkbookSheet.values))
         s.title: s,
     };
-    expect(_col(sheets['입금 현황']!, '입금 상태'), ['확인', '미납']);
+    // 국가 → 지부 → 이름: Argentina(Hugo) 가 Brazil(Paulo) 보다 앞.
+    expect(_col(sheets['입금 현황']!, '입금 상태'), ['미납', '확인']);
     expect(_col(sheets['동반자']!, '따로 등록'), ['', '예']);
     expect(_col(sheets['투어 신청 상황']!, '구분'), ['본인', '동반자']);
     expect(_col(sheets['봉사 자원자']!, '할 수 있는 일'), ['피아노']);
     expect(_col(sheets['봉사 역할']!, '팀장'), ['예']);
     expect(_col(sheets['취소한 사람']!, '이유'), ['건강']);
-    expect(_col(sheets['참가자 명단']!, '입금 상태'), ['확인', '미등록']);
+    expect(_col(sheets['참가자 명단']!, '입금 상태'), ['미등록', '확인']);
+    expect(_col(sheets['참가자 명단']!, '본명'), ['Hugo', 'Paulo Silva']);
   });
 
   test('한 파일에 시트 여럿 — 열면 요약이 먼저, 빈 Sheet1 은 없다', () {
@@ -176,8 +178,8 @@ void main() {
     expect(book.tables.keys, hasLength(WorkbookSheet.values.length));
     // 숫자는 숫자로 들어가야 엑셀에서 합계를 낸다. 전화번호는 글자로.
     final pay = book.tables['입금 현황']!;
-    expect(pay.rows[1][3]?.value, isNot(isA<TextCellValue>()));
-    expect(pay.rows[1][3]?.value.toString(), '450');
+    expect(pay.rows[2][3]?.value, isNot(isA<TextCellValue>()));
+    expect(pay.rows[2][3]?.value.toString(), '450');
     final arr = book.tables['도착 비행']!;
     expect(arr.rows[1][8]?.value.toString(), '+5511999');
   });

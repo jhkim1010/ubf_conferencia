@@ -7,6 +7,7 @@ import '../constants/world_countries.dart';
 import 'file_download.dart';
 import 'hotel_nights.dart';
 import 'money.dart';
+import 'roster_sort.dart';
 
 // 참가자 데이터 내보내기 서비스
 // 헤더·값은 관리자(호출자)의 현재 언어로 출력된다.
@@ -154,6 +155,8 @@ class ExportService {
     AppLocalizations l10n, {
     Currency currency = Currency.usd,
   }) async {
+    // 국가 → 지부 → 이름(2026-11). 모든 내보내기가 같은 순서다.
+    registrations = sortedForExport(registrations);
     final rows = <List<dynamic>>[_headers(l10n, withOptions: true)];
     for (var i = 0; i < registrations.length; i++) {
       rows.add(

@@ -4933,4 +4933,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String xlsSumArrDay(String name) {
     return 'Arrival date · $name';
   }
+
+  @override
+  String get rosterTitle => 'Participants';
+
+  @override
+  String get rosterViewAll => 'All';
+
+  @override
+  String get rosterViewArrival => 'Arrivals';
+
+  @override
+  String get rosterViewDeparture => 'Departures';
+
+  @override
+  String get rosterViewPayments => 'Payments';
+
+  @override
+  String get rosterViewMeals => 'Meals';
+
+  @override
+  String get depSumTitle => 'People departing';
+
+  @override
+  String rosterHostExcluded(String country, int count) {
+    return '$count from the host country ($country) are left out of this table.';
+  }
 }

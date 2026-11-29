@@ -4826,4 +4826,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String xlsSumArrDay(String name) {
     return '도착 날 · $name';
   }
+
+  @override
+  String get rosterTitle => '참가자';
+
+  @override
+  String get rosterViewAll => '전체';
+
+  @override
+  String get rosterViewArrival => '도착';
+
+  @override
+  String get rosterViewDeparture => '출발';
+
+  @override
+  String get rosterViewPayments => '입금';
+
+  @override
+  String get rosterViewMeals => '식사';
+
+  @override
+  String get depSumTitle => '출발 인원';
+
+  @override
+  String rosterHostExcluded(String country, int count) {
+    return '주최국($country) $count건은 이 표에서 빠집니다.';
+  }
 }

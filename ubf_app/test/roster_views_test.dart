@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mana/features/dashboard/screens/roster_table_screen.dart';
+import 'package:mana/features/program/providers/program_provider.dart';
+import 'package:mana/l10n/app_localizations.dart';
+
+// 참가자 화면 하나에서 전체·도착·출발·입금·식사를 단추로 바꾼다(2026-11).
+
+Map<String, dynamic> _p(
+  String id,
+  String name,
+  String country, {
+  Map<String, dynamic>? arr,
+  Map<String, dynamic>? dep,
+  List<Map<String, dynamic>> companions = const [],
+  String? food,
+}) => {
+  'id': id,
+  'real_name': name,
+  'country': country,
+  'gender': 'M',
+  'age': 40,
+  'submitted': true,
+  'amount_due': 450,
+  'payment': {'status': null, 'amount': null},
+  'arrival_flight': ?arr,
+  'arrival_confirmed': arr != null,
+  'departure_flight': ?dep,
+  'departure_confirmed': dep != null,
+  'companions': companions,
+  'food_requirements': ?food,
+};
+
+final _people = [
+  _p(
+    'r1',
+    'Paulo',
+    'BR',
+    arr: {
+      'flight_no': 'LA8140',
+      'arrival_airport': 'EZE',
+      'scheduled_arrival': '2027-01-20T09:30',
+    },
+    dep: {
+      'flight_no': 'LA8141',
+      'departure_airport': 'AEP',
+      'scheduled_departure': '2027-01-27T14:00',
+    },
+    companions: [
+      {'name': 'Rita', 'gender': 'F', 'registersSeparately': false},
+    ],
+  ),
+  _p(
+    'r2',
+    'Carlos',
+    'CL',
+    arr: {
+      'flight_no': 'LA441',
+      'arrival_airport': 'AEP',
+      'scheduled_arrival': '2027-01-21T11:10',
+    },
+    dep: {
+      'flight_no': 'LA442',
+      'departure_airport': 'AEP',
+      'scheduled_departure': '2027-01-28T12:40',
+    },
+    food: 'Vegetariano',
+  ),
+  // 주최국 — 도착·출발에서 빠진다.
+  _p(
+    'r3',
+    'Hugo',
+    'AR',
+    arr: {
+      'flight_no': 'AR1',
+      'arrival_airport': 'AEP',
+      'scheduled_arrival': '2027-01-21T08:00',
+    },
+    dep: {
+      'flight_no': 'AR2',
+      'departure_airport': 'AEP',
+      'scheduled_departure': '2027-01-28T08:00',
+    },
+  ),
+];
+
+Future<void> _open(WidgetTester tester, RosterView view) async {
+  SharedPreferences.setMockInitialValues({});
+  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        programRegistrationsProvider('p1').overrideWith((_) async => _people),
+        programByIdProvider('p1').overrideWith(
+          (_) async => {
+            'name': 'T',
+            'currency': 'USD',
+            'program_type': 'international',
+            'host_country': 'AR',
+          },
+        ),
+        programStatsProvider('p1').overrideWith((_) async => {}),
+        // 식사 제한 판정은 서버가 한다 — id 만 준다.
+        programMealsProvider('p1').overrideWith(
+          (_) async => {
+            'people': [
+              {'id': 'r2', 'real_name': 'Carlos'},
+            ],
+          },
+        ),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: RosterTableScreen(programId: 'p1', view: view),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// 칩 글자(나라 칩 등)는 "이름  수" 한 덩어리다.
+Finder _chip(String label, int n) => find.byWidgetPredicate(
+  (w) => w is RichText && w.text.toPlainText() == '$label  $n',
+);
+
+Future<void> _tapView(WidgetTester tester, String startsWith) async {
+  await tester.tap(
+    find.byWidgetPredicate(
+      (w) => w is Text && (w.data ?? '').startsWith(startsWith),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('보기 단추마다 수가 붙는다', (tester) async {
+    await _open(tester, RosterView.all);
+    expect(find.text('전체  4명'), findsOneWidget); // Paulo+Rita, Carlos, Hugo
+    expect(find.text('도착  3명'), findsOneWidget); // Hugo(주최국) 빠짐
+    expect(find.text('출발  3명'), findsOneWidget);
+    expect(find.text('입금  3건'), findsOneWidget);
+    expect(find.text('식사  1건'), findsOneWidget);
+    expect(find.text('3건 · 4명'), findsOneWidget);
+  });
+
+  testWidgets('나라를 고른 채 출발로 넘어가면 그 나라의 출발만', (tester) async {
+    await _open(tester, RosterView.all);
+    await tester.tap(_chip('Brazil', 2));
+    await tester.pumpAndSettle();
+    expect(find.text('1건 · 2명'), findsOneWidget);
+
+    await _tapView(tester, '출발');
+    // 출발 보기 — Brazil 거르기가 남아 Paulo 가족만, 출발 인원·공항이 나온다.
+    expect(find.text('1건 · 2명'), findsOneWidget);
+    expect(find.text('출발 인원'), findsOneWidget);
+    expect(find.text('출발 항공편'), findsOneWidget);
+    expect(find.textContaining('LA8141'), findsOneWidget);
+    expect(find.textContaining('주최국(Argentina) 1건'), findsOneWidget);
+    expect(find.text('Hugo'), findsNothing);
+  });
+
+  testWidgets('식사 보기는 서버가 고른 사람을 같은 명단에서 보여 준다', (tester) async {
+    await _open(tester, RosterView.meals);
+    expect(find.text('1건'), findsOneWidget);
+    expect(find.textContaining('Vegetariano'), findsOneWidget);
+    // 같은 명단의 줄이라 고치기·취소 아이콘이 있다.
+    expect(find.byTooltip('참석 취소'), findsOneWidget);
+  });
+
+  testWidgets('도착에서 고른 공항은 출발로 넘어가면 풀린다', (tester) async {
+    await _open(tester, RosterView.arrival);
+    await tester.tap(find.text('EZE'));
+    await tester.pumpAndSettle();
+    expect(find.text('1건 · 2명'), findsOneWidget);
+    await _tapView(tester, '출발');
+    expect(find.text('2건 · 3명'), findsOneWidget);
+  });
+}

@@ -84,7 +84,7 @@ void main() {
   testWidgets('총 참가 희망자와 칩은 동반자까지 센다', (tester) async {
     await _open(tester);
 
-    expect(find.text('2건'), findsOneWidget); // 표는 등록 줄
+    expect(find.text('2건 · 4명'), findsOneWidget); // 등록 줄 · 사람
     expect(find.text('4명'), findsOneWidget); // Paulo + Rita + Bebe + Ana
     expect(find.text('등록 2건 · 함께 오는 동반자 2명'), findsOneWidget);
     expect(_chip('Brazil', 3), findsOneWidget); // 동반자는 대표자 나라
@@ -99,7 +99,7 @@ void main() {
     await tester.tap(_chip('여', 2));
     await tester.pumpAndSettle();
 
-    expect(find.text('2건'), findsOneWidget); // Paulo 줄(Rita) + Ana 줄
-    expect(find.text('2명'), findsWidgets); // 총은 여성 두 사람
+    // Paulo 줄(Rita) + Ana 줄 — 사람 수는 여성 두 사람
+    expect(find.text('2건 · 2명'), findsOneWidget);
   });
 }

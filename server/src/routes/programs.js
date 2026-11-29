@@ -1084,7 +1084,13 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
                      AND p.host_country IS NOT NULL
                      AND r.country IS NOT DISTINCT FROM p.host_country)
         ) AS arrival_flight_count,
-        COUNT(r.id) FILTER (WHERE flight_confirmed(r.departure_flight)) AS departure_flight_count,
+        -- 출발도 주최국 사람을 뺀다 — 공항에 바래다 줄 사람만 센다.
+        COUNT(r.id) FILTER (
+          WHERE flight_confirmed(r.departure_flight)
+            AND NOT (p.program_type = 'international'
+                     AND p.host_country IS NOT NULL
+                     AND r.country IS NOT DISTINCT FROM p.host_country)
+        ) AS departure_flight_count,
         COUNT(pay.id) FILTER (WHERE pay.status = 'pending') AS pending_payment_count,
         COUNT(pay.id) FILTER (WHERE pay.status = 'confirmed') AS confirmed_payment_count,
         -- 입금 현황 카드는 "확인 n / 전체 m" 한 줄로 말한다. 대기와 확인을
@@ -1159,7 +1165,7 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
       LIMIT ${LIMIT}
     `;
 
-    const [recent, tours, meals, arrival, payments] = await Promise.all([
+    const [recent, tours, meals, arrival, departure, payments] = await Promise.all([
       sql`
         SELECT display_name(r.bible_name, r.real_name) AS name, r.country, r.submitted
         FROM registrations r
@@ -1211,6 +1217,23 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
           )
         ORDER BY r.arrival_flight->>'scheduled_arrival' LIMIT ${LIMIT}
       `,
+      // 출발 비행 카드(2026-11). 도착과 같은 규칙 — 주최국 사람은 뺀다.
+      sql`
+        SELECT display_name(r.bible_name, r.real_name) AS name, r.country,
+               COALESCE(r.departure_flight->>'flight_no', '') AS detail,
+               r.submitted
+        FROM registrations r
+        WHERE r.program_id = ${id} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+          AND flight_confirmed(r.departure_flight)
+          AND NOT EXISTS (
+            SELECT 1 FROM programs hp
+             WHERE hp.id = r.program_id
+               AND hp.program_type = 'international'
+               AND hp.host_country IS NOT NULL
+               AND r.country IS NOT DISTINCT FROM hp.host_country
+          )
+        ORDER BY r.departure_flight->>'scheduled_departure' LIMIT ${LIMIT}
+      `,
       // 입금은 대기·확인을 한 목록으로 준다. 아직 낸 적이 없는 사람도
       // 넣는다 — 받을 돈이 남은 사람이야말로 담당자가 봐야 할 줄이다.
       sql`
@@ -1238,6 +1261,7 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
         tours,
         meals,
         arrival,
+        departure,
         payments,
         services: serviceRoles,
         volunteers,
@@ -2304,7 +2328,7 @@ router.get('/:id/meals', requireAuth, requireProgramAdmin,
 
     // 제출 여부로 거르지 않는다. 아직 제출하지 않았어도 못 먹는 것은 못 먹는다.
     const people = await sql`
-      SELECT r.real_name, r.bible_name, r.country, r.branch, r.gender, r.age,
+      SELECT r.id, r.real_name, r.bible_name, r.country, r.branch, r.gender, r.age,
              r.food_requirements, r.skips_breakfast, r.submitted
       FROM registrations r
       WHERE r.program_id = ${programId} AND r.cancelled_at IS NULL
@@ -2338,6 +2362,9 @@ router.get('/:id/meals', requireAuth, requireProgramAdmin,
       companions: await jointCompanionHeadcount(programId),
       skips_breakfast: counts.skips_breakfast,
       people: people.map((p) => ({
+        // 참가자 화면의 "식사" 보기가 이 id 로 명단의 줄을 고른다(2026-11).
+        // 판정(has_food_restriction)은 여기 한 곳에만 둔다.
+        id: p.id,
         real_name: p.real_name,
         bible_name: p.bible_name,
         country: p.country,

@@ -603,6 +603,19 @@ class _StatsGrid extends StatelessWidget {
                 onOpen: () =>
                     _openTable(context, programId, RosterView.arrival),
               ),
+            // 출발 비행(2026-11). 공항에 바래다 줄 차를 잡는다 — 도착과 같은
+            // 규칙으로 주최국 사람은 빠진다. 참가자 화면의 "출발" 보기로 연다.
+            if (sees('transport'))
+              _StatCard(
+                label: l10n.xlsSheetDeparture,
+                total: n('departure_flight_count'),
+                preview: rows('departure'),
+                value: l10n.unitPeople(n('departure_flight_count')),
+                icon: Icons.flight_takeoff,
+                color: Colors.indigo,
+                onOpen: () =>
+                    _openTable(context, programId, RosterView.departure),
+              ),
           ],
         );
       },

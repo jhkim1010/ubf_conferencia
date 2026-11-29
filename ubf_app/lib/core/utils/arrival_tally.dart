@@ -1,6 +1,6 @@
-// 도착 비행 표 왼쪽의 셈 — 공항별, 날짜별 도착 인원.
+// 도착·출발 비행 표 왼쪽의 셈 — 공항별, 날짜별 인원.
 //
-// 마중 차를 몇 대, 어느 공항으로, 며칠에 보낼지 정하는 데 쓴다.
+// 마중·배웅 차를 몇 대, 어느 공항으로, 며칠에 보낼지 정하는 데 쓴다.
 // 그래서 줄(등록) 수가 아니라 **사람 수**를 센다 — 같은 편으로 오는
 // 동반자까지 넣는다. 따로 등록한 동반자는 자기 줄이 있으므로 넣지 않는다
 // (두 번 세면 차가 남는다).
@@ -34,24 +34,63 @@ String? hostCountryOf(Map<String, dynamic>? program) =>
 bool isHostCountry(Map<String, dynamic> r, String? hostCountry) =>
     hostCountry != null && r['country'] == hostCountry;
 
+/// 비행의 어느 쪽인가. 도착(마중)과 출발(배웅)은 같은 셈을 쓴다.
+enum FlightLeg {
+  arrival(
+    'arrival_flight',
+    'arrival_airport',
+    'scheduled_arrival',
+    'arrival_confirmed',
+  ),
+  departure(
+    'departure_flight',
+    'departure_airport',
+    'scheduled_departure',
+    'departure_confirmed',
+  );
+
+  const FlightLeg(
+    this.flightKey,
+    this.airportField,
+    this.timeField,
+    this.confirmedKey,
+  );
+  final String flightKey;
+  final String airportField;
+  final String timeField;
+  final String confirmedKey;
+}
+
+/// 그 쪽 비행 표에 넣을 줄인가 — 비행을 적었고, 주최국 사람이 아니다.
+bool legRow(Map<String, dynamic> r, String? hostCountry, FlightLeg leg) =>
+    r[leg.flightKey] != null && !isHostCountry(r, hostCountry);
+
+/// 그 쪽 비행의 날(yyyy-MM-dd). 모르면 ''.
+String legDayKey(Map<String, dynamic> r, FlightLeg leg) {
+  final f = r[leg.flightKey] as Map?;
+  final when = '${f?[leg.timeField] ?? ''}';
+  return when.length >= 10 ? when.substring(0, 10) : '';
+}
+
+/// 그 쪽 비행의 공항 열쇠.
+String legAirportKey(Map<String, dynamic> r, FlightLeg leg) =>
+    airportKey((r[leg.flightKey] as Map?)?[leg.airportField]);
+
 /// 도착 비행에 넣을 줄인가 — 비행을 적었고, 주최국 사람이 아니다(2026-11).
 /// 주최국 사람은 마중이 필요 없다. 섞이면 공항에 보낼 차가 남는다.
 /// 서버의 arrival_flight_count 와 같은 규칙이다.
 bool arrivalRow(Map<String, dynamic> r, String? hostCountry) =>
-    r['arrival_flight'] != null && !isHostCountry(r, hostCountry);
+    legRow(r, hostCountry, FlightLeg.arrival);
 
 /// 도착 날(yyyy-MM-dd). 모르면 ''.
-String arrivalDayKey(Map<String, dynamic> r) {
-  final f = r['arrival_flight'] as Map?;
-  final when = '${f?['scheduled_arrival'] ?? ''}';
-  return when.length >= 10 ? when.substring(0, 10) : '';
-}
+String arrivalDayKey(Map<String, dynamic> r) => legDayKey(r, FlightLeg.arrival);
 
 /// 그 줄의 도착 공항 열쇠.
 String arrivalAirportKey(Map<String, dynamic> r) =>
-    airportKey((r['arrival_flight'] as Map?)?['arrival_airport']);
+    legAirportKey(r, FlightLeg.arrival);
 
-/// 이 줄과 **같은 편으로** 오는 사람 수(본인 포함).
+/// 이 줄과 **같은 편으로** 오는 사람 수(본인 포함). 동반자의 "같은 비행기"
+/// 는 가는 편·오는 편 모두에 걸린다 — 출발에도 같은 수를 쓴다.
 int arrivalHeads(Map<String, dynamic> r) {
   var n = 1;
   for (final c in (r['companions'] as List?) ?? const []) {
@@ -115,6 +154,7 @@ class ArrivalTally {
     Iterable<Map<String, dynamic>> rows, {
     Set<String> pickedAirports = const {},
     Set<String> pickedDays = const {},
+    FlightLeg leg = FlightLeg.arrival,
   }) {
     var heads = 0, estimated = 0, other = 0;
     final airports = {for (final k in pickedAirports) k: ArrivalCount()};
@@ -122,12 +162,12 @@ class ArrivalTally {
     final dayAirports = <String, Map<String, int>>{};
     for (final r in rows) {
       final n = arrivalHeads(r);
-      final est = r['arrival_confirmed'] != true;
+      final est = r[leg.confirmedKey] != true;
       heads += n;
       if (est) estimated += n;
       other += otherFlightCompanions(r);
-      final a = arrivalAirportKey(r);
-      final d = arrivalDayKey(r);
+      final a = legAirportKey(r, leg);
+      final d = legDayKey(r, leg);
       final ac = airports.putIfAbsent(a, ArrivalCount.new);
       final dc = days.putIfAbsent(d, ArrivalCount.new);
       ac.heads += n;

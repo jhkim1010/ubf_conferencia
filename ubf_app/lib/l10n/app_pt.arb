@@ -1455,5 +1455,13 @@
   "xlsYes": "Sim",
   "xlsSumTour": "Passeio · {name}",
   "xlsSumArrAirport": "Aeroporto de chegada · {name}",
-  "xlsSumArrDay": "Data de chegada · {name}"
+  "xlsSumArrDay": "Data de chegada · {name}",
+  "rosterTitle": "Participantes",
+  "rosterViewAll": "Todos",
+  "rosterViewArrival": "Chegadas",
+  "rosterViewDeparture": "Partidas",
+  "rosterViewPayments": "Pagamentos",
+  "rosterViewMeals": "Refeições",
+  "depSumTitle": "Pessoas que partem",
+  "rosterHostExcluded": "{count} do país anfitrião ({country}) ficam fora desta tabela."
 }

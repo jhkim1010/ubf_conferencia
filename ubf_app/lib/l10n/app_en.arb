@@ -3191,5 +3191,14 @@
   "xlsSumArrAirport": "Arrival airport · {name}",
   "@xlsSumArrAirport": {"placeholders": {"name": {"type": "String"}}},
   "xlsSumArrDay": "Arrival date · {name}",
-  "@xlsSumArrDay": {"placeholders": {"name": {"type": "String"}}}
+  "@xlsSumArrDay": {"placeholders": {"name": {"type": "String"}}},
+  "rosterTitle": "Participants",
+  "rosterViewAll": "All",
+  "rosterViewArrival": "Arrivals",
+  "rosterViewDeparture": "Departures",
+  "rosterViewPayments": "Payments",
+  "rosterViewMeals": "Meals",
+  "depSumTitle": "People departing",
+  "rosterHostExcluded": "{count} from the host country ({country}) are left out of this table.",
+  "@rosterHostExcluded": {"placeholders": {"country": {"type": "String"}, "count": {"type": "int"}}}
 }

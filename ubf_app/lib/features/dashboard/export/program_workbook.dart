@@ -10,6 +10,7 @@ import '../../../core/utils/arrival_tally.dart';
 import '../../../core/utils/export_service.dart';
 import '../../../core/utils/file_download.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/roster_sort.dart';
 import '../../../core/utils/service_role_label.dart';
 import '../../registration/widgets/cancel_sheet.dart';
 
@@ -220,7 +221,11 @@ List<ExportSheet> buildSheets(
 
 ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
   final title = sheetTitle(l10n, s);
-  final regs = d.registrations;
+  // 모든 시트의 줄은 국가 → 지부 → 이름(2026-11). 투어·봉사 역할은 그
+  // 묶음 안에서 같은 순서로 선다.
+  final regs = d.registrations == null
+      ? null
+      : sortedForExport(d.registrations!);
   switch (s) {
     case WorkbookSheet.summary:
       return ExportSheet(title, [
@@ -311,7 +316,7 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
         ],
         [
           for (final t in _maps(tours['tours']))
-            for (final p in _maps(t['people']))
+            for (final p in sortedForExport(_maps(t['people'])))
               [
                 t['name'] ?? '',
                 _name(p),
@@ -341,7 +346,7 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
           l10n.mealsSkipsBreakfast,
         ],
         [
-          for (final p in _maps(meals['people']))
+          for (final p in sortedForExport(_maps(meals['people'])))
             [
               _name(p),
               _country(p['country']),
@@ -419,7 +424,7 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
           l10n.xlsColNote,
         ],
         [
-          for (final v in _maps(board['volunteers']))
+          for (final v in sortedForExport(_maps(board['volunteers'])))
             [
               v['real_name'] ?? '',
               _country(v['country']),
@@ -447,7 +452,7 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
         ],
         [
           for (final role in _maps(board['roles']))
-            for (final p in _maps(role['people']))
+            for (final p in sortedForExport(_maps(role['people'])))
               [
                 serviceRoleLabel(l10n, role),
                 _name(p),
@@ -474,7 +479,7 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
           l10n.cpCurrency,
         ],
         [
-          for (final c in list)
+          for (final c in sortedForExport(list))
             [
               _name(c),
               c['heads'],

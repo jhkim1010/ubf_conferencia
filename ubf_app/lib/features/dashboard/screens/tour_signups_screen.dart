@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/roster_sort.dart';
 import '../../../core/utils/table_export.dart';
 import '../../program/providers/program_provider.dart';
 import 'participant_editor.dart';
@@ -40,7 +41,8 @@ class _TourSignupsScreenState extends ConsumerState<TourSignupsScreen> {
         out.add(['${++i}', '${t['name'] ?? ''}', l10n.tourNobody, '', '', '']);
         continue;
       }
-      for (final p in people.cast<Map<String, dynamic>>()) {
+      // 투어 안에서는 국가 → 지부 → 이름(2026-11, 모든 내보내기와 같다).
+      for (final p in sortedForExport(people.cast<Map<String, dynamic>>())) {
         out.add([
           '${++i}',
           '${t['name'] ?? ''}',

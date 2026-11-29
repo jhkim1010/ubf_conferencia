@@ -124,4 +124,39 @@ void main() {
     expect(up, ['a', 'b', 'c', '', '']);
     expect(down, ['c', 'b', 'a', '', '']);
   });
+
+  test('내보내기 순서: 국가 → 지부 → 이름, 빈 값은 맨 뒤', () {
+    final rows = <Map<String, dynamic>>[
+      {'real_name': 'Zoe', 'country': 'BR', 'branch': 'São Paulo'},
+      {'real_name': 'Ana', 'country': 'BR', 'branch': 'Campinas'},
+      {'real_name': 'Bruno', 'country': 'BR', 'branch': 'São Paulo'},
+      {'real_name': 'Hugo', 'country': 'AR', 'branch': 'La Plata'},
+      {'real_name': 'Kim', 'country': null, 'branch': 'Seoul'},
+      {'real_name': 'Ivo', 'country': 'AR', 'branch': ''},
+      // 세례명이 있으면 그것으로 — 화면에 보이는 이름과 같다.
+      {
+        'real_name': 'Alberto',
+        'bible_name': 'Pablo',
+        'country': 'BR',
+        'branch': 'São Paulo',
+      },
+      // 이미 표시 이름으로 받은 줄(취소한 사람 명단).
+      {'name': 'Carla', 'country': 'BR', 'branch': 'Campinas'},
+    ];
+    final before = List.of(rows);
+    final names = [
+      for (final r in sortedForExport(rows)) r['real_name'] ?? r['name'],
+    ];
+    expect(names, [
+      'Hugo', // Argentina · La Plata
+      'Ivo', // Argentina · (지부 없음) — 빈 값은 맨 뒤
+      'Ana', // Brazil · Campinas
+      'Carla',
+      'Bruno', // Brazil · São Paulo — Bruno, Pablo, Zoe
+      'Alberto',
+      'Zoe',
+      'Kim', // 나라 없음 — 맨 뒤
+    ]);
+    expect(rows, before); // 원래 목록은 그대로
+  });
 }

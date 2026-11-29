@@ -1469,5 +1469,13 @@
   "xlsYes": "예",
   "xlsSumTour": "투어 · {name}",
   "xlsSumArrAirport": "도착 공항 · {name}",
-  "xlsSumArrDay": "도착 날 · {name}"
+  "xlsSumArrDay": "도착 날 · {name}",
+  "rosterTitle": "참가자",
+  "rosterViewAll": "전체",
+  "rosterViewArrival": "도착",
+  "rosterViewDeparture": "출발",
+  "rosterViewPayments": "입금",
+  "rosterViewMeals": "식사",
+  "depSumTitle": "출발 인원",
+  "rosterHostExcluded": "주최국({country}) {count}건은 이 표에서 빠집니다."
 }
