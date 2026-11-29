@@ -8519,6 +8519,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refunds, restores, and who cancelled'**
   String get dashCancelledMenuSub;
+
+  /// No description provided for @arrSumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People arriving'**
+  String get arrSumTitle;
+
+  /// No description provided for @arrSumHeadsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts companions on the same flight.'**
+  String get arrSumHeadsNote;
+
+  /// No description provided for @arrSumConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket confirmed'**
+  String get arrSumConfirmed;
+
+  /// No description provided for @arrSumEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated (no ticket yet)'**
+  String get arrSumEstimated;
+
+  /// No description provided for @arrSumEstShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} est.'**
+  String arrSumEstShort(int count);
+
+  /// No description provided for @arrSumOtherFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} companions come on another flight and are not counted.'**
+  String arrSumOtherFlight(int count);
+
+  /// No description provided for @arrSumByAirport.
+  ///
+  /// In en, this message translates to:
+  /// **'By airport'**
+  String get arrSumByAirport;
+
+  /// No description provided for @arrSumByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By date'**
+  String get arrSumByDay;
+
+  /// No description provided for @arrSumNoAirport.
+  ///
+  /// In en, this message translates to:
+  /// **'No airport'**
+  String get arrSumNoAirport;
+
+  /// No description provided for @arrSumNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get arrSumNoDay;
+
+  /// No description provided for @sumWantingBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{regs} registrations · {companions} companions'**
+  String sumWantingBreakdown(int regs, int companions);
 }
 
 class _AppLocalizationsDelegate

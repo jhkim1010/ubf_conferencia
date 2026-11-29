@@ -1402,5 +1402,16 @@
   "cxlRoleCoAdmin": "coadministrador",
   "cxlRoleDirector": "diretor",
   "dashCancelledMenu": "Cancelados · histórico",
-  "dashCancelledMenuSub": "Reembolsos, restaurar e quem cancelou"
+  "dashCancelledMenuSub": "Reembolsos, restaurar e quem cancelou",
+  "arrSumTitle": "Pessoas que chegam",
+  "arrSumHeadsNote": "Inclui acompanhantes no mesmo voo.",
+  "arrSumConfirmed": "Passagem confirmada",
+  "arrSumEstimated": "Estimado (sem passagem)",
+  "arrSumEstShort": "{count} est.",
+  "arrSumOtherFlight": "{count} acompanhantes vêm em outro voo e não são contados.",
+  "arrSumByAirport": "Por aeroporto",
+  "arrSumByDay": "Por data",
+  "arrSumNoAirport": "Sem aeroporto",
+  "arrSumNoDay": "Sem data",
+  "sumWantingBreakdown": "{regs} inscrições · {companions} acompanhantes"
 }

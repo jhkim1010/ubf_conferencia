@@ -1416,5 +1416,16 @@
   "cxlRoleCoAdmin": "공동 관리자",
   "cxlRoleDirector": "총괄",
   "dashCancelledMenu": "취소한 사람 · 기록",
-  "dashCancelledMenuSub": "환불 표시, 되살리기, 누가 취소했는지"
+  "dashCancelledMenuSub": "환불 표시, 되살리기, 누가 취소했는지",
+  "arrSumTitle": "도착 인원",
+  "arrSumHeadsNote": "같은 편으로 오는 동반자까지 센 사람 수입니다.",
+  "arrSumConfirmed": "항공권 확정",
+  "arrSumEstimated": "예상 (미예매)",
+  "arrSumEstShort": "예상 {count}",
+  "arrSumOtherFlight": "동반자 {count}명은 다른 편으로 와서 셈에 넣지 않았습니다.",
+  "arrSumByAirport": "공항별",
+  "arrSumByDay": "날짜별",
+  "arrSumNoAirport": "공항 미기재",
+  "arrSumNoDay": "날짜 미기재",
+  "sumWantingBreakdown": "등록 {regs}건 · 함께 오는 동반자 {companions}명"
 }

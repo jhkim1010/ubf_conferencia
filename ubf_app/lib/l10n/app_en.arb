@@ -3131,5 +3131,19 @@
   "cxlRoleCoAdmin": "co-admin",
   "cxlRoleDirector": "director",
   "dashCancelledMenu": "Cancelled · history",
-  "dashCancelledMenuSub": "Refunds, restores, and who cancelled"
+  "dashCancelledMenuSub": "Refunds, restores, and who cancelled",
+  "arrSumTitle": "People arriving",
+  "arrSumHeadsNote": "Counts companions on the same flight.",
+  "arrSumConfirmed": "Ticket confirmed",
+  "arrSumEstimated": "Estimated (no ticket yet)",
+  "arrSumEstShort": "{count} est.",
+  "@arrSumEstShort": {"placeholders": {"count": {"type": "int"}}},
+  "arrSumOtherFlight": "{count} companions come on another flight and are not counted.",
+  "@arrSumOtherFlight": {"placeholders": {"count": {"type": "int"}}},
+  "arrSumByAirport": "By airport",
+  "arrSumByDay": "By date",
+  "arrSumNoAirport": "No airport",
+  "arrSumNoDay": "No date",
+  "sumWantingBreakdown": "{regs} registrations · {companions} companions",
+  "@sumWantingBreakdown": {"placeholders": {"regs": {"type": "int"}, "companions": {"type": "int"}}}
 }

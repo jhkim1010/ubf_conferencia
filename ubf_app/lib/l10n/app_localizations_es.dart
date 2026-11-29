@@ -4772,4 +4772,43 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dashCancelledMenuSub => 'Reembolsos, restaurar y quién canceló';
+
+  @override
+  String get arrSumTitle => 'Personas que llegan';
+
+  @override
+  String get arrSumHeadsNote => 'Incluye a los acompañantes del mismo vuelo.';
+
+  @override
+  String get arrSumConfirmed => 'Pasaje confirmado';
+
+  @override
+  String get arrSumEstimated => 'Estimado (sin pasaje)';
+
+  @override
+  String arrSumEstShort(int count) {
+    return '$count est.';
+  }
+
+  @override
+  String arrSumOtherFlight(int count) {
+    return '$count acompañantes vienen en otro vuelo y no se cuentan.';
+  }
+
+  @override
+  String get arrSumByAirport => 'Por aeropuerto';
+
+  @override
+  String get arrSumByDay => 'Por fecha';
+
+  @override
+  String get arrSumNoAirport => 'Sin aeropuerto';
+
+  @override
+  String get arrSumNoDay => 'Sin fecha';
+
+  @override
+  String sumWantingBreakdown(int regs, int companions) {
+    return '$regs inscripciones · $companions acompañantes';
+  }
 }

@@ -4653,4 +4653,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dashCancelledMenuSub => '환불 표시, 되살리기, 누가 취소했는지';
+
+  @override
+  String get arrSumTitle => '도착 인원';
+
+  @override
+  String get arrSumHeadsNote => '같은 편으로 오는 동반자까지 센 사람 수입니다.';
+
+  @override
+  String get arrSumConfirmed => '항공권 확정';
+
+  @override
+  String get arrSumEstimated => '예상 (미예매)';
+
+  @override
+  String arrSumEstShort(int count) {
+    return '예상 $count';
+  }
+
+  @override
+  String arrSumOtherFlight(int count) {
+    return '동반자 $count명은 다른 편으로 와서 셈에 넣지 않았습니다.';
+  }
+
+  @override
+  String get arrSumByAirport => '공항별';
+
+  @override
+  String get arrSumByDay => '날짜별';
+
+  @override
+  String get arrSumNoAirport => '공항 미기재';
+
+  @override
+  String get arrSumNoDay => '날짜 미기재';
+
+  @override
+  String sumWantingBreakdown(int regs, int companions) {
+    return '등록 $regs건 · 함께 오는 동반자 $companions명';
+  }
 }

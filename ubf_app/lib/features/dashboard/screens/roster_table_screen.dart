@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/constants/admin_scopes.dart';
 import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/api_client.dart';
+import '../../../core/utils/arrival_tally.dart';
 import '../../../core/utils/column_widths.dart';
 import '../../../core/utils/hotel_nights.dart';
 import '../../../core/utils/money.dart';
@@ -61,11 +63,24 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   final _pickedCountries = <String>{};
   final _pickedGenders = <String>{};
   final _pickedBands = <String>{};
+  // 도착 비행 표에서만 — 공항, 도착 날.
+  final _pickedAirports = <String>{};
+  final _pickedDays = <String>{};
 
   bool get _filtering =>
       _pickedCountries.isNotEmpty ||
       _pickedGenders.isNotEmpty ||
-      _pickedBands.isNotEmpty;
+      _pickedBands.isNotEmpty ||
+      _pickedAirports.isNotEmpty ||
+      _pickedDays.isNotEmpty;
+
+  void _clearPicked() => setState(() {
+    _pickedCountries.clear();
+    _pickedGenders.clear();
+    _pickedBands.clear();
+    _pickedAirports.clear();
+    _pickedDays.clear();
+  });
 
   void _toggle(Set<String> set, String key) {
     setState(() => set.contains(key) ? set.remove(key) : set.add(key));
@@ -75,19 +90,43 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   ///
   /// [skip] 은 그 묶음의 조건을 빼고 본다 — 칩에 적을 수를 셀 때 쓴다.
   /// 자기 자신까지 걸러 세면 안 고른 칩이 모두 0이 되어 더 고를 수가 없다.
+  ///
+  /// 나라·성별·나이는 **사람** 단위로 본다 — 함께 오는 동반자 가운데
+  /// 한 사람이라도 걸리면 그 줄을 남긴다. "여성" 을 골랐는데 아내와 함께
+  /// 오는 남편의 줄이 빠지면 그 아내가 표에서 사라진다.
   bool _matches(Map<String, dynamic> r, {String? skip}) {
+    if (skip != 'airport' && _pickedAirports.isNotEmpty) {
+      if (!_pickedAirports.contains(arrivalAirportKey(r))) return false;
+    }
+    if (skip != 'day' && _pickedDays.isNotEmpty) {
+      if (!_pickedDays.contains(arrivalDayKey(r))) return false;
+    }
+    return _persons(r).any((p) => _personHit(p, skip: skip));
+  }
+
+  /// 한 사람이 나라·성별·나이 조건에 걸리는가.
+  bool _personHit(Map<String, dynamic> p, {String? skip}) {
     if (skip != 'country' && _pickedCountries.isNotEmpty) {
-      final c = WorldCountries.display(r['country'] as String?) ?? '';
+      final c = WorldCountries.display(p['country'] as String?) ?? '';
       if (!_pickedCountries.contains(c)) return false;
     }
     if (skip != 'gender' && _pickedGenders.isNotEmpty) {
-      if (!_pickedGenders.contains(_genderKey(r))) return false;
+      if (!_pickedGenders.contains(_genderKey(p))) return false;
     }
     if (skip != 'band' && _pickedBands.isNotEmpty) {
-      if (!_pickedBands.contains(_bandKey(r))) return false;
+      if (!_pickedBands.contains(_bandKey(p))) return false;
     }
     return true;
   }
+
+  /// 걸린 줄들에서 조건에 맞는 **사람들**. 셈은 이것으로 한다.
+  List<Map<String, dynamic>> _hitPersons(
+    Iterable<Map<String, dynamic>> rows, {
+    String? skip,
+  }) => [
+    for (final r in rows)
+      ..._persons(r).where((p) => _personHit(p, skip: skip)),
+  ];
 
   // ── 이름으로 찾기 ────────────────────────────────────────
   //
@@ -840,7 +879,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
               ),
               if (rows.isEmpty)
                 Expanded(child: Center(child: Text(l10n.tblEmpty)))
-              else if (widget.view == RosterView.all &&
+              else if ((widget.view == RosterView.all ||
+                      widget.view == RosterView.arrival) &&
                   MediaQuery.sizeOf(context).width >= 1000)
                 // 넓은 화면에서는 왼쪽에 셈, 오른쪽에 표. 담당자가 표를
                 // 훑어 세던 것을 화면이 대신 센다.
@@ -853,39 +893,62 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         flex: 1,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 8, 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // 돈 셈은 **지금 보고 있는 사람들** 것이다.
-                              // 표는 걸러 놓고 셈만 전체면 두 숫자가
-                              // 어긋나 어느 쪽을 믿을지 알 수 없다.
-                              _MoneySummary(people: data, currency: currency),
-                              const SizedBox(height: 12),
-                              _WhoSummary(
-                                // 이름으로 찾은 것도 칩의 셈에 넣는다.
-                                // 안 넣으면 "seoul" 로 2명인데 칩은
-                                // Argentina 4 라고 적혀 있고, 눌러 보면
-                                // 0명이 나온다.
-                                countBy: (skip) => all
-                                    .where((r) => _matches(r, skip: skip))
-                                    .where(_nameHit)
-                                    .toList(),
-                                pickedCountries: _pickedCountries,
-                                pickedGenders: _pickedGenders,
-                                pickedBands: _pickedBands,
-                                onCountry: (k) => _toggle(_pickedCountries, k),
-                                onGender: (k) => _toggle(_pickedGenders, k),
-                                onBand: (k) => _toggle(_pickedBands, k),
-                                onClear: _filtering
-                                    ? () => setState(() {
-                                        _pickedCountries.clear();
-                                        _pickedGenders.clear();
-                                        _pickedBands.clear();
-                                      })
-                                    : null,
-                              ),
-                            ],
-                          ),
+                          child: widget.view == RosterView.arrival
+                              // 마중 차를 언제, 어느 공항으로 보낼지(2026-11).
+                              // 표를 훑어 세던 것을 화면이 센다. 공항·날을
+                              // 누르면 그 사람들만 표에 남는다.
+                              ? _ArrivalSummary(
+                                  countBy: (skip) => all
+                                      .where((r) => _matches(r, skip: skip))
+                                      .where(_nameHit)
+                                      .toList(),
+                                  shown: data,
+                                  pickedAirports: _pickedAirports,
+                                  pickedDays: _pickedDays,
+                                  onAirport: (k) => _toggle(_pickedAirports, k),
+                                  onDay: (k) => _toggle(_pickedDays, k),
+                                  onClear: _filtering ? _clearPicked : null,
+                                )
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    // 돈 셈은 **지금 보고 있는 사람들** 것이다.
+                                    // 표는 걸러 놓고 셈만 전체면 두 숫자가
+                                    // 어긋나 어느 쪽을 믿을지 알 수 없다.
+                                    _MoneySummary(
+                                      people: data,
+                                      heads: _hitPersons(data).length,
+                                      currency: currency,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _WhoSummary(
+                                      // 이름으로 찾은 것도 칩의 셈에 넣는다.
+                                      // 안 넣으면 "seoul" 로 2명인데 칩은
+                                      // Argentina 4 라고 적혀 있고, 눌러 보면
+                                      // 0명이 나온다.
+                                      // 칩의 수는 사람 수다 — 함께 오는
+                                      // 동반자를 넣는다(2026-11).
+                                      countBy: (skip) => _hitPersons(
+                                        all
+                                            .where(
+                                              (r) => _matches(r, skip: skip),
+                                            )
+                                            .where(_nameHit),
+                                        skip: skip,
+                                      ),
+                                      pickedCountries: _pickedCountries,
+                                      pickedGenders: _pickedGenders,
+                                      pickedBands: _pickedBands,
+                                      onCountry: (k) =>
+                                          _toggle(_pickedCountries, k),
+                                      onGender: (k) =>
+                                          _toggle(_pickedGenders, k),
+                                      onBand: (k) => _toggle(_pickedBands, k),
+                                      onClear: _filtering ? _clearPicked : null,
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                       Expanded(flex: 2, child: table),
@@ -1128,7 +1191,14 @@ class _MoneySummary extends StatelessWidget {
   final List<Map<String, dynamic>> people;
   final Currency currency;
 
-  const _MoneySummary({required this.people, required this.currency});
+  /// 함께 오는 동반자까지 센 사람 수.
+  final int heads;
+
+  const _MoneySummary({
+    required this.people,
+    required this.heads,
+    required this.currency,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1183,7 +1253,13 @@ class _MoneySummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            line(l10n.sumWanting, l10n.unitPeople(people.length), big: true),
+            // 사람 수가 먼저다 — 방과 밥은 사람 수로 잡는다. 아래 입금
+            // 셈은 등록(건) 단위라 둘을 함께 적는다.
+            line(l10n.sumWanting, l10n.unitPeople(heads), big: true),
+            Text(
+              l10n.sumWantingBreakdown(people.length, heads - people.length),
+              style: TextStyle(fontSize: 11.5, color: Colors.grey[700]),
+            ),
             const Divider(),
             line(
               l10n.payPending,
@@ -1217,6 +1293,17 @@ class _MoneySummary extends StatelessWidget {
 ///
 /// 셈을 내는 쪽과 거르는 쪽이 이 값을 함께 쓴다. 두 벌로 갈라지면
 /// 칩에 3명이라 적혀 있는데 눌러 보면 2명이 나온다.
+/// 한 줄(등록)에 담긴 사람들 — 대표자와, 따로 등록하지 않은 동반자.
+///
+/// 따로 등록한 동반자는 자기 줄이 있으므로 넣지 않는다(두 번 세면 방과
+/// 밥이 남는다). 동반자의 나라는 적지 않으므로 대표자의 나라를 따른다.
+List<Map<String, dynamic>> _persons(Map<String, dynamic> r) => [
+  r,
+  for (final c in (r['companions'] as List?) ?? const [])
+    if (c is Map && c['registersSeparately'] != true)
+      {'country': r['country'], 'gender': c['gender'], 'age': c['age']},
+];
+
 String _genderKey(Map<String, dynamic> r) => switch (r['gender']) {
   'M' => 'M',
   'F' => 'F',
@@ -1432,6 +1519,246 @@ class _WhoSummary extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 도착 비행 표 왼쪽 — 도착 인원, 공항별, 날짜별(2026-11).
+///
+/// 위의 합계는 **지금 표에 남은 사람들** 것이다(_MoneySummary 와 같다).
+/// 공항·날의 칩은 자기 묶음의 조건을 빼고 센다 — 그래야 다른 공항,
+/// 다른 날을 더 고를 수 있다.
+class _ArrivalSummary extends StatelessWidget {
+  final List<Map<String, dynamic>> Function(String skip) countBy;
+  final List<Map<String, dynamic>> shown;
+  final Set<String> pickedAirports;
+  final Set<String> pickedDays;
+  final void Function(String) onAirport;
+  final void Function(String) onDay;
+  final VoidCallback? onClear;
+
+  const _ArrivalSummary({
+    required this.countBy,
+    required this.shown,
+    required this.pickedAirports,
+    required this.pickedDays,
+    required this.onAirport,
+    required this.onDay,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final total = ArrivalTally.of(shown);
+    final airports = ArrivalTally.of(
+      countBy('airport'),
+      pickedAirports: pickedAirports,
+    ).byAirport;
+    final days = ArrivalTally.of(countBy('day'), pickedDays: pickedDays).byDay;
+
+    String airportLabel(String k) => k.isEmpty ? l10n.arrSumNoAirport : k;
+    String dayLabel(String k) {
+      final d = DateTime.tryParse(k);
+      return d == null ? l10n.arrSumNoDay : DateFormat.MMMEd(locale).format(d);
+    }
+
+    final muted = theme.colorScheme.onSurfaceVariant;
+    Widget title(String t) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        t,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.grey[700],
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+
+    Widget line(String label, String value, {Color? color, bool big = false}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 13)),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: big ? 17 : 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        );
+
+    // 한 줄짜리 단추 — 고르면 색이 찬다. 칩보다 넓게 두어 그날의 공항
+    // 나눔까지 한 줄에 읽힌다.
+    Widget pickRow({
+      required bool picked,
+      required VoidCallback onTap,
+      required String label,
+      String? sub,
+      required int heads,
+      required int estimated,
+    }) {
+      final fg = picked
+          ? theme.colorScheme.onPrimary
+          : theme.colorScheme.onSurface;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Material(
+          color: picked
+              ? theme.colorScheme.primary
+              : theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                        if (sub != null && sub.isNotEmpty)
+                          Text(
+                            sub,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: picked ? fg : muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        l10n.unitPeople(heads),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                        ),
+                      ),
+                      if (estimated > 0)
+                        Text(
+                          l10n.arrSumEstShort(estimated),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: picked ? fg : Colors.orange[900],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                line(l10n.arrSumTitle, l10n.unitPeople(total.heads), big: true),
+                Text(
+                  l10n.arrSumHeadsNote,
+                  style: TextStyle(fontSize: 11.5, color: muted),
+                ),
+                const Divider(),
+                line(
+                  l10n.arrSumConfirmed,
+                  l10n.unitPeople(total.heads - total.estimated),
+                  color: Colors.green[700],
+                ),
+                line(
+                  l10n.arrSumEstimated,
+                  l10n.unitPeople(total.estimated),
+                  color: Colors.orange[900],
+                ),
+                if (total.otherFlight > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      l10n.arrSumOtherFlight(total.otherFlight),
+                      style: TextStyle(fontSize: 11.5, color: muted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                title(l10n.arrSumByAirport),
+                for (final e in airports)
+                  pickRow(
+                    picked: pickedAirports.contains(e.key),
+                    onTap: () => onAirport(e.key),
+                    label: airportLabel(e.key),
+                    heads: e.value.heads,
+                    estimated: e.value.estimated,
+                  ),
+                const SizedBox(height: 8),
+                title(l10n.arrSumByDay),
+                for (final d in days)
+                  pickRow(
+                    picked: pickedDays.contains(d.day),
+                    onTap: () => onDay(d.day),
+                    label: dayLabel(d.day),
+                    // 그날 어느 공항에 몇 명 — 차를 나눠 보낼 때 본다.
+                    sub: d.airports
+                        .map((a) => '${airportLabel(a.key)} ${a.value}')
+                        .join(' · '),
+                    heads: d.count.heads,
+                    estimated: d.count.estimated,
+                  ),
+                if (onClear != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: onClear,
+                      icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+                      label: Text(l10n.statShowAll),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
