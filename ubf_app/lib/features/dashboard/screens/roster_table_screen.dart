@@ -16,7 +16,10 @@ import '../../../core/utils/hotel_nights.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/payment_state.dart';
 import '../../../core/utils/roster_sort.dart';
+import '../../../core/utils/file_download.dart';
 import '../../../core/utils/table_export.dart';
+import '../export/flight_summary_export.dart';
+import '../export/program_workbook.dart';
 import '../../program/providers/program_provider.dart';
 import 'participant_editor.dart';
 
@@ -771,12 +774,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     if (ok) _refresh();
   }
 
+  /// [summary] 가 있으면(도착·출발) 명단 앞에 셈 표들을 붙인다 — 엑셀은
+  /// 시트마다, PDF 는 명단 위에.
   Future<void> _export(
     bool pdf,
     String programName,
     List<String> headers,
-    List<List<String>> rows,
-  ) async {
+    List<List<String>> rows, {
+    List<ExportSheet> summary = const [],
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
@@ -790,7 +796,26 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           headers: headers,
           rows: rows,
           columnFlex: _flex,
+          listTitle: l10n.flxSheetList,
+          before: [
+            for (final s in summary)
+              PdfSection(s.title, s.headers, [
+                for (final r in s.rows) [for (final v in r) '${v ?? ''}'],
+              ]),
+          ],
         );
+      } else if (summary.isNotEmpty) {
+        final bytes = encodeWorkbook([
+          ...summary,
+          ExportSheet(l10n.flxSheetList, headers, rows),
+        ]);
+        if (bytes != null) {
+          await saveBytes(
+            bytes,
+            '${TableExport.safeName(base)}.xlsx',
+            subject: title,
+          );
+        }
       } else {
         await TableExport.shareExcel(
           fileBase: base,
@@ -819,9 +844,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     }
   }
 
+  // 표의 가로·세로 스크롤. 막대를 늘 보이게 하려면 손에 쥐고 있어야 한다.
+  final _hScroll = ScrollController();
+  final _vScroll = ScrollController();
+
   @override
   void dispose() {
     _nameCtl.dispose();
+    _hScroll.dispose();
+    _vScroll.dispose();
     super.dispose();
   }
 
@@ -879,6 +910,16 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           // 파일은 화면의 줄 세우기와 상관없이 국가 → 지부 → 이름(2026-11).
           List<List<String>> exportRows() =>
               _rows(l10n, sortedForExport(data), currency);
+          // 도착·출발은 왼쪽 셈(공항별·날짜별)에 날짜·시각별을 더해 함께
+          // 내보낸다(2026-11). 셈은 지금 표에 남은 사람들 것이다.
+          List<ExportSheet> exportSummary() => _isFlight
+              ? flightSummarySheets(
+                  l10n,
+                  Localizations.localeOf(context).toLanguageTag(),
+                  data,
+                  _leg,
+                )
+              : const [];
           final table = rows.isEmpty
               ? Center(child: Text(l10n.tblEmpty))
               : _table(l10n, theme, data, headers, rows, currency);
@@ -1075,6 +1116,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                               programName,
                               headers,
                               exportRows(),
+                              summary: exportSummary(),
                             ),
                       icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                       label: Text(l10n.tblExportPdf),
@@ -1088,6 +1130,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                               programName,
                               headers,
                               exportRows(),
+                              summary: exportSummary(),
                             ),
                       icon: const Icon(Icons.table_view_outlined, size: 18),
                       label: Text(l10n.tblExportExcel),
@@ -1198,145 +1241,169 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       ),
       'registration',
     );
-    return SingleChildScrollView(
+    // 가로 스크롤 막대는 **늘 화면 아래쪽에 보이게** 한다(2026-11). 예전에는
+    // 세로 스크롤 안에 가로 스크롤을 넣어, 가로 막대가 표 맨 끝(마지막 줄
+    // 아래)에 붙어 있었다. 줄이 많으면 화면에서 영영 안 보여, 오른쪽 칸이
+    // 있다는 것도, 왼쪽 고치기 칸으로 돌아오는 길도 몰랐다. 그래서 가로를
+    // 바깥에, 세로를 안에 둔다 — 가로 막대가 이 상자의 바닥에 붙는다.
+    // 터치패드는 두 손가락, 마우스는 Shift+휠로도 옆으로 민다.
+    return Scrollbar(
+      controller: _hScroll,
+      thumbVisibility: true,
+      trackVisibility: true,
+      thickness: 10,
+      // 안쪽 세로 스크롤의 알림은 이 막대가 받지 않는다.
+      notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
       child: SingleChildScrollView(
+        controller: _hScroll,
         scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowColor: WidgetStatePropertyAll(
-            theme.colorScheme.surfaceContainerHighest,
-          ),
-          // 글자를 키우면서 **줄 높이는 지금 그대로 둔다**. DataTable 의
-          // 기본값과 같은 값을 손으로 박아 둔다 — 비워 두면 글자에 따라
-          // 줄이 늘어나 한 화면에 보이던 사람 수가 줄어든다.
-          headingRowHeight: 56,
-          // 칸 폭은 각 칸이 직접 정한다(위 _widths). 칸 사이 여백까지 넓으면
-          // 끌어 줄여도 표가 줄지 않는다.
-          columnSpacing: 0,
-          horizontalMargin: 12,
-          dataRowMinHeight: 48,
-          dataRowMaxHeight: 48,
-          // 머리글을 누르면 그 칸으로 줄을 세운다. DataTable 의 sortColumnIndex
-          // 대신 직접 그린다 — 저 기능은 정렬을 표 안에서만 하는데, 여기서는
-          // 걸러 낸 뒤에 세워야 해서 자료를 바깥에서 다룬다.
-          // 줄을 누르면 그 사람을 연다. 체크 칸은 쓰지 않는다.
-          showCheckboxColumn: false,
-          columns: [
-            // 고치기 칸은 **맨 앞**이다. 맨 뒤에 두었더니 표가 넓어 화면
-            // 밖으로 밀려, 고칠 수 있다는 것 자체를 몰랐다. 내보내기에는
-            // 넣지 않는다 — 인쇄된 표에 버튼 자리가 있으면 이상하다.
-            const DataColumn(label: Text('')),
-            for (var ci = 0; ci < headers.length; ci++)
-              DataColumn(
-                label: _headerCell(
-                  theme,
-                  id: cols[ci].id,
-                  defaultWidth: cols[ci].width,
-                  width: widths[ci],
-                  child: InkWell(
-                    onTap: sortable[ci] ? () => _sortBy(ci) : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          // 칸을 좁히면 머리글도 말줄임으로 끝난다. 넘치면
-                          // 옆 칸 위로 글자가 겹친다.
-                          Flexible(
-                            child: Text(
-                              headers[ci],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+        child: Scrollbar(
+          controller: _vScroll,
+          child: SingleChildScrollView(
+            controller: _vScroll,
+            // 가로 막대에 마지막 줄이 가리지 않게.
+            padding: const EdgeInsets.only(bottom: 14),
+            child: DataTable(
+              headingRowColor: WidgetStatePropertyAll(
+                theme.colorScheme.surfaceContainerHighest,
+              ),
+              // 글자를 키우면서 **줄 높이는 지금 그대로 둔다**. DataTable 의
+              // 기본값과 같은 값을 손으로 박아 둔다 — 비워 두면 글자에 따라
+              // 줄이 늘어나 한 화면에 보이던 사람 수가 줄어든다.
+              headingRowHeight: 56,
+              // 칸 폭은 각 칸이 직접 정한다(위 _widths). 칸 사이 여백까지 넓으면
+              // 끌어 줄여도 표가 줄지 않는다.
+              columnSpacing: 0,
+              horizontalMargin: 12,
+              dataRowMinHeight: 48,
+              dataRowMaxHeight: 48,
+              // 머리글을 누르면 그 칸으로 줄을 세운다. DataTable 의 sortColumnIndex
+              // 대신 직접 그린다 — 저 기능은 정렬을 표 안에서만 하는데, 여기서는
+              // 걸러 낸 뒤에 세워야 해서 자료를 바깥에서 다룬다.
+              // 줄을 누르면 그 사람을 연다. 체크 칸은 쓰지 않는다.
+              showCheckboxColumn: false,
+              columns: [
+                // 고치기 칸은 **맨 앞**이다. 맨 뒤에 두었더니 표가 넓어 화면
+                // 밖으로 밀려, 고칠 수 있다는 것 자체를 몰랐다. 내보내기에는
+                // 넣지 않는다 — 인쇄된 표에 버튼 자리가 있으면 이상하다.
+                const DataColumn(label: Text('')),
+                for (var ci = 0; ci < headers.length; ci++)
+                  DataColumn(
+                    label: _headerCell(
+                      theme,
+                      id: cols[ci].id,
+                      defaultWidth: cols[ci].width,
+                      width: widths[ci],
+                      child: InkWell(
+                        onTap: sortable[ci] ? () => _sortBy(ci) : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              // 칸을 좁히면 머리글도 말줄임으로 끝난다. 넘치면
+                              // 옆 칸 위로 글자가 겹친다.
+                              Flexible(
+                                child: Text(
+                                  headers[ci],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
                               ),
-                            ),
+                              // 누를 수 있다는 것이 보여야 누른다. 예전에는
+                              // 누르기 전에 아무 표시가 없어서, 정렬이 있는
+                              // 줄 모르고 따로 만들어 달라는 요청이 왔다.
+                              if (_sortCol == ci)
+                                Icon(
+                                  _sortAsc
+                                      ? Icons.arrow_upward
+                                      : Icons.arrow_downward,
+                                  size: 15,
+                                )
+                              else if (sortable[ci])
+                                Icon(
+                                  Icons.unfold_more,
+                                  size: 15,
+                                  // 흐리게 두었더니 안 보여서 정렬이 없는 줄
+                                  // 알았다. 머리글 글자보다만 옅게 한다.
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                            ],
                           ),
-                          // 누를 수 있다는 것이 보여야 누른다. 예전에는
-                          // 누르기 전에 아무 표시가 없어서, 정렬이 있는
-                          // 줄 모르고 따로 만들어 달라는 요청이 왔다.
-                          if (_sortCol == ci)
-                            Icon(
-                              _sortAsc
-                                  ? Icons.arrow_upward
-                                  : Icons.arrow_downward,
-                              size: 15,
-                            )
-                          else if (sortable[ci])
-                            Icon(
-                              Icons.unfold_more,
-                              size: 15,
-                              // 흐리게 두었더니 안 보여서 정렬이 없는 줄
-                              // 알았다. 머리글 글자보다만 옅게 한다.
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ],
-          rows: [
-            for (var ri = 0; ri < rows.length; ri++)
-              DataRow(
-                // 완료하지 않은 사람은 줄 전체를 노랗게.
-                // 크림색은 늘 "아직 안 끝난 사람". 입금 표에서는
-                // 등록 완료가 아니라 **입금** 이 기준이다.
-                color: _done(data[ri])
-                    ? null
-                    : WidgetStatePropertyAll(_unfinishedColor(theme)),
-                // 줄 아무 데나 누르면 그 사람을 연다 — 기본 정보·동반자·
-                // 투어·항공을 한 곳에서 고친다.
-                onSelectChanged: (_) => _openEditor(data[ri], currency),
-                cells: [
-                  DataCell(
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          tooltip: l10n.peOpen,
-                          onPressed: () => _openEditor(data[ri], currency),
-                        ),
-                        // 현장에서 현금을 받는 일이 잦다 — 입금은 한 번에.
-                        IconButton(
-                          icon: const Icon(Icons.payments_outlined, size: 18),
-                          tooltip: l10n.pePayment,
-                          onPressed: () => _editPerson(data[ri], currency),
-                        ),
-                        // "못 갑니다" 전화를 받으면 줄에서 바로 취소한다.
-                        // 확인 창(인원·이유)이 먼저 뜨므로 잘못 눌러도 된다.
-                        if (canCancel)
-                          IconButton(
-                            icon: Icon(
-                              Icons.event_busy,
-                              size: 18,
-                              color: Colors.red.shade700,
+              ],
+              rows: [
+                for (var ri = 0; ri < rows.length; ri++)
+                  DataRow(
+                    // 완료하지 않은 사람은 줄 전체를 노랗게.
+                    // 크림색은 늘 "아직 안 끝난 사람". 입금 표에서는
+                    // 등록 완료가 아니라 **입금** 이 기준이다.
+                    color: _done(data[ri])
+                        ? null
+                        : WidgetStatePropertyAll(_unfinishedColor(theme)),
+                    // 줄 아무 데나 누르면 그 사람을 연다 — 기본 정보·동반자·
+                    // 투어·항공을 한 곳에서 고친다.
+                    onSelectChanged: (_) => _openEditor(data[ri], currency),
+                    cells: [
+                      DataCell(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              tooltip: l10n.peOpen,
+                              onPressed: () => _openEditor(data[ri], currency),
                             ),
-                            tooltip: l10n.cancelAttend,
-                            onPressed: () => _cancelPerson(data[ri]),
-                          ),
-                      ],
-                    ),
-                  ),
-                  for (var ci = 0; ci < rows[ri].length; ci++)
-                    DataCell(
-                      SizedBox(
-                        width: widths[ci],
-                        child: Text(
-                          rows[ri][ci],
-                          // 줄 높이를 고정했으니 세 줄로 접히면 잘린다.
-                          // 두 줄까지 두고 그 뒤는 말줄임으로 끝낸다 —
-                          // 잘린 글자보다 "…" 가 낫다.
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 15),
+                            // 현장에서 현금을 받는 일이 잦다 — 입금은 한 번에.
+                            IconButton(
+                              icon: const Icon(
+                                Icons.payments_outlined,
+                                size: 18,
+                              ),
+                              tooltip: l10n.pePayment,
+                              onPressed: () => _editPerson(data[ri], currency),
+                            ),
+                            // "못 갑니다" 전화를 받으면 줄에서 바로 취소한다.
+                            // 확인 창(인원·이유)이 먼저 뜨므로 잘못 눌러도 된다.
+                            if (canCancel)
+                              IconButton(
+                                icon: Icon(
+                                  Icons.event_busy,
+                                  size: 18,
+                                  color: Colors.red.shade700,
+                                ),
+                                tooltip: l10n.cancelAttend,
+                                onPressed: () => _cancelPerson(data[ri]),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
-              ),
-          ],
+                      for (var ci = 0; ci < rows[ri].length; ci++)
+                        DataCell(
+                          SizedBox(
+                            width: widths[ci],
+                            child: Text(
+                              rows[ri][ci],
+                              // 줄 높이를 고정했으니 세 줄로 접히면 잘린다.
+                              // 두 줄까지 두고 그 뒤는 말줄임으로 끝낸다 —
+                              // 잘린 글자보다 "…" 가 낫다.
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

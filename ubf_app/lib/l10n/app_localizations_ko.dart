@@ -4852,4 +4852,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String rosterHostExcluded(String country, int count) {
     return '주최국($country) $count건은 이 표에서 빠집니다.';
   }
+
+  @override
+  String get flxTotal => '합계';
+
+  @override
+  String get flxColDate => '날짜';
+
+  @override
+  String get flxColAirports => '공항별 인원';
+
+  @override
+  String get flxSheetBySlot => '날짜·시각별';
+
+  @override
+  String get flxColPeople => '사람';
+
+  @override
+  String get flxNoTime => '시각 미기재';
+
+  @override
+  String get flxSheetList => '명단';
 }

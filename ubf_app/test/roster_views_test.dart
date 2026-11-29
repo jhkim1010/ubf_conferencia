@@ -187,4 +187,27 @@ void main() {
     await _tapView(tester, '출발');
     expect(find.text('2건 · 3명'), findsOneWidget);
   });
+
+  testWidgets('가로 스크롤 막대가 늘 보이고, 표가 옆으로 밀린다', (tester) async {
+    await _open(tester, RosterView.all);
+    // 좁은 창 — 표가 화면보다 넓다.
+    tester.view.physicalSize = const Size(700, 900);
+    await tester.pumpAndSettle();
+
+    final bar = tester.widget<Scrollbar>(
+      find.byWidgetPredicate(
+        (w) => w is Scrollbar && w.thumbVisibility == true,
+      ),
+    );
+    final h = bar.controller!;
+    expect(h.position.axis, Axis.horizontal);
+    expect(h.position.maxScrollExtent, greaterThan(0));
+    // 막대는 표 상자의 바닥에 붙는다 — 화면 안에 있다.
+    final barBox = tester.getRect(find.byWidget(bar));
+    expect(barBox.bottom, lessThanOrEqualTo(900));
+
+    await tester.drag(find.textContaining('Carlos'), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(h.offset, greaterThan(0));
+  });
 }

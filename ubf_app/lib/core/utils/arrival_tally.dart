@@ -72,6 +72,19 @@ String legDayKey(Map<String, dynamic> r, FlightLeg leg) {
   return when.length >= 10 ? when.substring(0, 10) : '';
 }
 
+/// 그 쪽 비행의 시각(HH:mm). 모르면 ''.
+///
+/// 날짜만 적으면 시각이 00:00 으로 저장된다. 자정에 내리는 편은 드물고,
+/// 00:00 을 그대로 두면 날짜만 적은 사람이 모두 "자정 도착" 한 무리로
+/// 묶여 그 시각에 차를 보내게 된다. 그래서 00:00 은 모르는 시각으로 본다.
+String legTimeKey(Map<String, dynamic> r, FlightLeg leg) {
+  final f = r[leg.flightKey] as Map?;
+  final when = '${f?[leg.timeField] ?? ''}';
+  if (when.length < 16) return '';
+  final t = when.substring(11, 16);
+  return t == '00:00' ? '' : t;
+}
+
 /// 그 쪽 비행의 공항 열쇠.
 String legAirportKey(Map<String, dynamic> r, FlightLeg leg) =>
     airportKey((r[leg.flightKey] as Map?)?[leg.airportField]);

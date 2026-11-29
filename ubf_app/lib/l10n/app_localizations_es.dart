@@ -4971,4 +4971,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String rosterHostExcluded(String country, int count) {
     return '$count del país anfitrión ($country) no aparecen en esta tabla.';
   }
+
+  @override
+  String get flxTotal => 'Total';
+
+  @override
+  String get flxColDate => 'Fecha';
+
+  @override
+  String get flxColAirports => 'Por aeropuerto';
+
+  @override
+  String get flxSheetBySlot => 'Por fecha y hora';
+
+  @override
+  String get flxColPeople => 'Personas';
+
+  @override
+  String get flxNoTime => 'Sin hora';
+
+  @override
+  String get flxSheetList => 'Lista';
 }

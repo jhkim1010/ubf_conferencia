@@ -1463,5 +1463,12 @@
   "rosterViewPayments": "Pagamentos",
   "rosterViewMeals": "Refeições",
   "depSumTitle": "Pessoas que partem",
-  "rosterHostExcluded": "{count} do país anfitrião ({country}) ficam fora desta tabela."
+  "rosterHostExcluded": "{count} do país anfitrião ({country}) ficam fora desta tabela.",
+  "flxTotal": "Total",
+  "flxColDate": "Data",
+  "flxColAirports": "Por aeroporto",
+  "flxSheetBySlot": "Por data e hora",
+  "flxColPeople": "Pessoas",
+  "flxNoTime": "Sem horário",
+  "flxSheetList": "Lista"
 }

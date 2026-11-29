@@ -1477,5 +1477,12 @@
   "rosterViewPayments": "입금",
   "rosterViewMeals": "식사",
   "depSumTitle": "출발 인원",
-  "rosterHostExcluded": "주최국({country}) {count}건은 이 표에서 빠집니다."
+  "rosterHostExcluded": "주최국({country}) {count}건은 이 표에서 빠집니다.",
+  "flxTotal": "합계",
+  "flxColDate": "날짜",
+  "flxColAirports": "공항별 인원",
+  "flxSheetBySlot": "날짜·시각별",
+  "flxColPeople": "사람",
+  "flxNoTime": "시각 미기재",
+  "flxSheetList": "명단"
 }

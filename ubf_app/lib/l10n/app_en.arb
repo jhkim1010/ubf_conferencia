@@ -3200,5 +3200,12 @@
   "rosterViewMeals": "Meals",
   "depSumTitle": "People departing",
   "rosterHostExcluded": "{count} from the host country ({country}) are left out of this table.",
-  "@rosterHostExcluded": {"placeholders": {"country": {"type": "String"}, "count": {"type": "int"}}}
+  "@rosterHostExcluded": {"placeholders": {"country": {"type": "String"}, "count": {"type": "int"}}},
+  "flxTotal": "Total",
+  "flxColDate": "Date",
+  "flxColAirports": "By airport",
+  "flxSheetBySlot": "By date and time",
+  "flxColPeople": "People",
+  "flxNoTime": "No time",
+  "flxSheetList": "List"
 }

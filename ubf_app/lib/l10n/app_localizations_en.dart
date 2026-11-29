@@ -4959,4 +4959,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String rosterHostExcluded(String country, int count) {
     return '$count from the host country ($country) are left out of this table.';
   }
+
+  @override
+  String get flxTotal => 'Total';
+
+  @override
+  String get flxColDate => 'Date';
+
+  @override
+  String get flxColAirports => 'By airport';
+
+  @override
+  String get flxSheetBySlot => 'By date and time';
+
+  @override
+  String get flxColPeople => 'People';
+
+  @override
+  String get flxNoTime => 'No time';
+
+  @override
+  String get flxSheetList => 'List';
 }

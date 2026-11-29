@@ -8885,6 +8885,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} from the host country ({country}) are left out of this table.'**
   String rosterHostExcluded(String country, int count);
+
+  /// No description provided for @flxTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get flxTotal;
+
+  /// No description provided for @flxColDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get flxColDate;
+
+  /// No description provided for @flxColAirports.
+  ///
+  /// In en, this message translates to:
+  /// **'By airport'**
+  String get flxColAirports;
+
+  /// No description provided for @flxSheetBySlot.
+  ///
+  /// In en, this message translates to:
+  /// **'By date and time'**
+  String get flxSheetBySlot;
+
+  /// No description provided for @flxColPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get flxColPeople;
+
+  /// No description provided for @flxNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get flxNoTime;
+
+  /// No description provided for @flxSheetList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get flxSheetList;
 }
 
 class _AppLocalizationsDelegate

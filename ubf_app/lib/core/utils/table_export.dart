@@ -35,6 +35,8 @@ class TableExport {
     required List<String> headers,
     required List<List<String>> rows,
     List<double>? columnFlex,
+    List<PdfSection> before = const [],
+    String listTitle = '',
   }) async {
     final font = await _loadFont();
     final doc = pw.Document(
@@ -77,39 +79,57 @@ class TableExport {
             ),
           ],
           pw.SizedBox(height: 12),
+          // 명단 앞의 셈 표들(도착·출발의 공항별·날짜별 등).
+          for (final sec in before) ...[
+            pw.Text(
+              sec.title,
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+            _table(sec.headers, sec.rows, null),
+            pw.SizedBox(height: 14),
+          ],
+          if (before.isNotEmpty) ...[
+            pw.Text(
+              listTitle,
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+          ],
           if (rows.isEmpty)
             pw.Text('—', style: const pw.TextStyle(color: PdfColors.grey600))
           else
-            pw.TableHelper.fromTextArray(
-              border: pw.TableBorder.all(color: PdfColors.grey400, width: .5),
-              headerDecoration: const pw.BoxDecoration(
-                color: PdfColors.blueGrey700,
-              ),
-              cellAlignment: pw.Alignment.centerLeft,
-              columnWidths: columnFlex == null
-                  ? null
-                  : {
-                      for (var i = 0; i < columnFlex.length; i++)
-                        i: pw.FlexColumnWidth(columnFlex[i]),
-                    },
-              headers: headers,
-              data: rows,
-              cellStyle: const pw.TextStyle(fontSize: 9),
-              headerStyle: pw.TextStyle(
-                fontSize: 8.5,
-                color: PdfColors.white,
-                fontWeight: pw.FontWeight.bold,
-              ),
-              cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 4,
-                vertical: 3.5,
-              ),
-            ),
+            _table(headers, rows, columnFlex),
         ],
       ),
     );
     return doc.save();
   }
+
+  static pw.Widget _table(
+    List<String> headers,
+    List<List<String>> rows,
+    List<double>? columnFlex,
+  ) => pw.TableHelper.fromTextArray(
+    border: pw.TableBorder.all(color: PdfColors.grey400, width: .5),
+    headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey700),
+    cellAlignment: pw.Alignment.centerLeft,
+    columnWidths: columnFlex == null
+        ? null
+        : {
+            for (var i = 0; i < columnFlex.length; i++)
+              i: pw.FlexColumnWidth(columnFlex[i]),
+          },
+    headers: headers,
+    data: rows,
+    cellStyle: const pw.TextStyle(fontSize: 9),
+    headerStyle: pw.TextStyle(
+      fontSize: 8.5,
+      color: PdfColors.white,
+      fontWeight: pw.FontWeight.bold,
+    ),
+    cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+  );
 
   static Future<void> sharePdf({
     required String fileBase,
@@ -118,8 +138,12 @@ class TableExport {
     required List<String> headers,
     required List<List<String>> rows,
     List<double>? columnFlex,
+    List<PdfSection> before = const [],
+    String listTitle = '',
   }) async {
     final bytes = await buildPdf(
+      before: before,
+      listTitle: listTitle,
       title: title,
       subtitle: subtitle,
       headers: headers,
@@ -180,4 +204,12 @@ class TableExport {
       subject: sheetName,
     );
   }
+}
+
+/// PDF 명단 앞에 붙이는 표 하나 — 제목, 머리글, 줄.
+class PdfSection {
+  final String title;
+  final List<String> headers;
+  final List<List<String>> rows;
+  const PdfSection(this.title, this.headers, this.rows);
 }
