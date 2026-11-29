@@ -18,6 +18,7 @@ export const AUDIENCE_KINDS = [
   'unsubmitted',  // 아직 등록을 끝내지 않은 사람
   'unpaid',       // 입금이 확인되지 않은 사람
   'service',      // 특정 봉사팀 (그 역할을 맡은 사람)
+  'country',      // 한 나라에서 오는 사람 (2026-11)
 ];
 
 export function isValidAudience(a) {
@@ -28,6 +29,10 @@ export function isValidAudience(a) {
   }
   // 봉사팀은 역할 키로 고른다 — UUID 가 아니다. 담당자가 그 자리에서 만든
   // 역할은 'custom:iguazu-bus-01' 처럼 온다.
+  // 나라는 ISO 두 글자(BR, CL). 등록서의 country 와 같은 꼴이다.
+  if (a.kind === 'country') {
+    return typeof a.id === 'string' && /^[A-Z]{2}$/.test(a.id);
+  }
   if (a.kind === 'service') {
     return typeof a.id === 'string' && a.id.length > 0 && a.id.length <= 60;
   }

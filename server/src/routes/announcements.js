@@ -7,7 +7,7 @@
 import { Router } from 'express';
 import { sql } from '../db.js';
 import { requireAuth, requireProgramAdmin, requireScope } from '../middleware/auth.js';
-import { notifyAudience } from '../services/fcm.js';
+import { audienceMembers, pushToMembers } from '../services/fcm.js';
 import { notifyProgramAdmins } from '../services/telegram.js';
 import { audienceFromBody } from '../services/audience.js';
 import { translateAnnouncement } from '../services/translate_api.js';
@@ -23,16 +23,101 @@ function clean(v, max) {
   return s.length > max ? s.slice(0, max) : s;
 }
 
+// GET /announcements/mine — 나에게 온 공지 (참가자, 083)
+//
+// 푸시가 안 닿아도 여기서는 본다. 수양회 여럿에 등록했으면 다 모은다.
+// **'/:programId' 보다 먼저 둔다** — 뒤에 두면 'mine' 이 수양회 id 로 잡힌다.
+router.get('/mine', requireAuth, async (req, res) => {
+  try {
+    const rows = await sql`
+      SELECT a.id, a.program_id, p.name AS program_name, a.title, a.body,
+             a.title_i18n, a.body_i18n, a.sent_at, ar.read_at
+      FROM announcement_recipients ar
+      JOIN registrations r ON r.id = ar.registration_id
+      JOIN announcements a ON a.id = ar.announcement_id
+      JOIN programs p ON p.id = a.program_id
+      WHERE r.user_id = ${req.user.userId}
+        AND a.sent_at > NOW() - INTERVAL '120 days'
+      ORDER BY a.sent_at DESC
+      LIMIT 50
+    `;
+    res.json(rows);
+  } catch (err) {
+    console.error('내 공지 조회 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// POST /announcements/mine/read — 읽음 표시 (참가자, 083)
+//
+// ids 를 주면 그것만, 안 주면 나에게 온 것 전부. 남의 것은 건드리지 못한다 —
+// 내 등록에 걸린 줄만 고친다.
+router.post('/mine/read', requireAuth, async (req, res) => {
+  const ids = Array.isArray(req.body?.ids)
+    ? req.body.ids.filter((x) => typeof x === 'string' && x.length === 36)
+    : null;
+  try {
+    const rows = ids
+      ? await sql`
+          UPDATE announcement_recipients ar SET read_at = NOW()
+          FROM registrations r
+          WHERE r.id = ar.registration_id AND r.user_id = ${req.user.userId}
+            AND ar.read_at IS NULL AND ar.announcement_id = ANY(${ids}::uuid[])
+          RETURNING ar.announcement_id
+        `
+      : await sql`
+          UPDATE announcement_recipients ar SET read_at = NOW()
+          FROM registrations r
+          WHERE r.id = ar.registration_id AND r.user_id = ${req.user.userId}
+            AND ar.read_at IS NULL
+          RETURNING ar.announcement_id
+        `;
+    res.json({ marked: rows.length });
+  } catch (err) {
+    console.error('공지 읽음 표시 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// GET /announcements/:programId/countries — 나라별 사람 수 (담당자, 2026-11)
+//
+// 나라를 고르는 목록. 아무도 없는 나라는 고를 까닭이 없으니 등록에 있는
+// 나라만 준다.
+router.get('/:programId/countries', requireAuth, requireProgramAdmin,
+  requireScope('comms'), async (req, res) => {
+  try {
+    const rows = await sql`
+      SELECT r.country, COUNT(*)::int AS people
+      FROM registrations r
+      WHERE r.program_id = ${req.params.programId}
+        AND r.country IS NOT NULL AND r.country <> ''
+        AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+      GROUP BY r.country
+      ORDER BY people DESC, r.country
+    `;
+    res.json(rows);
+  } catch (err) {
+    console.error('공지 나라 목록 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
 // GET /announcements/:programId — 지난 공지 (담당자)
 router.get('/:programId', requireAuth, requireProgramAdmin,
   requireScope('comms'), async (req, res) => {
   try {
     const rows = await sql`
-      SELECT id, title, body, audience_kind, audience_id, recipients, sent_at,
-             title_i18n, body_i18n, source_lang
-      FROM announcements
-      WHERE program_id = ${req.params.programId}
-      ORDER BY sent_at DESC
+      SELECT a.id, a.title, a.body, a.audience_kind, a.audience_id,
+             a.recipients, a.pushed, a.sent_at,
+             a.title_i18n, a.body_i18n, a.source_lang,
+             -- 몇 명이 읽었는지(083). 푸시가 안 닿는 지금은 이것이 유일한
+             -- "전해졌는가" 의 표시다.
+             (SELECT COUNT(*)::int FROM announcement_recipients ar
+               WHERE ar.announcement_id = a.id AND ar.read_at IS NOT NULL)
+               AS read_count
+      FROM announcements a
+      WHERE a.program_id = ${req.params.programId}
+      ORDER BY a.sent_at DESC
       LIMIT 50
     `;
     res.json(rows);
@@ -86,6 +171,13 @@ router.post('/:programId', requireAuth, requireProgramAdmin,
       if (!group) return res.status(404).json({ error: '조를 찾을 수 없습니다' });
     }
 
+    // 받는 사람을 먼저 고른다(083). 아무도 없으면 보내지 않는다 —
+    // "보냈습니다" 가 떴는데 아무도 못 받는 쪽이 담당자를 가장 헷갈리게 한다.
+    const members = await audienceMembers(sql, programId, audience);
+    if (!members || members.length === 0) {
+      return res.status(400).json({ error: '받을 사람이 없습니다' });
+    }
+
     // 네 언어로 옮긴다(070). 담당자가 적은 언어는 원문 그대로 남는다.
     //
     // 번역기를 안 붙였거나 실패하면 빈손으로 돌아오고, 그때는 예전처럼
@@ -96,35 +188,49 @@ router.post('/:programId', requireAuth, requireProgramAdmin,
       sourceLang: pickLanguage(req.headers['accept-language']),
     });
 
-    // 알림도 사람마다 제 언어로 간다. fcm 이 ui_language 로 나눠 보내므로
-    // (056) 여기서는 언어별 덩이를 넘기기만 하면 된다.
-    const sent = await notifyAudience(
-      sql,
-      programId,
-      audience,
+    // 공지와 받는 사람을 한 번에 적는다. 반만 적히면 공지는 있는데 아무의
+    // 공지함에도 없다.
+    const regIds = members.map((m) => m.registration_id);
+    const row = await sql.transaction(async (client) => {
+      const { rows: [a] } = await client.query(
+        `INSERT INTO announcements (program_id, title, body, audience_kind,
+                                    audience_id, recipients, sent_by,
+                                    title_i18n, body_i18n, source_lang)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)
+         RETURNING id, title, body, audience_kind, audience_id, recipients,
+                   pushed, sent_at, title_i18n, body_i18n, source_lang`,
+        [programId, title || null, body, audience.kind, audience.id ?? null,
+         regIds.length, req.user.leaderId ?? null,
+         JSON.stringify(tr.title), JSON.stringify(tr.body), tr.sourceLang],
+      );
+      await client.query(
+        `INSERT INTO announcement_recipients (announcement_id, registration_id)
+         SELECT $1, unnest($2::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [a.id, regIds],
+      );
+      return a;
+    });
+
+    // 푸시는 기기를 등록한 사람에게만 간다. 사람마다 제 언어로(056).
+    // 실패해도 공지는 이미 공지함에 있다.
+    const pushed = await pushToMembers(
+      members,
       title ? { i18n: tr.title, fallback: title } : program.name,
       { i18n: tr.body, fallback: body },
       { type: 'announcement', programId },
     );
-
-    const [row] = await sql`
-      INSERT INTO announcements (program_id, title, body, audience_kind,
-                                 audience_id, recipients, sent_by,
-                                 title_i18n, body_i18n, source_lang)
-      VALUES (${programId}, ${title || null}, ${body}, ${audience.kind},
-              ${audience.id ?? null}, ${sent}, ${req.user.leaderId ?? null},
-              ${JSON.stringify(tr.title)}::jsonb,
-              ${JSON.stringify(tr.body)}::jsonb,
-              ${tr.sourceLang})
-      RETURNING id, title, body, audience_kind, audience_id, recipients, sent_at,
-                title_i18n, body_i18n, source_lang
-    `;
+    if (pushed > 0) {
+      await sql`UPDATE announcements SET pushed = ${pushed} WHERE id = ${row.id}`;
+      row.pushed = pushed;
+    }
+    row.read_count = 0;
 
     notifyProgramAdmins(programId, { key: 'admAnnouncement', params: { body } }).catch((e) =>
       console.error('공지 텔레그램 실패:', e),
     );
 
-    console.log(`[ANNOUNCE] programId=${programId} kind=${audience.kind} recipients=${sent} leaderId=${req.user.leaderId}`);
+    console.log(`[ANNOUNCE] programId=${programId} kind=${audience.kind} people=${regIds.length} pushed=${pushed} leaderId=${req.user.leaderId}`);
     res.status(201).json(row);
   } catch (err) {
     console.error('공지 보내기 오류:', err);

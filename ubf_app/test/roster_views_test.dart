@@ -17,12 +17,13 @@ Map<String, dynamic> _p(
   Map<String, dynamic>? dep,
   List<Map<String, dynamic>> companions = const [],
   String? food,
+  int age = 40,
 }) => {
   'id': id,
   'real_name': name,
   'country': country,
   'gender': 'M',
-  'age': 40,
+  'age': age,
   'submitted': true,
   'amount_due': 450,
   'payment': {'status': null, 'amount': null},
@@ -87,7 +88,11 @@ final _people = [
   ),
 ];
 
-Future<void> _open(WidgetTester tester, RosterView view) async {
+Future<void> _open(
+  WidgetTester tester,
+  RosterView view, {
+  List<Map<String, dynamic>>? people,
+}) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1;
@@ -95,7 +100,9 @@ Future<void> _open(WidgetTester tester, RosterView view) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        programRegistrationsProvider('p1').overrideWith((_) async => _people),
+        programRegistrationsProvider(
+          'p1',
+        ).overrideWith((_) async => people ?? _people),
         programByIdProvider('p1').overrideWith(
           (_) async => {
             'name': 'T',
@@ -209,5 +216,26 @@ void main() {
     await tester.drag(find.textContaining('Carlos'), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(h.offset, greaterThan(0));
+  });
+
+  testWidgets('나이는 10살 단위로 — 아이와 청소년, 70대와 80대가 갈린다', (tester) async {
+    await _open(
+      tester,
+      RosterView.all,
+      people: [
+        _p('a', 'Ana', 'BR', age: 5),
+        _p('b', 'Bia', 'BR', age: 15),
+        _p('c', 'Caio', 'BR', age: 19),
+        _p('d', 'Davi', 'BR', age: 75),
+        _p('e', 'Edu', 'BR', age: 85),
+        _p('f', 'Fabi', 'BR', age: 0),
+      ],
+    );
+    expect(_chip('10세 미만', 1), findsOneWidget);
+    expect(_chip('10대', 2), findsOneWidget);
+    expect(_chip('70대', 1), findsOneWidget);
+    expect(_chip('80대', 1), findsOneWidget);
+    expect(find.textContaining('20세 미만'), findsNothing);
+    expect(find.textContaining('70세 이상'), findsNothing);
   });
 }

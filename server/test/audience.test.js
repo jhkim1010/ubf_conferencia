@@ -10,7 +10,7 @@ import {
 const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 // 대상을 하나 골라야 하는 갈래. 없으면 좁히려던 것이 전체로 넓어진다.
-const NEEDS_ID = { room: UUID, group: UUID, service: 'pickup' };
+const NEEDS_ID = { room: UUID, group: UUID, service: 'pickup', country: 'BR' };
 
 test('아는 갈래만 받는다', () => {
   for (const kind of AUDIENCE_KINDS) {
@@ -64,5 +64,16 @@ test('제대로 온 값은 그대로', () => {
   assert.deepEqual(audienceFromBody({ audience: { kind: 'unsubmitted' } }), {
     kind: 'unsubmitted',
     id: null,
+  });
+});
+
+test('나라는 ISO 두 글자만', () => {
+  assert.equal(isValidAudience({ kind: 'country', id: 'BR' }), true);
+  assert.equal(isValidAudience({ kind: 'country' }), false);
+  assert.equal(isValidAudience({ kind: 'country', id: 'br' }), false);
+  assert.equal(isValidAudience({ kind: 'country', id: 'Brazil' }), false);
+  assert.deepEqual(audienceFromBody({ audience: { kind: 'country', id: 'CL' } }), {
+    kind: 'country',
+    id: 'CL',
   });
 });

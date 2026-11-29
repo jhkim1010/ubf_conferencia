@@ -709,6 +709,36 @@ class ApiClient {
     return _decodeList(response);
   }
 
+  /// 나라별 사람 수 — 나라를 골라 보낼 때 (담당자, 2026-11).
+  static Future<List<dynamic>> getAnnouncementCountries(
+    String programId,
+  ) async {
+    final response = await http.get(
+      _uri('/announcements/$programId/countries'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
+  }
+
+  /// 나에게 온 공지 (참가자, 083). 수양회 여럿의 것을 모아 온다.
+  static Future<List<dynamic>> getMyAnnouncements() async {
+    final response = await http.get(
+      _uri('/announcements/mine'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
+  }
+
+  /// 읽음 표시. ids 가 없으면 나에게 온 것 전부.
+  static Future<void> markAnnouncementsRead([List<String>? ids]) async {
+    final response = await http.post(
+      _uri('/announcements/mine/read'),
+      headers: await _headers(),
+      body: jsonEncode({'ids': ?ids}),
+    );
+    _decode(response);
+  }
+
   /// 공지 보내기. 받는 사람을 좁힐 수 있다 — 전체·한 숙소·한 말씀조 등.
   static Future<Map<String, dynamic>> sendAnnouncement(
     String programId, {

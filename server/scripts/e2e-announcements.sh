@@ -53,23 +53,63 @@ send() { # $1=본문 조각 → http 코드
     --data-binary "$1"
 }
 LIST() { curl -s "$API/announcements/$P" -H "Authorization: Bearer $LT"; }
+MINE() { curl -s "$API/announcements/mine" -H "Authorization: Bearer $1"; }
+
+# 받을 사람이 없으면 보내지 않는다(083). 두 나라에서 한 명씩.
+enroll() { # $1=이름 $2=나라
+  local t; t=$(login "ann-$1-$$@test.local")
+  curl -s -X PUT "$API/registrations/$P/me" -H "Authorization: Bearer $t" \
+    -H 'Content-Type: application/json' \
+    --data-binary "$(printf '{"realName":"%s","country":"%s","gender":"M","age":30}' "$1" "$2")" > /dev/null
+  curl -s -X POST "$API/registrations/$P/me/submit" -H "Authorization: Bearer $t" > /dev/null
+  printf '%s' "$t"
+}
+BR_T=$(enroll Paulo BR)
+CL_T=$(enroll Carlos CL)
+
+echo "── 받을 사람이 없으면 ──"
+P_EMPTY_ROOM=$(curl -s -X POST "$API/rooms/$P" -H "Authorization: Bearer $LT" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"빈방","roomType":"dorm","capacity":4,"gender":"M"}' | jq_ "r.id")
+eq "빈 방에는 400" '400' \
+   "$(send "$(printf '{"body":"x","audience":{"kind":"room","id":"%s"}}' "$P_EMPTY_ROOM")")"
+eq "  기록도 안 남는다" '0' "$(LIST | jq_ 'r.length')"
 
 echo "── 전체에게 ──"
 eq "보내진다" '201' "$(send '{"body":"내일 아침 7시 강당에 모입니다"}')"
 eq "  기록이 남는다" '1' "$(LIST | jq_ 'r.length')"
 eq "  대상은 전체"   'all' "$(LIST | jq_ 'r[0].audience_kind')"
-# 보낸 뒤 다시 세면 사람이 바뀌어 있다. 보낼 당시 몇 대에 갔는지를 남긴다.
-eq "  보낸 기기 수가 남는다" '0' "$(LIST | jq_ 'Number(r[0].recipients)')"
+# 보낸 뒤 다시 세면 사람이 바뀌어 있다. 보낼 당시 몇 명에게 갔는지를 남긴다(083).
+eq "  받은 사람 수가 남는다" '2' "$(LIST | jq_ 'Number(r[0].recipients)')"
+eq "  아직 아무도 안 읽었다" '0' "$(LIST | jq_ 'Number(r[0].read_count)')"
+
+echo
+echo "── 나라에만 (2026-11) ──"
+eq "나라 목록" 'BR:1,CL:1' \
+   "$(curl -s "$API/announcements/$P/countries" -H "Authorization: Bearer $LT" \
+      | jq_ "r.map(c => c.country + ':' + c.people).join(',')")"
+eq "브라질에만 보낸다" '201' \
+   "$(send '{"body":"브라질 분들 버스 9시","audience":{"kind":"country","id":"BR"}}')"
+eq "  1명" '1' "$(LIST | jq_ 'Number(r[0].recipients)')"
+eq "아무도 없는 나라는 400" '400' "$(send '{"body":"x","audience":{"kind":"country","id":"MX"}}')"
+eq "나라 코드가 아니면 400" '400' "$(send '{"body":"x","audience":{"kind":"country","id":"Brazil"}}')"
+
+echo
+echo "── 공지함 (083) ──"
+eq "브라질 참가자: 둘" '2' "$(MINE "$BR_T" | jq_ 'r.length')"
+eq "칠레 참가자: 전체 것 하나" '1' "$(MINE "$CL_T" | jq_ 'r.length')"
+eq "모두 읽음" '2' "$(curl -s -X POST "$API/announcements/mine/read" -H "Authorization: Bearer $BR_T" \
+      -H 'Content-Type: application/json' -d '{}' | jq_ 'r.marked')"
+eq "  담당자 목록에 읽은 수" '1' "$(LIST | jq_ 'Number(r[0].read_count)')"
 
 echo
 echo "── 방·조에만 ──"
 ROOM=$(curl -s -X POST "$API/rooms/$P" -H "Authorization: Bearer $LT" \
   -H 'Content-Type: application/json' \
   -d '{"name":"302호","roomType":"dorm","capacity":4,"gender":"M"}' | jq_ "r.id")
-eq "방에만 보낼 수 있다" '201' \
+# 아무도 배정하지 않은 방이다 — 사람 없는 방에는 보내지 않는다(083).
+eq "빈 방은 400" '400' \
    "$(send "$(printf '{"body":"302호 물이 안 나옵니다","audience":{"kind":"room","id":"%s"}}' "$ROOM")")"
-eq "  대상이 남는다" 'room' "$(LIST | jq_ 'r[0].audience_kind')"
-eq "  어느 방인지도" "$ROOM" "$(LIST | jq_ 'r[0].audience_id')"
 
 echo
 echo "── 좁히려던 것이 넓어지면 안 된다 ──"
@@ -93,10 +133,9 @@ echo "── 봉사팀에 보내기 ──"
 curl -s -o /dev/null -X PUT "$API/service-signups/$P/roles" -H "Authorization: Bearer $LT" \
   -H 'Content-Type: application/json' \
   -d '{"roles":[{"key":"pickup","enabled":true,"needed":2}]}'
-eq "봉사팀에 보낸다" '201' \
+# 아직 아무도 맡지 않은 팀 — 받을 사람이 없으니 400(083).
+eq "빈 봉사팀은 400" '400' \
    "$(send '{"body":"픽업 담당들 9시에 모입니다","audience":{"kind":"service","id":"pickup"}}')"
-eq "  대상이 남는다"   'service' "$(LIST | jq_ 'r[0].audience_kind')"
-eq "  어느 팀인지도"   'pickup'  "$(LIST | jq_ 'r[0].audience_id')"
 # 어느 팀인지 없으면 전체에게 가는 셈이다 — 좁히려던 것이 넓어지는 쪽이
 # 가장 나쁘다.
 eq "팀을 안 고르면 400" '400' \
@@ -106,7 +145,7 @@ curl -s -o /dev/null -X PUT "$API/service-signups/$P/roles" -H "Authorization: B
   -H 'Content-Type: application/json' \
   -d '{"roles":[{"key":"pickup","enabled":true,"needed":2},
                 {"key":"custom:iguazu-bus-01","label":"이과수 버스","enabled":true,"needed":1}]}'
-eq "자유 역할 팀에도 보낸다" '201' \
+eq "자유 역할 팀도 빈 팀이면 400" '400' \
    "$(send '{"body":"버스 인솔 모임","audience":{"kind":"service","id":"custom:iguazu-bus-01"}}')"
 
 echo

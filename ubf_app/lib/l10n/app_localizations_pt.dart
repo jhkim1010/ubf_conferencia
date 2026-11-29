@@ -3239,7 +3239,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String annSent(int count) {
-    return 'Enviado para $count aparelhos';
+    return 'Enviado para $count pessoas';
   }
 
   @override
@@ -3542,10 +3542,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statUnknown => 'Não informado';
 
   @override
-  String get statAgeUnder20 => 'Menos de 20';
-
-  @override
-  String get statAge70Plus => '70 ou mais';
+  String get statAgeUnder10 => 'Menos de 10';
 
   @override
   String statAgeDecade(int from, int to) {
@@ -4994,4 +4991,40 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get flxSheetList => 'Lista';
+
+  @override
+  String get annToCountry => 'Um país';
+
+  @override
+  String get annPickCountry => 'Qual país?';
+
+  @override
+  String get annWhere =>
+      'Eles leem em Avisos, na tela inicial do app. Celulares com notificações ativadas também recebem um push.';
+
+  @override
+  String annReadOf(int read, int total) {
+    return '$read de $total leram';
+  }
+
+  @override
+  String annPushed(int count) {
+    return 'push para $count aparelhos';
+  }
+
+  @override
+  String get inboxTitle => 'Avisos';
+
+  @override
+  String inboxNew(int count) {
+    return '$count novos';
+  }
+
+  @override
+  String get inboxMarkAll => 'Marcar tudo como lido';
+
+  @override
+  String inboxShowAll(int count) {
+    return 'Ver todos ($count)';
+  }
 }

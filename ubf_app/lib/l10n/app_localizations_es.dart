@@ -3238,7 +3238,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String annSent(int count) {
-    return 'Enviado a $count dispositivos';
+    return 'Enviado a $count personas';
   }
 
   @override
@@ -3541,10 +3541,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statUnknown => 'Sin cargar';
 
   @override
-  String get statAgeUnder20 => 'Menos de 20';
-
-  @override
-  String get statAge70Plus => '70 o más';
+  String get statAgeUnder10 => 'Menos de 10';
 
   @override
   String statAgeDecade(int from, int to) {
@@ -4992,4 +4989,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get flxSheetList => 'Lista';
+
+  @override
+  String get annToCountry => 'Un país';
+
+  @override
+  String get annPickCountry => '¿Qué país?';
+
+  @override
+  String get annWhere =>
+      'Lo leen en Avisos, en la pantalla de inicio de la app. Los teléfonos con notificaciones activadas también reciben un aviso push.';
+
+  @override
+  String annReadOf(int read, int total) {
+    return '$read de $total lo leyeron';
+  }
+
+  @override
+  String annPushed(int count) {
+    return 'push a $count dispositivos';
+  }
+
+  @override
+  String get inboxTitle => 'Avisos';
+
+  @override
+  String inboxNew(int count) {
+    return '$count nuevos';
+  }
+
+  @override
+  String get inboxMarkAll => 'Marcar todo como leído';
+
+  @override
+  String inboxShowAll(int count) {
+    return 'Ver todos ($count)';
+  }
 }

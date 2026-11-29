@@ -3158,7 +3158,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String annSent(int count) {
-    return '$count대에 보냈습니다';
+    return '$count명에게 보냈습니다';
   }
 
   @override
@@ -3456,10 +3456,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statUnknown => '미기재';
 
   @override
-  String get statAgeUnder20 => '20세 미만';
-
-  @override
-  String get statAge70Plus => '70세 이상';
+  String get statAgeUnder10 => '10세 미만';
 
   @override
   String statAgeDecade(int from, int to) {
@@ -4873,4 +4870,39 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get flxSheetList => '명단';
+
+  @override
+  String get annToCountry => '국가별';
+
+  @override
+  String get annPickCountry => '어느 나라입니까?';
+
+  @override
+  String get annWhere => '받는 사람은 앱 홈의 \"공지\"에서 읽습니다. 알림을 허용한 휴대폰에는 푸시도 갑니다.';
+
+  @override
+  String annReadOf(int read, int total) {
+    return '$total명 중 $read명 읽음';
+  }
+
+  @override
+  String annPushed(int count) {
+    return '푸시 $count대';
+  }
+
+  @override
+  String get inboxTitle => '공지';
+
+  @override
+  String inboxNew(int count) {
+    return '새 공지 $count';
+  }
+
+  @override
+  String get inboxMarkAll => '모두 읽음';
+
+  @override
+  String inboxShowAll(int count) {
+    return '모두 보기 ($count)';
+  }
 }

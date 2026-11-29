@@ -343,6 +343,11 @@ const T = {
     en: 'That audience is not valid',
     pt: 'O destinatário não é válido',
   },
+  '받을 사람이 없습니다': {
+    es: 'No hay nadie para recibirlo',
+    en: 'There is no one to receive it',
+    pt: 'Não há ninguém para receber',
+  },
   '보낼 내용이 없습니다': {
     es: 'No hay nada que enviar',
     en: 'Nothing to send',

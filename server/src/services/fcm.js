@@ -100,74 +100,89 @@ export function renderPush(v, lang) {
   return say(v.key, v.params, lang || 'ko');
 }
 
-export async function notifyAudience(sql, programId, audience, title, body, data = {}) {
+/// 대상에 드는 사람들 — 기기가 있든 없든.
+///
+/// 공지는 앱 안 공지함에도 남는다(2026-11). 푸시는 기기를 등록한 사람에게만
+/// 가지만, 공지함은 대상 전원이 본다. 그래서 사람을 먼저 고르고 기기는
+/// 그다음에 거른다. 취소한 사람·이름 없는 빈 등록은 어느 갈래에서도 뺀다.
+///
+/// 모르는 갈래면 null — 부르는 쪽이 아무에게도 보내지 않는다.
+export async function audienceMembers(sql, programId, audience) {
+  const kind = audience?.kind;
+  const id = audience?.id ?? null;
+  if (kind === 'all') {
+    return sql`
+      SELECT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      WHERE r.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'room') {
+    return sql`
+      SELECT DISTINCT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      JOIN room_assignments ra ON ra.registration_id = r.id
+      JOIN rooms rm ON rm.id = ra.room_id
+      WHERE rm.id = ${id} AND rm.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'group') {
+    return sql`
+      SELECT DISTINCT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      JOIN group_members gm ON gm.registration_id = r.id
+      JOIN groups g ON g.id = gm.group_id
+      WHERE g.id = ${id} AND g.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'country') {
+    return sql`
+      SELECT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      WHERE r.program_id = ${programId} AND r.country = ${id} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'unsubmitted') {
+    return sql`
+      SELECT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      WHERE r.program_id = ${programId} AND r.submitted = false AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'unpaid') {
+    return sql`
+      SELECT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      LEFT JOIN payments pay ON pay.registration_id = r.id
+      WHERE r.program_id = ${programId}
+        AND COALESCE(pay.status, 'none') <> 'confirmed' AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  if (kind === 'service') {
+    // 그 역할을 **맡은** 사람. 거절·반려는 뺀다 — 안 하겠다고 한 사람에게
+    // 그 일의 공지를 보내면 안 된다.
+    return sql`
+      SELECT DISTINCT r.id AS registration_id, r.fcm_token, u.ui_language
+      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
+      JOIN service_signups ss ON ss.registration_id = r.id
+      WHERE r.program_id = ${programId}
+        AND ss.service_key = ${id}
+        AND ss.status NOT IN ('declined', 'rejected') AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+  }
+  console.error('알 수 없는 알림 대상:', kind);
+  return null;
+}
+
+/// 고른 사람들의 기기로 푸시. 보낸 기기 수를 돌려준다.
+///
+/// 언어별로 나눠 보낸다(056). 한 벌로 지어 보내면 스페인어를 쓰는
+/// 사람에게 한국어 알림이 간다.
+export async function pushToMembers(members, title, body, data = {}) {
   try {
-    const kind = audience?.kind;
-    const id = audience?.id ?? null;
-    let rows;
-
-    if (kind === 'all') {
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        WHERE r.program_id = ${programId} AND r.fcm_token IS NOT NULL
-          AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
-      `;
-    } else if (kind === 'room') {
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        JOIN room_assignments ra ON ra.registration_id = r.id
-        JOIN rooms rm ON rm.id = ra.room_id
-        WHERE rm.id = ${id} AND rm.program_id = ${programId}
-          AND r.fcm_token IS NOT NULL
-      `;
-    } else if (kind === 'group') {
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        JOIN group_members gm ON gm.registration_id = r.id
-        JOIN groups g ON g.id = gm.group_id
-        WHERE g.id = ${id} AND g.program_id = ${programId}
-          AND r.fcm_token IS NOT NULL
-      `;
-    } else if (kind === 'unsubmitted') {
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        WHERE r.program_id = ${programId} AND r.submitted = false
-          AND r.fcm_token IS NOT NULL AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
-      `;
-    } else if (kind === 'unpaid') {
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        LEFT JOIN payments pay ON pay.registration_id = r.id
-        WHERE r.program_id = ${programId}
-          AND COALESCE(pay.status, 'none') <> 'confirmed'
-          AND r.fcm_token IS NOT NULL AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
-      `;
-    } else if (kind === 'service') {
-      // 그 역할을 **맡은** 사람. 거절·반려는 뺀다 — 안 하겠다고 한 사람에게
-      // 그 일의 공지를 보내면 안 된다.
-      rows = await sql`
-        SELECT r.fcm_token, u.ui_language FROM registrations r
-        LEFT JOIN users u ON u.id = r.user_id
-        JOIN service_signups ss ON ss.registration_id = r.id
-        WHERE r.program_id = ${programId}
-          AND ss.service_key = ${id}
-          AND ss.status NOT IN ('declined', 'rejected')
-          AND r.fcm_token IS NOT NULL AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
-      `;
-    } else {
-      console.error('알 수 없는 알림 대상:', kind);
-      return 0;
-    }
-
-    // 언어별로 나눠 보낸다(056). 한 벌로 지어 보내면 스페인어를 쓰는
-    // 사람에게 한국어 알림이 간다.
     const byLang = new Map();
-    for (const r of rows) {
+    for (const r of members ?? []) {
+      if (!r.fcm_token) continue;
       const k = r.ui_language || 'ko';
       if (!byLang.has(k)) byLang.set(k, new Set());
       byLang.get(k).add(r.fcm_token);
@@ -181,6 +196,17 @@ export async function notifyAudience(sql, programId, audience, title, body, data
       sent += tokens.length;
     }
     return sent;
+  } catch (err) {
+    console.error('대상 알림 전송 오류:', err.message);
+    return 0;
+  }
+}
+
+export async function notifyAudience(sql, programId, audience, title, body, data = {}) {
+  try {
+    const members = await audienceMembers(sql, programId, audience);
+    if (!members) return 0;
+    return await pushToMembers(members, title, body, data);
   } catch (err) {
     console.error('대상 알림 전송 오류:', err.message);
     return 0;

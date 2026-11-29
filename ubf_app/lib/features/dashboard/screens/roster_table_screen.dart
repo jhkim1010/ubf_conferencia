@@ -1545,10 +1545,10 @@ String _bandKey(Map<String, dynamic> r) {
   final age = r['age'] is int
       ? r['age'] as int
       : int.tryParse('${r['age'] ?? ''}');
-  // 나이를 안 적은 사람을 0살로 세면 "~19" 가 부풀어 방 배정을 그르친다.
+  // 나이를 안 적은 사람을 0살로 세면 "10세 미만" 이 부풀어 방 배정을 그르친다.
   if (age == null || age <= 0) return '?';
-  if (age < 20) return '~19';
-  if (age >= 70) return '70+';
+  // 처음부터 끝까지 10살 단위(2026-11). 예전에는 20 미만·70 이상을 한데
+  // 묶어, 아이와 청소년, 70대와 80대가 갈리지 않았다.
   return '${(age ~/ 10) * 10}s';
 }
 
@@ -1585,8 +1585,7 @@ class _WhoSummary extends StatelessWidget {
   });
 
   static String _bandLabel(String key, AppLocalizations l10n) => switch (key) {
-    '~19' => l10n.statAgeUnder20,
-    '70+' => l10n.statAge70Plus,
+    '0s' => l10n.statAgeUnder10,
     '?' => l10n.statUnknown,
     _ => () {
       final from = int.parse(key.replaceAll('s', ''));
@@ -1641,8 +1640,6 @@ class _WhoSummary extends StatelessWidget {
       );
     // 나이대는 어린 쪽부터. 안 적은 사람은 맨 뒤.
     int rank(String k) => switch (k) {
-      '~19' => -1,
-      '70+' => 900,
       '?' => 999,
       _ => int.parse(k.replaceAll('s', '')),
     };

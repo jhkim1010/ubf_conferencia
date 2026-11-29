@@ -2000,7 +2000,7 @@
   "annToUnpaid": "Not paid yet",
   "annPickRoom": "Which room?",
   "annPickGroup": "Which group?",
-  "annSent": "Sent to {count} devices",
+  "annSent": "Sent to {count} people",
   "@annSent": {
     "placeholders": {
       "count": {
@@ -2332,8 +2332,7 @@
   "statByGender": "BY GENDER",
   "statByAge": "BY AGE",
   "statUnknown": "Not given",
-  "statAgeUnder20": "Under 20",
-  "statAge70Plus": "70 and over",
+  "statAgeUnder10": "Under 10",
   "statAgeDecade": "{from}–{to}",
   "@statByCountry": {
     "description": "Heading of the country breakdown in the roster side panel"
@@ -2347,11 +2346,8 @@
   "@statUnknown": {
     "description": "Row for people who did not fill this in"
   },
-  "@statAgeUnder20": {
-    "description": "Age band below 20"
-  },
-  "@statAge70Plus": {
-    "description": "Age band 70 and above"
+  "@statAgeUnder10": {
+    "description": "Age band below 10"
   },
   "@statAgeDecade": {
     "description": "Age band label, e.g. 30–39",
@@ -3207,5 +3203,18 @@
   "flxSheetBySlot": "By date and time",
   "flxColPeople": "People",
   "flxNoTime": "No time",
-  "flxSheetList": "List"
+  "flxSheetList": "List",
+  "annToCountry": "One country",
+  "annPickCountry": "Which country?",
+  "annWhere": "Recipients read it under Announcements on the app home. A push also goes to phones that allow notifications.",
+  "annReadOf": "{read} of {total} read",
+  "@annReadOf": {"placeholders": {"read": {"type": "int"}, "total": {"type": "int"}}},
+  "annPushed": "push to {count} devices",
+  "@annPushed": {"placeholders": {"count": {"type": "int"}}},
+  "inboxTitle": "Announcements",
+  "inboxNew": "{count} new",
+  "@inboxNew": {"placeholders": {"count": {"type": "int"}}},
+  "inboxMarkAll": "Mark all read",
+  "inboxShowAll": "See all ({count})",
+  "@inboxShowAll": {"placeholders": {"count": {"type": "int"}}}
 }

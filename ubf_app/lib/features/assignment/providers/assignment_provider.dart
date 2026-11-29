@@ -52,3 +52,14 @@ final myTelegramLinkProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>, String>(
       (_, programId) => ApiClient.getTelegramLink(programId),
     );
+
+// 공지를 보낼 나라 목록 (2026-11).
+final announcementCountriesProvider = FutureProvider.autoDispose
+    .family<List<dynamic>, String>(
+      (_, programId) => ApiClient.getAnnouncementCountries(programId),
+    );
+
+// 나에게 온 공지 (083). 홈의 공지함.
+final myAnnouncementsProvider = FutureProvider.autoDispose<List<dynamic>>(
+  (_) => ApiClient.getMyAnnouncements(),
+);

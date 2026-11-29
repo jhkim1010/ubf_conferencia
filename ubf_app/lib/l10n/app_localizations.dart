@@ -5877,7 +5877,7 @@ abstract class AppLocalizations {
   /// No description provided for @annSent.
   ///
   /// In en, this message translates to:
-  /// **'Sent to {count} devices'**
+  /// **'Sent to {count} people'**
   String annSent(int count);
 
   /// No description provided for @annPast.
@@ -6414,17 +6414,11 @@ abstract class AppLocalizations {
   /// **'Not given'**
   String get statUnknown;
 
-  /// Age band below 20
+  /// Age band below 10
   ///
   /// In en, this message translates to:
-  /// **'Under 20'**
-  String get statAgeUnder20;
-
-  /// Age band 70 and above
-  ///
-  /// In en, this message translates to:
-  /// **'70 and over'**
-  String get statAge70Plus;
+  /// **'Under 10'**
+  String get statAgeUnder10;
 
   /// Age band label, e.g. 30–39
   ///
@@ -8927,6 +8921,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'List'**
   String get flxSheetList;
+
+  /// No description provided for @annToCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'One country'**
+  String get annToCountry;
+
+  /// No description provided for @annPickCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Which country?'**
+  String get annPickCountry;
+
+  /// No description provided for @annWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients read it under Announcements on the app home. A push also goes to phones that allow notifications.'**
+  String get annWhere;
+
+  /// No description provided for @annReadOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{read} of {total} read'**
+  String annReadOf(int read, int total);
+
+  /// No description provided for @annPushed.
+  ///
+  /// In en, this message translates to:
+  /// **'push to {count} devices'**
+  String annPushed(int count);
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get inboxTitle;
+
+  /// No description provided for @inboxNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String inboxNew(int count);
+
+  /// No description provided for @inboxMarkAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get inboxMarkAll;
+
+  /// No description provided for @inboxShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all ({count})'**
+  String inboxShowAll(int count);
 }
 
 class _AppLocalizationsDelegate

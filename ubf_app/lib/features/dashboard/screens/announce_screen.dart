@@ -6,6 +6,7 @@ import '../../../core/utils/api_client.dart';
 import '../../assignment/providers/assignment_provider.dart';
 import '../../setup/providers/setup_provider.dart';
 import '../../../core/utils/service_role_label.dart';
+import '../../../core/constants/world_countries.dart';
 
 // 공지 보내기 (044)
 //
@@ -48,11 +49,15 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
   /// 먼저 막아야 담당자가 "왜 안 가지" 를 겪지 않는다.
   bool get _ready {
     if (_bodyCtrl.text.trim().isEmpty) return false;
-    if (_kind == 'room' || _kind == 'group' || _kind == 'service') {
-      return _targetId != null;
-    }
+    if (_needsTarget(_kind)) return _targetId != null;
     return true;
   }
+
+  static bool _needsTarget(String kind) =>
+      kind == 'room' ||
+      kind == 'group' ||
+      kind == 'country' ||
+      kind == 'service';
 
   Future<void> _pickTarget(String kind) async {
     final l10n = AppLocalizations.of(context)!;
@@ -72,6 +77,19 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                       as List? ??
                   const [])
               .cast<Map<String, dynamic>>();
+    } else if (kind == 'country') {
+      // 나라는 코드(BR)가 대상이다. 이 수양회에 사람이 있는 나라만 온다.
+      items = [
+        for (final c in (await ref.read(
+          announcementCountriesProvider(widget.programId).future,
+        )).whereType<Map>())
+          {
+            'id': '${c['country']}',
+            'name':
+                WorldCountries.display('${c['country']}') ?? '${c['country']}',
+            'people': c['people'],
+          },
+      ];
     } else {
       final board = await ref.read(
         serviceBoardProvider(widget.programId).future,
@@ -83,6 +101,8 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
 
     String label(Map<String, dynamic> it) => kind == 'service'
         ? serviceRoleLabel(l10n, it)
+        : kind == 'country'
+        ? '${it['name']}'
         : '${it['floor'] ?? ''} ${it['name'] ?? ''}'.trim();
 
     final picked = await showDialog<Map<String, dynamic>>(
@@ -91,6 +111,7 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
         title: Text(switch (kind) {
           'room' => l10n.annPickRoom,
           'group' => l10n.annPickGroup,
+          'country' => l10n.annPickCountry,
           _ => l10n.annPickService,
         }),
         children: [
@@ -105,10 +126,12 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               child: Row(
                 children: [
                   Expanded(child: Text(label(it))),
-                  if (kind == 'service')
+                  if (kind == 'service' || kind == 'country')
                     Text(
                       l10n.unitPeople(
-                        ((it['people'] as List?) ?? const []).length,
+                        it['people'] is num
+                            ? (it['people'] as num).toInt()
+                            : ((it['people'] as List?) ?? const []).length,
                       ),
                       style: const TextStyle(fontSize: 11.5),
                     ),
@@ -150,6 +173,7 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
   String _kindLabel(AppLocalizations l10n, String kind) => switch (kind) {
     'room' => l10n.annToRoom,
     'group' => l10n.annToGroup,
+    'country' => l10n.annToCountry,
     'unsubmitted' => l10n.annToUnsub,
     'unpaid' => l10n.annToUnpaid,
     'service' => l10n.annToService,
@@ -184,6 +208,7 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                 'all',
                 'room',
                 'group',
+                'country',
                 'service',
                 'unsubmitted',
                 'unpaid',
@@ -197,9 +222,7 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                   ),
                   selected: _kind == kind,
                   onSelected: (_) {
-                    if (kind == 'room' ||
-                        kind == 'group' ||
-                        kind == 'service') {
+                    if (_needsTarget(kind)) {
                       _pickTarget(kind);
                     } else {
                       setState(() {
@@ -222,6 +245,10 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               labelText: l10n.annBody,
               border: const OutlineInputBorder(),
             ),
+          ),
+          Text(
+            l10n.annWhere,
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -261,12 +288,17 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                         ),
                         subtitle: Text(
                           [
-                            _kindLabel(l10n, '${a['audience_kind']}'),
-                            // 보낼 당시 몇 대에 갔는지. 지금 다시 세면
-                            // 사람이 바뀌어 있다.
-                            l10n.annSent(
+                            a['audience_kind'] == 'country'
+                                ? '${l10n.annToCountry} ${WorldCountries.display('${a['audience_id']}') ?? ''}'
+                                : _kindLabel(l10n, '${a['audience_kind']}'),
+                            // 보낼 당시 몇 명에게 갔는지(083). 지금 다시 세면
+                            // 사람이 바뀌어 있다. 몇 명이 공지함에서 읽었는지도.
+                            l10n.annReadOf(
+                              ((a['read_count'] ?? 0) as num).toInt(),
                               ((a['recipients'] ?? 0) as num).toInt(),
                             ),
+                            if (((a['pushed'] ?? 0) as num) > 0)
+                              l10n.annPushed((a['pushed'] as num).toInt()),
                             '${a['sent_at'] ?? ''}'
                                 .replaceAll('T', ' ')
                                 .split('.')[0],
