@@ -4550,4 +4550,226 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get peOpenHint => 'Toque un nombre para editar sus datos';
+
+  @override
+  String get cxTitle => '¿Cancelar su asistencia?';
+
+  @override
+  String cxTitleAdmin(String name) {
+    return '¿Cancelar la asistencia de $name?';
+  }
+
+  @override
+  String get cxWho => '¿Quién no puede venir?';
+
+  @override
+  String cxWhoAll(int count) {
+    return 'Todos ($count personas)';
+  }
+
+  @override
+  String get cxWhoSome => 'Solo algunos acompañantes';
+
+  @override
+  String get cxWhoSomeHint =>
+      'Si solo algunos no pueden venir, no cancele: edite la inscripción y quítelos. El total también baja.';
+
+  @override
+  String get cxWhoSomeHintAdmin =>
+      'Si solo algunos no pueden venir, no cancele: quítelos en la pestaña Acompañantes.';
+
+  @override
+  String get cxGoEdit => 'Editar la inscripción';
+
+  @override
+  String get cxWhatHappens => 'Si cancela';
+
+  @override
+  String get cxEffectSeats =>
+      'La habitación, el grupo de estudio y los asientos reservados pasan a otros.';
+
+  @override
+  String get cxEffectKeep =>
+      'Lo que escribió se conserva. Si al final puede venir, toque \"Volver a asistir\".';
+
+  @override
+  String get cxEffectKeepAdmin =>
+      'La inscripción y el pago se conservan y se puede restaurar después.';
+
+  @override
+  String cxEffectMoney(String amount) {
+    return 'Los $amount que pagó no se devuelven automáticamente. Un organizador se comunicará con usted.';
+  }
+
+  @override
+  String cxEffectMoneyAdmin(String amount) {
+    return 'Pagó $amount. Después de devolverlo, toque \"Reembolsado\" en Cancelados.';
+  }
+
+  @override
+  String get cxReasonTitle => 'Motivo (opcional)';
+
+  @override
+  String get cxReasonHealth => 'Salud';
+
+  @override
+  String get cxReasonSchedule => 'Cruce de fechas';
+
+  @override
+  String get cxReasonCost => 'Costo';
+
+  @override
+  String get cxReasonVisa => 'Visa / pasaporte';
+
+  @override
+  String get cxReasonFamily => 'Familia';
+
+  @override
+  String get cxReasonOther => 'Otro';
+
+  @override
+  String get cxNoteLabel => 'Mensaje para los organizadores';
+
+  @override
+  String get cxNoteLabelAdmin => 'Nota';
+
+  @override
+  String cxConfirm(int count) {
+    return 'Cancelar para $count';
+  }
+
+  @override
+  String cxDoneAdmin(String name) {
+    return 'Se canceló la asistencia de $name.';
+  }
+
+  @override
+  String get myRegTitle => 'Mis conferencias';
+
+  @override
+  String get myRegSubmitted => 'Enviada';
+
+  @override
+  String get myRegDraft => 'Aún sin enviar';
+
+  @override
+  String get myRegPayConfirmed => 'Pago confirmado';
+
+  @override
+  String get myRegPayPending => 'Pago en revisión';
+
+  @override
+  String myRegHeads(int count) {
+    return '$count personas';
+  }
+
+  @override
+  String get myRegOpen => 'Ver · editar inscripción';
+
+  @override
+  String get myRegCantGo => '¿No puede ir?';
+
+  @override
+  String myRegCancelled(String date) {
+    return 'Cancelada · $date';
+  }
+
+  @override
+  String myRegReason(String reason) {
+    return 'Motivo: $reason';
+  }
+
+  @override
+  String myRegRefundWaiting(String amount) {
+    return 'Pagó $amount — reembolso pendiente';
+  }
+
+  @override
+  String myRegRefunded(String amount, String date) {
+    return '$amount reembolsado · $date';
+  }
+
+  @override
+  String get myRegRejoin => 'Volver a asistir';
+
+  @override
+  String get myRegRejoinHint =>
+      'Su inscripción se envía de nuevo tal como estaba. Los organizadores asignarán otra vez habitación, grupo y vehículo.';
+
+  @override
+  String get myRegRejoinDone => 'Vuelve a estar inscrito.';
+
+  @override
+  String get cxlToRefund => 'Por reembolsar';
+
+  @override
+  String cxlToRefundSub(int count) {
+    return 'Faltan $count';
+  }
+
+  @override
+  String get cxlFreed => 'Lugares liberados';
+
+  @override
+  String cxlPaidWaiting(String amount) {
+    return 'Pagó $amount · sin reembolso';
+  }
+
+  @override
+  String cxlRefunded(String amount, String date) {
+    return '$amount reembolsado · $date';
+  }
+
+  @override
+  String get cxlMarkRefund => 'Reembolsado';
+
+  @override
+  String get cxlMarkRefundTitle => 'Marcar como reembolsado';
+
+  @override
+  String get cxlRefundAmount => 'Monto devuelto';
+
+  @override
+  String get cxlUndoRefund => 'Quitar marca de reembolso';
+
+  @override
+  String get cxlLog => 'Historial';
+
+  @override
+  String get cxlLogEmpty => 'Aún no hay nada registrado.';
+
+  @override
+  String get cxlActCancel => 'canceló';
+
+  @override
+  String get cxlActRestore => 'restauró';
+
+  @override
+  String get cxlActResubmit => 'volvió a enviar';
+
+  @override
+  String cxlActRefund(String amount) {
+    return 'marcó reembolso $amount';
+  }
+
+  @override
+  String get cxlActRefundUndo => 'quitó la marca de reembolso';
+
+  @override
+  String get cxlRoleSelf => 'la persona misma';
+
+  @override
+  String get cxlRoleOwner => 'creador';
+
+  @override
+  String get cxlRoleCoAdmin => 'coadministrador';
+
+  @override
+  String get cxlRoleDirector => 'director';
+
+  @override
+  String get dashCancelledMenu => 'Cancelados · historial';
+
+  @override
+  String get dashCancelledMenuSub => 'Reembolsos, restaurar y quién canceló';
 }

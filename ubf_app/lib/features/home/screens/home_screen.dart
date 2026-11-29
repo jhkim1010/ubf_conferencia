@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../registration/widgets/my_registration_card.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/service_role_label.dart';
 import '../../assignment/providers/assignment_provider.dart';
@@ -559,6 +560,8 @@ class _AttendeeHomeViewState extends State<_AttendeeHomeView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
+        // 내가 등록한 수양회 — 보기·고치기·참석 취소(082).
+        const MyRegistrationsSection(),
         const _ChapterNotice(),
         // 봉사 부탁(039). 담당자가 지명하면 여기로 온다 — 수락해야 확정된다.
         //

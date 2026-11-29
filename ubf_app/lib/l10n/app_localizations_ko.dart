@@ -4434,4 +4434,223 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get peOpenHint => '이름을 누르면 정보를 고칠 수 있습니다';
+
+  @override
+  String get cxTitle => '참석을 취소할까요?';
+
+  @override
+  String cxTitleAdmin(String name) {
+    return '$name 님의 참석을 취소할까요?';
+  }
+
+  @override
+  String get cxWho => '누가 못 오시나요?';
+
+  @override
+  String cxWhoAll(int count) {
+    return '함께 오는 분까지 모두 ($count명)';
+  }
+
+  @override
+  String get cxWhoSome => '동반자 가운데 몇 명만';
+
+  @override
+  String get cxWhoSomeHint =>
+      '몇 명만 못 오면 취소하지 말고 등록을 고쳐 그 사람을 빼 주세요. 금액도 그만큼 줄어듭니다.';
+
+  @override
+  String get cxWhoSomeHintAdmin => '몇 명만 못 오면 취소하지 말고 동반자 탭에서 그 사람을 빼 주세요.';
+
+  @override
+  String get cxGoEdit => '등록 고치러 가기';
+
+  @override
+  String get cxWhatHappens => '취소하면';
+
+  @override
+  String get cxEffectSeats => '잡아 둔 방·말씀조·차량 자리가 다른 분께 돌아갑니다.';
+
+  @override
+  String get cxEffectKeep =>
+      '적어 두신 내용은 남습니다. 다시 오실 수 있으면 \"다시 참석하기\"만 누르시면 됩니다.';
+
+  @override
+  String get cxEffectKeepAdmin => '등록 내용과 입금 기록은 남고, 나중에 되살릴 수 있습니다.';
+
+  @override
+  String cxEffectMoney(String amount) {
+    return '이미 내신 $amount은 자동으로 돌려드리지 않습니다. 담당자가 연락드립니다.';
+  }
+
+  @override
+  String cxEffectMoneyAdmin(String amount) {
+    return '$amount를 냈습니다. 돌려준 뒤 \"취소한 사람\"에서 환불함을 눌러 주세요.';
+  }
+
+  @override
+  String get cxReasonTitle => '이유 (선택)';
+
+  @override
+  String get cxReasonHealth => '건강';
+
+  @override
+  String get cxReasonSchedule => '일정이 겹침';
+
+  @override
+  String get cxReasonCost => '비용';
+
+  @override
+  String get cxReasonVisa => '비자·여권';
+
+  @override
+  String get cxReasonFamily => '가족 사정';
+
+  @override
+  String get cxReasonOther => '기타';
+
+  @override
+  String get cxNoteLabel => '담당자에게 남길 말';
+
+  @override
+  String get cxNoteLabelAdmin => '메모';
+
+  @override
+  String cxConfirm(int count) {
+    return '$count명 참석 취소';
+  }
+
+  @override
+  String cxDoneAdmin(String name) {
+    return '$name 님의 참석을 취소했습니다.';
+  }
+
+  @override
+  String get myRegTitle => '내 수양회';
+
+  @override
+  String get myRegSubmitted => '등록 제출함';
+
+  @override
+  String get myRegDraft => '아직 제출 전';
+
+  @override
+  String get myRegPayConfirmed => '입금 확인됨';
+
+  @override
+  String get myRegPayPending => '입금 확인 중';
+
+  @override
+  String myRegHeads(int count) {
+    return '$count명';
+  }
+
+  @override
+  String get myRegOpen => '등록 보기 · 고치기';
+
+  @override
+  String get myRegCantGo => '못 가게 되셨나요?';
+
+  @override
+  String myRegCancelled(String date) {
+    return '취소함 · $date';
+  }
+
+  @override
+  String myRegReason(String reason) {
+    return '이유: $reason';
+  }
+
+  @override
+  String myRegRefundWaiting(String amount) {
+    return '내신 $amount — 환불 기다리는 중';
+  }
+
+  @override
+  String myRegRefunded(String amount, String date) {
+    return '$amount 환불 받음 · $date';
+  }
+
+  @override
+  String get myRegRejoin => '다시 참석하기';
+
+  @override
+  String get myRegRejoinHint =>
+      '적어 두신 내용 그대로 다시 제출됩니다. 방·말씀조·차량은 담당자가 다시 잡아 드립니다.';
+
+  @override
+  String get myRegRejoinDone => '다시 참석으로 바꿨습니다.';
+
+  @override
+  String get cxlToRefund => '돌려줄 돈';
+
+  @override
+  String cxlToRefundSub(int count) {
+    return '$count명 남음';
+  }
+
+  @override
+  String get cxlFreed => '비워진 자리';
+
+  @override
+  String cxlPaidWaiting(String amount) {
+    return '$amount 냄 · 환불 전';
+  }
+
+  @override
+  String cxlRefunded(String amount, String date) {
+    return '$amount 환불함 · $date';
+  }
+
+  @override
+  String get cxlMarkRefund => '환불함';
+
+  @override
+  String get cxlMarkRefundTitle => '환불함으로 표시';
+
+  @override
+  String get cxlRefundAmount => '돌려준 금액';
+
+  @override
+  String get cxlUndoRefund => '환불 표시 거두기';
+
+  @override
+  String get cxlLog => '기록';
+
+  @override
+  String get cxlLogEmpty => '기록이 없습니다.';
+
+  @override
+  String get cxlActCancel => '참석 취소';
+
+  @override
+  String get cxlActRestore => '되살림';
+
+  @override
+  String get cxlActResubmit => '다시 제출';
+
+  @override
+  String cxlActRefund(String amount) {
+    return '환불함 $amount';
+  }
+
+  @override
+  String get cxlActRefundUndo => '환불 표시 거둠';
+
+  @override
+  String get cxlRoleSelf => '본인';
+
+  @override
+  String get cxlRoleOwner => '만든 사람';
+
+  @override
+  String get cxlRoleCoAdmin => '공동 관리자';
+
+  @override
+  String get cxlRoleDirector => '총괄';
+
+  @override
+  String get dashCancelledMenu => '취소한 사람 · 기록';
+
+  @override
+  String get dashCancelledMenuSub => '환불 표시, 되살리기, 누가 취소했는지';
 }

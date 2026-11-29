@@ -11,6 +11,7 @@ import '../../program/providers/program_provider.dart';
 import '../../registration/providers/registration_provider.dart'
     show sortTourLegs, tourLegsFrom;
 import '../../registration/screens/steps/companion_step.dart';
+import '../../registration/widgets/cancel_sheet.dart';
 import '../../registration/widgets/tour_legs.dart';
 import 'travel_edit_dialog.dart';
 import 'package:mana/l10n/app_localizations.dart';
@@ -93,6 +94,63 @@ Future<void> openParticipantById(
   }
 }
 
+/// 담당자가 대신 참석을 취소한다(076·082).
+///
+/// 편집 창 머리와 명단의 입금 창 두 곳에서 부른다. 확인 창은 참가자가 보는
+/// 것과 같다 — "몇 명만 못 오면 빼 주세요" 가 양쪽에 똑같이 나와야 한다.
+/// 누가 취소했는지는 서버가 기록에 남긴다. 취소했으면 true.
+Future<bool> cancelParticipantAsAdmin(
+  BuildContext context, {
+  required String programId,
+  required Map<String, dynamic> reg,
+  required Currency currency,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+  final companions = (reg['companions'] as List?) ?? const [];
+  final heads =
+      1 +
+      companions
+          .whereType<Map>()
+          .where((c) => c['registersSeparately'] == false)
+          .length;
+  final pay = (reg['payment'] as Map?) ?? const {};
+  final paidRaw = Money.parse(pay['amount']) ?? 0;
+  final paid =
+      (pay['status'] == 'confirmed' || pay['status'] == 'pending') &&
+          paidRaw > 0
+      ? paidRaw
+      : null;
+  final real = '${reg['real_name'] ?? ''}'.trim();
+  final name = real.isNotEmpty ? real : '${reg['bible_name'] ?? ''}'.trim();
+
+  final choice = await showCancelSheet(
+    context,
+    heads: heads,
+    paidText: paid == null ? null : currency.format(paid),
+    adminName: name,
+  );
+  if (choice == null) return false;
+  try {
+    await ApiClient.cancelRegistrationAdmin(
+      programId,
+      reg['id'] as String,
+      reason: choice.note,
+      reasonCode: choice.code,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.cxDoneAdmin(name))));
+    return true;
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(e is ApiException ? e.message : '$e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+    return false;
+  }
+}
+
 class _ParticipantEditor extends StatefulWidget {
   const _ParticipantEditor({
     required this.programId,
@@ -166,6 +224,26 @@ class _ParticipantEditorState extends State<_ParticipantEditor> {
                   onPressed: () => Navigator.pop(context),
                 ),
                 actions: [
+                  // 전화로 "못 갑니다" 를 받는 그 자리에서 누른다(082).
+                  // 예전에는 입금 창 안에 숨어 있었다.
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFB3261E),
+                    ),
+                    onPressed: () async {
+                      final ok = await cancelParticipantAsAdmin(
+                        context,
+                        programId: widget.programId,
+                        reg: widget.reg,
+                        currency: widget.currency,
+                      );
+                      if (!ok || !context.mounted) return;
+                      widget.onChanged();
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.event_busy),
+                    label: Text(l10n.cancelAttend),
+                  ),
                   if (widget.onPayment != null)
                     TextButton.icon(
                       onPressed: () {

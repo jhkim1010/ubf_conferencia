@@ -7,12 +7,46 @@ import { bedsNeeded, toursCostOf } from '../services/companion_role.js';
 import { resolveHotelChoice, normalizeNights } from '../services/hotel.js';
 import { requireAuth } from '../middleware/auth.js';
 import { notifyProgramAdmins } from '../services/telegram.js';
-import { cancelRegistration } from '../services/registration_cancel.js';
-import { normalizeCancelReason } from '../services/cancel_reason.js';
+import { cancelRegistration, logCancelEvent } from '../services/registration_cancel.js';
+import { normalizeCancelReason, normalizeCancelReasonCode } from '../services/cancel_reason.js';
 import { coverOf } from '../services/companion_cover.js';
 import { normalizeTourFlights } from '../services/tour_flights.js';
 
 const router = Router();
+
+// GET /registrations/mine - 내가 적은 등록들 (첫 화면 카드, 082)
+//
+// 첫 화면에서 "내 수양회" 를 보여 주고, 거기서 바로 고치거나 취소하게 한다.
+// 예전에는 취소가 등록 확인 화면 맨 아래에만 있어 아무도 찾지 못했다.
+// 이름도 안 적은 채 열어만 본 등록은 뺀다 — 시작한 적 없는 것이다.
+router.get('/mine', requireAuth, async (req, res) => {
+  try {
+    const rows = await sql`
+      SELECT r.id AS registration_id, r.program_id,
+             p.name AS program_name,
+             p.location, p.start_date, p.end_date, p.currency,
+             r.submitted, r.total_cost,
+             1 + (SELECT COUNT(*) FROM companions c
+                   WHERE c.registration_id = r.id
+                     AND c.registers_separately = false)::int AS heads,
+             r.cancelled_at, r.cancel_reason, r.cancel_reason_code,
+             (r.cancelled_by IS NOT DISTINCT FROM r.user_id) AS cancelled_by_self,
+             r.refunded_at, r.refunded_amount,
+             json_build_object('status', pay.status, 'amount', pay.amount) AS payment
+        FROM registrations r
+        JOIN programs p ON p.id = r.program_id
+        LEFT JOIN payments pay ON pay.registration_id = r.id
+       WHERE r.user_id = ${req.user.userId}
+         AND COALESCE(TRIM(r.real_name), '') <> ''
+       ORDER BY p.start_date DESC NULLS LAST
+       LIMIT 20
+    `;
+    res.json(rows);
+  } catch (err) {
+    console.error('내 등록 목록 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
 
 // GET /registrations/:programId/me - 내 등록 정보 조회
 router.get('/:programId/me', requireAuth, async (req, res) => {
@@ -464,7 +498,7 @@ router.post('/:programId/me/submit', requireAuth, async (req, res) => {
   try {
     // 이 등록이 선택한 투어 옵션의 정원·마감 검증 (F6 선착순)
     const [me] = await sql`
-      SELECT id, selected_options, real_name, country,
+      SELECT id, selected_options, real_name, country, cancelled_at,
              hotel_option_key, hotel_nights_before, hotel_nights_after,
              hotel_before_self, hotel_after_self
         FROM registrations
@@ -549,7 +583,8 @@ router.post('/:programId/me/submit', requireAuth, async (req, res) => {
       UPDATE registrations
       -- 취소했던 사람이 다시 제출하면 그것이 곧 "다시 간다" 는 뜻이다(076).
       SET submitted = true, updated_at = NOW(),
-          cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL
+          cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL,
+          cancel_reason_code = NULL
       WHERE program_id = ${req.params.programId}
         AND user_id = ${req.user.userId}
       RETURNING id, real_name
@@ -557,6 +592,17 @@ router.post('/:programId/me/submit', requireAuth, async (req, res) => {
 
     if (result.length === 0) {
       return res.status(404).json({ error: '등록 정보가 없습니다' });
+    }
+
+    // 취소했던 사람이 다시 온다 — 기록에 남긴다(082).
+    if (me.cancelled_at) {
+      await sql.transaction((client) =>
+        logCancelEvent(client, {
+          registrationId: me.id,
+          action: 'resubmit',
+          byUserId: req.user.userId,
+        }),
+      );
     }
 
     // 최종 제출 시에도 관리자 알림
@@ -599,6 +645,7 @@ router.post('/:programId/me/cancel', requireAuth, async (req, res) => {
       registrationId: me.id,
       byUserId: req.user.userId,
       reason,
+      reasonCode: normalizeCancelReasonCode(req.body?.reasonCode),
     });
 
     if (row) {

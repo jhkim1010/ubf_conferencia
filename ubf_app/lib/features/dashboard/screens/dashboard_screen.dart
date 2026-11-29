@@ -121,6 +121,16 @@ class DashboardScreen extends ConsumerWidget {
                     subtitle: l10n.dashRosterMenuSub,
                     onTap: () => _openTable(context, programId, RosterView.all),
                   ),
+                // 취소한 사람 · 환불 · 누가 취소했는지(082).
+                if (sees('registration') || sees('ledger'))
+                  (
+                    icon: Icons.event_busy,
+                    color: Colors.red.shade700,
+                    title: l10n.dashCancelledMenu,
+                    subtitle: l10n.dashCancelledMenuSub,
+                    onTap: () =>
+                        context.push('/leader/program/$programId/cancelled'),
+                  ),
                 if (sees('registration'))
                   (
                     icon: Icons.fact_check_outlined,

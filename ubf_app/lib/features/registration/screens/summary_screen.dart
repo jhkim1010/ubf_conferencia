@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../program/providers/program_provider.dart';
 import '../providers/registration_provider.dart';
+import '../widgets/cancel_sheet.dart';
 import '../widgets/tour_legs.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/utils/money.dart';
@@ -642,7 +643,20 @@ class SummaryScreen extends ConsumerWidget {
                   icon: const Icon(Icons.event_busy),
                   label: Text(l10n.cancelAttend),
                   style: TextButton.styleFrom(foregroundColor: Colors.red),
-                  onPressed: () => _cancel(context, ref),
+                  onPressed: () => _cancel(
+                    context,
+                    ref,
+                    heads:
+                        1 +
+                        (ref
+                                    .watch(myCompanionsProvider(programId))
+                                    .valueOrNull ??
+                                const [])
+                            .where((c) => c['registers_separately'] == false)
+                            .length,
+                    paid: _paidOf(saved),
+                    currency: currency,
+                  ),
                 ),
               ],
               const SizedBox(height: 20),
@@ -653,51 +667,39 @@ class SummaryScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+  /// 낸 돈 — 확인됐거나 확인 중인 것.
+  static num? _paidOf(Map<String, dynamic>? saved) {
+    final pay = (saved?['payment'] as Map?) ?? const {};
+    if (pay['status'] != 'confirmed' && pay['status'] != 'pending') return null;
+    final v = Money.parse(pay['amount']) ?? 0;
+    return v > 0 ? v : null;
+  }
+
+  /// 참석 취소(076·082). 첫 화면 카드와 같은 확인 창을 쓴다.
+  Future<void> _cancel(
+    BuildContext context,
+    WidgetRef ref, {
+    required int heads,
+    required num? paid,
+    required Currency currency,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
-    final reasonCtl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.cancelAttend),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.cancelAttendConfirm),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonCtl,
-              maxLength: 500,
-              decoration: InputDecoration(labelText: l10n.cancelAttendReason),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancelAttendKeep),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.cancelAttend),
-          ),
-        ],
-      ),
+    final choice = await showCancelSheet(
+      context,
+      heads: heads,
+      paidText: paid == null ? null : currency.format(paid),
+      onEditInstead: () => context.go('/registration/$programId'),
     );
-    final reason = reasonCtl.text.trim();
-    reasonCtl.dispose();
-    if (ok != true || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
 
     try {
       await ApiClient.cancelMyRegistration(
         programId,
-        reason: reason.isEmpty ? null : reason,
+        reason: choice.note,
+        reasonCode: choice.code,
       );
       ref.invalidate(registrationProvider(programId));
+      ref.invalidate(myRegistrationsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -749,6 +751,7 @@ class SummaryScreen extends ConsumerWidget {
           .submit(options);
       // 취소했던 사람이면 제출로 취소가 풀렸다(076). 안내 띠를 걷는다.
       ref.invalidate(registrationProvider(programId));
+      ref.invalidate(myRegistrationsProvider);
 
       if (!context.mounted) return;
       Navigator.pop(context); // 로딩 닫기

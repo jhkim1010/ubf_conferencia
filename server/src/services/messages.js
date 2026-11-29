@@ -370,6 +370,11 @@ const T = {
   },
 
   // ── 값이 잘못됨 ──────────────────────────────────────────
+  '취소한 사람에게만 환불을 표시합니다': {
+    es: 'Solo se marca el reembolso de quien canceló',
+    en: 'A refund can only be marked for someone who cancelled',
+    pt: 'Só se marca reembolso de quem cancelou',
+  },
   '금액이 올바르지 않습니다': {
     es: 'El monto no es válido',
     en: 'That amount is not valid',

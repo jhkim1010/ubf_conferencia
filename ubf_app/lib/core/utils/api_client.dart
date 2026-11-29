@@ -789,13 +789,23 @@ class ApiClient {
   static Future<void> cancelMyRegistration(
     String programId, {
     String? reason,
+    String? reasonCode,
   }) async {
     final response = await http.post(
       _uri('/registrations/$programId/me/cancel'),
       headers: await _headers(),
-      body: jsonEncode({'reason': ?reason}),
+      body: jsonEncode({'reason': ?reason, 'reasonCode': ?reasonCode}),
     );
     _decode(response);
+  }
+
+  /// 내가 적은 등록들 — 첫 화면의 "내 수양회" 카드(082).
+  static Future<List<dynamic>> getMyRegistrations() async {
+    final response = await http.get(
+      _uri('/registrations/mine'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
   }
 
   // ─── 리더 ────────────────────────────────────────────────
@@ -1360,11 +1370,12 @@ class ApiClient {
     String programId,
     String registrationId, {
     String? reason,
+    String? reasonCode,
   }) async {
     final response = await http.post(
       _uri('/programs/$programId/registrations/$registrationId/cancel'),
       headers: await _headers(),
-      body: jsonEncode({'reason': ?reason}),
+      body: jsonEncode({'reason': ?reason, 'reasonCode': ?reasonCode}),
     );
     _decode(response);
   }
@@ -1386,6 +1397,40 @@ class ApiClient {
   ) async {
     final response = await http.get(
       _uri('/programs/$programId/registrations/cancelled'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
+  }
+
+  /// 환불함 표시(082). [amount] 를 비우면 낸 돈 전부로 적힌다.
+  static Future<void> markRefund(
+    String programId,
+    String registrationId, {
+    num? amount,
+  }) async {
+    final response = await http.post(
+      _uri('/programs/$programId/registrations/$registrationId/refund'),
+      headers: await _headers(),
+      body: jsonEncode({'amount': ?amount}),
+    );
+    _decode(response);
+  }
+
+  static Future<void> undoRefund(
+    String programId,
+    String registrationId,
+  ) async {
+    final response = await http.delete(
+      _uri('/programs/$programId/registrations/$registrationId/refund'),
+      headers: await _headers(),
+    );
+    _decode(response);
+  }
+
+  /// 취소·되살리기·다시 제출·환불 기록 — 누가 언제(082).
+  static Future<List<dynamic>> getCancelLog(String programId) async {
+    final response = await http.get(
+      _uri('/programs/$programId/cancel-log'),
       headers: await _headers(),
     );
     return _decodeList(response);

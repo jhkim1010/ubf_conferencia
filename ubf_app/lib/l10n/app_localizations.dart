@@ -8147,6 +8147,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a name to edit their details'**
   String get peOpenHint;
+
+  /// No description provided for @cxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel your attendance?'**
+  String get cxTitle;
+
+  /// No description provided for @cxTitleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}\'s attendance?'**
+  String cxTitleAdmin(String name);
+
+  /// No description provided for @cxWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can\'t come?'**
+  String get cxWho;
+
+  /// No description provided for @cxWhoAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone ({count} people)'**
+  String cxWhoAll(int count);
+
+  /// No description provided for @cxWhoSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Only some of the companions'**
+  String get cxWhoSome;
+
+  /// No description provided for @cxWhoSomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If only some can\'t come, don\'t cancel — edit the registration and remove them. The total goes down too.'**
+  String get cxWhoSomeHint;
+
+  /// No description provided for @cxWhoSomeHintAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'If only some can\'t come, don\'t cancel — remove them in the Companions tab.'**
+  String get cxWhoSomeHintAdmin;
+
+  /// No description provided for @cxGoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the registration'**
+  String get cxGoEdit;
+
+  /// No description provided for @cxWhatHappens.
+  ///
+  /// In en, this message translates to:
+  /// **'If you cancel'**
+  String get cxWhatHappens;
+
+  /// No description provided for @cxEffectSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'The rooms, Bible study group and vehicle seats held for you go to others.'**
+  String get cxEffectSeats;
+
+  /// No description provided for @cxEffectKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered stays. If you can come after all, just tap \"Attend again\".'**
+  String get cxEffectKeep;
+
+  /// No description provided for @cxEffectKeepAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'The registration and payment record stay, and it can be restored later.'**
+  String get cxEffectKeepAdmin;
+
+  /// No description provided for @cxEffectMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} you paid is not returned automatically. An organizer will contact you.'**
+  String cxEffectMoney(String amount);
+
+  /// No description provided for @cxEffectMoneyAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount}. After returning it, tap \"Refunded\" under Cancelled.'**
+  String cxEffectMoneyAdmin(String amount);
+
+  /// No description provided for @cxReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get cxReasonTitle;
+
+  /// No description provided for @cxReasonHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get cxReasonHealth;
+
+  /// No description provided for @cxReasonSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule conflict'**
+  String get cxReasonSchedule;
+
+  /// No description provided for @cxReasonCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get cxReasonCost;
+
+  /// No description provided for @cxReasonVisa.
+  ///
+  /// In en, this message translates to:
+  /// **'Visa / passport'**
+  String get cxReasonVisa;
+
+  /// No description provided for @cxReasonFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get cxReasonFamily;
+
+  /// No description provided for @cxReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cxReasonOther;
+
+  /// No description provided for @cxNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message for the organizers'**
+  String get cxNoteLabel;
+
+  /// No description provided for @cxNoteLabelAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get cxNoteLabelAdmin;
+
+  /// No description provided for @cxConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel for {count}'**
+  String cxConfirm(int count);
+
+  /// No description provided for @cxDoneAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled {name}\'s attendance.'**
+  String cxDoneAdmin(String name);
+
+  /// No description provided for @myRegTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My conferences'**
+  String get myRegTitle;
+
+  /// No description provided for @myRegSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get myRegSubmitted;
+
+  /// No description provided for @myRegDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted yet'**
+  String get myRegDraft;
+
+  /// No description provided for @myRegPayConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment confirmed'**
+  String get myRegPayConfirmed;
+
+  /// No description provided for @myRegPayPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment being checked'**
+  String get myRegPayPending;
+
+  /// No description provided for @myRegHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people'**
+  String myRegHeads(int count);
+
+  /// No description provided for @myRegOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'View · edit registration'**
+  String get myRegOpen;
+
+  /// No description provided for @myRegCantGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t make it?'**
+  String get myRegCantGo;
+
+  /// No description provided for @myRegCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled · {date}'**
+  String myRegCancelled(String date);
+
+  /// No description provided for @myRegReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String myRegReason(String reason);
+
+  /// No description provided for @myRegRefundWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} — refund pending'**
+  String myRegRefundWaiting(String amount);
+
+  /// No description provided for @myRegRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} refunded · {date}'**
+  String myRegRefunded(String amount, String date);
+
+  /// No description provided for @myRegRejoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Attend again'**
+  String get myRegRejoin;
+
+  /// No description provided for @myRegRejoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your registration is submitted again as it was. The organizers will assign room, group and vehicle again.'**
+  String get myRegRejoinHint;
+
+  /// No description provided for @myRegRejoinDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re attending again.'**
+  String get myRegRejoinDone;
+
+  /// No description provided for @cxlToRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'To refund'**
+  String get cxlToRefund;
+
+  /// No description provided for @cxlToRefundSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people left'**
+  String cxlToRefundSub(int count);
+
+  /// No description provided for @cxlFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Places freed'**
+  String get cxlFreed;
+
+  /// No description provided for @cxlPaidWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} · not refunded'**
+  String cxlPaidWaiting(String amount);
+
+  /// No description provided for @cxlRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} refunded · {date}'**
+  String cxlRefunded(String amount, String date);
+
+  /// No description provided for @cxlMarkRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get cxlMarkRefund;
+
+  /// No description provided for @cxlMarkRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as refunded'**
+  String get cxlMarkRefundTitle;
+
+  /// No description provided for @cxlRefundAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount returned'**
+  String get cxlRefundAmount;
+
+  /// No description provided for @cxlUndoRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo refund mark'**
+  String get cxlUndoRefund;
+
+  /// No description provided for @cxlLog.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get cxlLog;
+
+  /// No description provided for @cxlLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded yet.'**
+  String get cxlLogEmpty;
+
+  /// No description provided for @cxlActCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get cxlActCancel;
+
+  /// No description provided for @cxlActRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'restored'**
+  String get cxlActRestore;
+
+  /// No description provided for @cxlActResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'submitted again'**
+  String get cxlActResubmit;
+
+  /// No description provided for @cxlActRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'marked refunded {amount}'**
+  String cxlActRefund(String amount);
+
+  /// No description provided for @cxlActRefundUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'removed refund mark'**
+  String get cxlActRefundUndo;
+
+  /// No description provided for @cxlRoleSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'themselves'**
+  String get cxlRoleSelf;
+
+  /// No description provided for @cxlRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'creator'**
+  String get cxlRoleOwner;
+
+  /// No description provided for @cxlRoleCoAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'co-admin'**
+  String get cxlRoleCoAdmin;
+
+  /// No description provided for @cxlRoleDirector.
+  ///
+  /// In en, this message translates to:
+  /// **'director'**
+  String get cxlRoleDirector;
+
+  /// No description provided for @dashCancelledMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled · history'**
+  String get dashCancelledMenu;
+
+  /// No description provided for @dashCancelledMenuSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds, restores, and who cancelled'**
+  String get dashCancelledMenuSub;
 }
 
 class _AppLocalizationsDelegate

@@ -9,6 +9,7 @@ import 'core/providers/locale_provider.dart';
 import 'core/utils/join_link.dart';
 import 'core/utils/join_query_cleanup.dart';
 import 'l10n/app_localizations.dart';
+import 'features/dashboard/screens/cancelled_screen.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/profile_setup_screen.dart';
@@ -196,6 +197,11 @@ class _UbfAppState extends ConsumerState<UbfApp> {
         GoRoute(
           path: '/leader/program/:id/dispatch',
           builder: (_, s) => DispatchScreen(programId: s.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/leader/program/:id/cancelled',
+          builder: (_, s) =>
+              CancelledScreen(programId: s.pathParameters['id']!),
         ),
         GoRoute(
           path: '/leader/program/:id/tour-flights',

@@ -37,6 +37,21 @@ final programTourFlightsProvider = FutureProvider.autoDispose
       (_, programId) => ApiClient.getTourFlights(programId),
     );
 
+// 취소한 사람들과 그 기록(076·082). 담당자의 "취소한 사람" 화면.
+final programCancelledProvider = FutureProvider.autoDispose
+    .family<List<dynamic>, String>(
+      (_, programId) => ApiClient.getCancelledRegistrations(programId),
+    );
+final programCancelLogProvider = FutureProvider.autoDispose
+    .family<List<dynamic>, String>(
+      (_, programId) => ApiClient.getCancelLog(programId),
+    );
+
+// 내가 적은 등록들 — 첫 화면 "내 수양회" 카드(082).
+final myRegistrationsProvider = FutureProvider.autoDispose<List<dynamic>>(
+  (_) => ApiClient.getMyRegistrations(),
+);
+
 /// 투어별 신청자 — 참가자가 보는 쪽(062).
 ///
 /// 투어를 고를 때만 필요하므로 프로그램 본문에 얹지 않고 따로 부른다.

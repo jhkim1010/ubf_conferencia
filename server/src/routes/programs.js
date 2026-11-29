@@ -64,7 +64,8 @@ import {
   EVERY_SCOPE,
 } from '../middleware/auth.js';
 import { isValidBotToken } from '../services/telegram.js';
-import { cancelRegistration, restoreRegistration } from '../services/registration_cancel.js';
+import { cancelRegistration, restoreRegistration, markRefund } from '../services/registration_cancel.js';
+import { normalizeCancelReasonCode, normalizeRefundAmount } from '../services/cancel_reason.js';
 
 const router = Router();
 
@@ -1717,13 +1718,19 @@ router.get(
         SELECT r.id, r.real_name, r.bible_name,
                display_name(r.bible_name, r.real_name) AS name,
                r.country, r.branch, r.submitted,
-               r.cancelled_at, r.cancel_reason,
+               r.cancelled_at, r.cancel_reason, r.cancel_reason_code,
                (r.cancelled_by IS NOT DISTINCT FROM r.user_id) AS cancelled_by_self,
                cu.name AS cancelled_by_name,
+               -- 함께 등록한 동반자 수만큼 자리가 비었다(082 화면의 "비워진 자리").
+               1 + (SELECT COUNT(*) FROM companions c
+                     WHERE c.registration_id = r.id
+                       AND c.registers_separately = false)::int AS heads,
+               r.refunded_at, r.refunded_amount, ru.name AS refunded_by_name,
                json_build_object('status', pay.status, 'amount', pay.amount) AS payment
           FROM registrations r
           LEFT JOIN payments pay ON pay.registration_id = r.id
           LEFT JOIN users cu ON cu.id = r.cancelled_by
+          LEFT JOIN users ru ON ru.id = r.refunded_by
          WHERE r.program_id = ${req.params.id} AND r.cancelled_at IS NOT NULL
          ORDER BY r.cancelled_at DESC
       `;
@@ -1753,6 +1760,7 @@ router.post(
         registrationId,
         byUserId: req.user.userId,
         reason: req.body?.reason,
+        reasonCode: normalizeCancelReasonCode(req.body?.reasonCode),
       });
       noteAdminEdit(registrationId, 'cancel', req.user.userId);
       res.json({ success: true });
@@ -1777,10 +1785,96 @@ router.post(
          WHERE id = ${registrationId} AND program_id = ${programId}
       `;
       if (!reg) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
-      await restoreRegistration(registrationId);
+      await restoreRegistration(registrationId, req.user.userId, 'restore');
       res.json({ success: true });
     } catch (err) {
       console.error('취소 되돌리기 오류:', err);
+      res.status(500).json({ error: '서버 오류' });
+    }
+  },
+);
+
+// POST /programs/:id/registrations/:registrationId/refund — 환불함 표시(082)
+// DELETE 같은 주소 — 표시 거두기
+//
+// 돈을 다루는 사람(ledger)과 명단을 다루는 사람(registration) 모두 한다.
+// 전화로 취소를 받은 사람이 그 자리에서 "돌려드렸습니다" 까지 끝내는 일이 흔하다.
+router.post(
+  '/:id/registrations/:registrationId/refund',
+  requireAuth,
+  requireProgramAdmin,
+  requireScope('registration', 'ledger'),
+  async (req, res) => {
+    const { id: programId, registrationId } = req.params;
+    try {
+      const [reg] = await sql`
+        SELECT r.id, r.cancelled_at, pay.amount AS paid, pay.status AS pay_status
+          FROM registrations r
+          LEFT JOIN payments pay ON pay.registration_id = r.id
+         WHERE r.id = ${registrationId} AND r.program_id = ${programId}
+      `;
+      if (!reg) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
+      if (!reg.cancelled_at) {
+        return res.status(409).json({ error: '취소한 사람에게만 환불을 표시합니다' });
+      }
+      const paid = reg.pay_status === 'confirmed' ? reg.paid : 0;
+      const amount = normalizeRefundAmount(req.body?.amount, paid);
+      if (amount === null) return res.status(400).json({ error: '금액이 올바르지 않습니다' });
+      const row = await markRefund({ registrationId, byUserId: req.user.userId, amount });
+      res.json(row ?? {});
+    } catch (err) {
+      console.error('환불 표시 오류:', err);
+      res.status(500).json({ error: '서버 오류' });
+    }
+  },
+);
+
+router.delete(
+  '/:id/registrations/:registrationId/refund',
+  requireAuth,
+  requireProgramAdmin,
+  requireScope('registration', 'ledger'),
+  async (req, res) => {
+    const { id: programId, registrationId } = req.params;
+    try {
+      const [reg] = await sql`
+        SELECT id FROM registrations
+         WHERE id = ${registrationId} AND program_id = ${programId}
+      `;
+      if (!reg) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
+      await markRefund({ registrationId, byUserId: req.user.userId, amount: null });
+      res.json({ success: true });
+    } catch (err) {
+      console.error('환불 표시 거두기 오류:', err);
+      res.status(500).json({ error: '서버 오류' });
+    }
+  },
+);
+
+// GET /programs/:id/cancel-log — 취소·되살리기·다시 제출·환불 기록(082)
+//
+// 누가 언제 무엇을 했는지. 되살린 사람은 취소 명단에서 빠지므로, 기록이
+// 아니면 "취소했다가 되살렸다" 는 것이 어디에도 남지 않는다.
+router.get(
+  '/:id/cancel-log',
+  requireAuth,
+  requireProgramAdmin,
+  requireScope('registration', 'ledger'),
+  async (req, res) => {
+    try {
+      const rows = await sql`
+        SELECT l.id, l.registration_id, l.action, l.by_name, l.by_role,
+               l.reason_code, l.reason, l.amount, l.created_at,
+               display_name(r.bible_name, r.real_name) AS name
+          FROM registration_cancel_log l
+          JOIN registrations r ON r.id = l.registration_id
+         WHERE l.program_id = ${req.params.id}
+         ORDER BY l.created_at DESC
+         LIMIT 500
+      `;
+      res.json(rows);
+    } catch (err) {
+      console.error('취소 기록 오류:', err);
       res.status(500).json({ error: '서버 오류' });
     }
   },
