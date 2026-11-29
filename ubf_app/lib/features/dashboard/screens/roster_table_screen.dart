@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mana/l10n/app_localizations.dart';
+import '../../../core/constants/admin_scopes.dart';
 import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/column_widths.dart';
@@ -964,6 +965,16 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     final cols = _columns(l10n);
     final sortable = [for (final c in cols) c.sortKey != null];
     final widths = [for (final c in cols) _widths.of(c.id, c.width)];
+    // 취소는 "등록" 분야를 맡은 사람만 한다(서버도 막는다). 안 맡은 사람에게
+    // 버튼을 보여 주면 눌러 보고 403 을 만난다.
+    final canCancel = canSee(
+      scopesOf(
+        ref
+            .watch(programStatsProvider(widget.programId))
+            .valueOrNull?['myScopes'],
+      ),
+      'registration',
+    );
     return SingleChildScrollView(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1070,6 +1081,18 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                           tooltip: l10n.pePayment,
                           onPressed: () => _editPerson(data[ri], currency),
                         ),
+                        // "못 갑니다" 전화를 받으면 줄에서 바로 취소한다.
+                        // 확인 창(인원·이유)이 먼저 뜨므로 잘못 눌러도 된다.
+                        if (canCancel && widget.view != RosterView.meals)
+                          IconButton(
+                            icon: Icon(
+                              Icons.event_busy,
+                              size: 18,
+                              color: Colors.red.shade700,
+                            ),
+                            tooltip: l10n.cancelAttend,
+                            onPressed: () => _cancelPerson(data[ri]),
+                          ),
                       ],
                     ),
                   ),
