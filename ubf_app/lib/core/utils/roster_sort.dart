@@ -11,17 +11,45 @@ import 'payment_state.dart';
 /// test/roster_sort_test.dart 가 대신 지킨다.
 
 /// 표시할 이름. 세례명이 있으면 그것, 없으면 본명. 이미 표시 이름으로
-/// 받은 줄(취소한 사람 명단의 name)은 그것.
+/// 받은 줄(취소한 사람 명단의 name)은 그것. 셋 다 없으면 계정 이름.
+///
+/// **화면에 보이는 이름과 같은 것으로 견준다.** 세례명 칸에 '-' 만 적어
+/// 둔 사람은 화면에 본명이 나오는데, 키가 '-' 였을 때 그 사람이 이름순
+/// 맨 위에 섰다(2026-12). 글자·숫자가 하나도 없으면 세례명이 없는 것으로
+/// 본다 — 명단 화면의 표시 규칙과 같다.
+///
+/// 대소문자와 악센트는 가리지 않는다. 'andrés' 와 'Andrés' 가 붙어 서고,
+/// 'Ángel' 이 z 뒤로 밀리지 않게.
 String rosterNameKey(Map<String, dynamic> r) {
+  bool hasLetters(String s) =>
+      s.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '').isNotEmpty;
   final bible = '${r['bible_name'] ?? ''}'.trim();
   final legal = '${r['real_name'] ?? ''}'.trim();
   final shown = '${r['name'] ?? ''}'.trim();
-  return (bible.isNotEmpty
-          ? bible
-          : legal.isNotEmpty
-          ? legal
-          : shown)
-      .toLowerCase();
+  final account = '${r['account_name'] ?? ''}'.trim();
+  final name = hasLetters(bible)
+      ? bible
+      : legal.isNotEmpty
+      ? legal
+      : shown.isNotEmpty
+      ? shown
+      : account;
+  return foldForSort(name);
+}
+
+const _accentFrom = 'àáâãäåāăąçćčďèéêëēęěìíîïīñńňòóôõöøōőùúûüūůűýÿźżž';
+const _accentTo = 'aaaaaaaaacccdeeeeeeeiiiiinnnoooooooouuuuuuuyyzzz';
+
+/// 줄 세우기용으로 소문자로 바꾸고 라틴 악센트를 뗀다.
+String foldForSort(String s) {
+  final lower = s.toLowerCase();
+  final out = StringBuffer();
+  for (final ch in lower.runes) {
+    final c = String.fromCharCode(ch);
+    final i = _accentFrom.indexOf(c);
+    out.write(i >= 0 ? _accentTo[i] : c);
+  }
+  return out.toString().trim();
 }
 
 /// 성별로 묶고 그 안에서 나이순.

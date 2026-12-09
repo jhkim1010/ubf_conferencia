@@ -57,6 +57,31 @@ void main() {
     expect(rosterNameKey({'real_name': 'Kim'}), 'kim');
   });
 
+  test('이름순은 화면에 보이는 이름으로, 대소문자·악센트 없이', () {
+    // 세례명 칸에 '-' 만 적은 사람은 화면에 본명이 나온다. 키도 본명이다.
+    expect(
+      rosterNameKey({'bible_name': '-', 'real_name': 'Shirley Coronel'}),
+      'shirley coronel',
+    );
+    expect(rosterNameKey({'bible_name': 'Ángel'}), 'angel');
+    expect(rosterNameKey({'account_name': 'Pepe'}), 'pepe');
+    final names = ['Shirley', 'andrés', 'Ángel', 'Abraham', 'Andrés', 'brian'];
+    final rows =
+        [
+          for (final n in names) {'bible_name': n},
+        ]..sort(
+          (a, b) => compareRosterKeys(
+            rosterNameKey(a),
+            rosterNameKey(b),
+            ascending: true,
+          ),
+        );
+    expect(
+      [for (final r in rows) rosterNameKey(r)],
+      ['abraham', 'andres', 'andres', 'angel', 'brian', 'shirley'],
+    );
+  });
+
   test('입금은 미납이 위로, 같은 상태면 낼 돈이 많은 쪽이 먼저', () {
     // 이 칸을 누르는 까닭은 받을 돈을 찾기 위해서다.
     final rows = [
