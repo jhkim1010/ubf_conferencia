@@ -737,6 +737,158 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     }
   }
 
+  /// 담당자가 등록을 대신 만든다(084).
+  ///
+  /// 이름(과 아는 경우 이메일)만 받는다. 만들면 곧바로 편집 창을 열어
+  /// 나라·지부·비행·동반자·입금을 기존 길로 채우게 한다 — 이 창에서 다
+  /// 받으면 등록 규칙이 두 벌이 된다.
+  Future<void> _addRegistration() async {
+    final l10n = AppLocalizations.of(context)!;
+    final realName = TextEditingController();
+    final bibleName = TextEditingController();
+    final email = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.rosterAddTitle),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.rosterAddBody,
+                style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: realName,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l10n.regRealName),
+              ),
+              TextField(
+                controller: bibleName,
+                decoration: InputDecoration(labelText: l10n.regBibleName),
+              ),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: l10n.rosterAddEmail,
+                  helperText: l10n.rosterAddEmailHint,
+                  helperMaxLines: 3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.actionCancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (realName.text.trim().isEmpty) return;
+              Navigator.pop(ctx, true);
+            },
+            child: Text(l10n.rosterAddCreate),
+          ),
+        ],
+      ),
+    );
+    final profile = {
+      'realName': realName.text.trim(),
+      if (bibleName.text.trim().isNotEmpty) 'bibleName': bibleName.text.trim(),
+    };
+    final mail = email.text.trim();
+    // 컨트롤러는 따로 해제하지 않는다 — 창이 닫히는 동안에도 칸이 그것을
+    // 읽어, 바로 해제하면 오류가 난다. 창과 함께 사라진다.
+    if (ok != true || !mounted) return;
+    await _createRegistration(profile, mail.isEmpty ? null : mail);
+  }
+
+  Future<void> _createRegistration(
+    Map<String, dynamic> profile,
+    String? email, {
+    bool allowDuplicate = false,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final id = await ApiClient.createRegistrationAdmin(
+        widget.programId,
+        profile: profile,
+        email: email,
+        allowDuplicate: allowDuplicate,
+      );
+      _refresh();
+      if (!mounted) return;
+      await openParticipantById(
+        context,
+        ref,
+        programId: widget.programId,
+        registrationId: id,
+        onChanged: _refresh,
+      );
+    } on RegistrationConflictException catch (e) {
+      if (!mounted) return;
+      if (e.kind == 'account') {
+        // 그 사람이 이미 스스로 등록했다. 새로 만들 것이 아니라 그것을 고친다.
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.rosterAddAccountExists)),
+        );
+        await openParticipantById(
+          context,
+          ref,
+          programId: widget.programId,
+          registrationId: e.id,
+          onChanged: _refresh,
+        );
+        return;
+      }
+      // 같은 이름. 같은 사람을 두 번 만들면 인원·참가비가 두 번 센다.
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.rosterAddDupTitle('${profile['realName']}')),
+          content: Text(l10n.rosterAddDupBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.actionCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'create'),
+              child: Text(l10n.rosterAddDupCreate),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, 'open'),
+              child: Text(l10n.rosterAddDupOpen),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (choice == 'open') {
+        await openParticipantById(
+          context,
+          ref,
+          programId: widget.programId,
+          registrationId: e.id,
+          onChanged: _refresh,
+        );
+      } else if (choice == 'create') {
+        await _createRegistration(profile, email, allowDuplicate: true);
+      }
+    } on ApiException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   /// 한 사람을 연다 — 기본 정보 · 동반자 · 투어 · 항공·숙박.
   Future<void> _openEditor(Map<String, dynamic> reg, Currency currency) async {
     // 투어 목록·숙박 수준·참가비 등급이 여기 있다.
@@ -884,6 +1036,21 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       appBar: AppBar(
         title: Text(l10n.rosterTitle),
         actions: [
+          // 앱을 못 쓰는 사람의 등록을 담당자가 만든다(084). 등록 분야를
+          // 맡은 사람만 — 서버도 막는다.
+          if (canSee(
+            scopesOf(
+              ref
+                  .watch(programStatsProvider(widget.programId))
+                  .valueOrNull?['myScopes'],
+            ),
+            'registration',
+          ))
+            IconButton(
+              tooltip: l10n.rosterAddTitle,
+              icon: const Icon(Icons.person_add_alt_1),
+              onPressed: _addRegistration,
+            ),
           IconButton(
             tooltip: l10n.cancelledListTitle,
             icon: const Icon(Icons.event_busy),

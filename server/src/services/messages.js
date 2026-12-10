@@ -598,6 +598,21 @@ const T = {
     en: 'The Telegram chat is missing',
     pt: 'Falta o chat do Telegram',
   },
+  '이 계정은 이미 등록이 있습니다': {
+    es: 'Esta cuenta ya tiene una inscripción',
+    en: 'This account is already registered',
+    pt: 'Esta conta já tem uma inscrição',
+  },
+  '같은 이름의 등록이 이미 있습니다': {
+    es: 'Ya existe una inscripción con el mismo nombre',
+    en: 'A registration with the same name already exists',
+    pt: 'Já existe uma inscrição com o mesmo nome',
+  },
+  '이메일이 올바르지 않습니다': {
+    es: 'El correo electrónico no es válido',
+    en: 'The email address is not valid',
+    pt: 'O e-mail não é válido',
+  },
   '이름을 적어 주세요': {
     es: 'Escriba su nombre',
     en: 'Please enter your name',

@@ -8844,6 +8844,66 @@ abstract class AppLocalizations {
   /// **'Participants'**
   String get rosterTitle;
 
+  /// No description provided for @rosterAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a registration'**
+  String get rosterAddTitle;
+
+  /// No description provided for @rosterAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a registration for someone who cannot use the app. Fill in country, branch, flights, companions and payment in the window that opens next.'**
+  String get rosterAddBody;
+
+  /// No description provided for @rosterAddEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get rosterAddEmail;
+
+  /// No description provided for @rosterAddEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If given, this registration joins their account when they sign in with this email.'**
+  String get rosterAddEmailHint;
+
+  /// No description provided for @rosterAddCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get rosterAddCreate;
+
+  /// No description provided for @rosterAddDupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already registered'**
+  String rosterAddDupTitle(String name);
+
+  /// No description provided for @rosterAddDupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the same person again counts them and their fee twice. Create a new one only if this is a different person with the same name.'**
+  String get rosterAddDupBody;
+
+  /// No description provided for @rosterAddDupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open that registration'**
+  String get rosterAddDupOpen;
+
+  /// No description provided for @rosterAddDupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Different person, create'**
+  String get rosterAddDupCreate;
+
+  /// No description provided for @rosterAddAccountExists.
+  ///
+  /// In en, this message translates to:
+  /// **'The account with this email is already registered. Opening that registration.'**
+  String get rosterAddAccountExists;
+
   /// No description provided for @rosterViewAll.
   ///
   /// In en, this message translates to:

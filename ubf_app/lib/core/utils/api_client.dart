@@ -1410,6 +1410,37 @@ class ApiClient {
     _decode(response);
   }
 
+  /// 담당자가 등록을 대신 만든다(084). 만든 등록의 id 를 돌려준다.
+  ///
+  /// [email] 을 주면 그 사람이 그 이메일로 로그인할 때 이 등록이 계정에
+  /// 붙는다. 같은 이름의 등록이 있거나 그 계정에 이미 등록이 있으면
+  /// [RegistrationConflictException] 을 던진다.
+  static Future<String> createRegistrationAdmin(
+    String programId, {
+    required Map<String, dynamic> profile,
+    String? email,
+    bool allowDuplicate = false,
+  }) async {
+    final response = await http.post(
+      _uri('/programs/$programId/registrations'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'profile': profile,
+        'email': ?email,
+        'allowDuplicate': allowDuplicate,
+      }),
+    );
+    if (response.statusCode == 409) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      throw RegistrationConflictException(
+        '${body['conflict'] ?? ''}',
+        '${body['id'] ?? ''}',
+        '${body['error'] ?? ''}',
+      );
+    }
+    return _decode(response)['id'] as String;
+  }
+
   /// 취소를 되돌린다. 방·조·차량 자리는 돌아오지 않는다.
   static Future<void> restoreRegistrationAdmin(
     String programId,
@@ -1717,6 +1748,19 @@ class ApiException implements Exception {
 
   @override
   String toString() => 'ApiException($statusCode): $message';
+}
+
+/// 담당자가 등록을 대신 만들 때의 409(084).
+///
+/// [kind] 가 'account' 면 그 이메일의 계정에 이미 등록이 있고, 'name' 이면
+/// 같은 이름의 등록이 있다. [id] 는 그 등록이다 — 화면이 열어 보인다.
+class RegistrationConflictException implements Exception {
+  final String kind;
+  final String id;
+  final String message;
+  const RegistrationConflictException(this.kind, this.id, this.message);
+  @override
+  String toString() => 'RegistrationConflictException($kind): $message';
 }
 
 // 서버 409: 같은 이름+시작일의 프로그램이 이미 존재

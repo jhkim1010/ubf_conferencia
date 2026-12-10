@@ -4831,6 +4831,40 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rosterTitle => '참가자';
 
   @override
+  String get rosterAddTitle => '등록 대신 만들기';
+
+  @override
+  String get rosterAddBody =>
+      '앱을 쓰지 못하는 분의 등록을 만듭니다. 만든 뒤 바로 열리는 창에서 나라·지부·비행·동반자·입금을 채우십시오.';
+
+  @override
+  String get rosterAddEmail => '이메일 (선택)';
+
+  @override
+  String get rosterAddEmailHint => '적어 두면 이분이 이 이메일로 로그인할 때 이 등록이 그 계정에 붙습니다.';
+
+  @override
+  String get rosterAddCreate => '만들기';
+
+  @override
+  String rosterAddDupTitle(String name) {
+    return '$name 님의 등록이 이미 있습니다';
+  }
+
+  @override
+  String get rosterAddDupBody =>
+      '같은 사람을 또 만들면 인원과 참가비가 두 번 셉니다. 이름만 같은 다른 분일 때만 새로 만드십시오.';
+
+  @override
+  String get rosterAddDupOpen => '그 등록 열기';
+
+  @override
+  String get rosterAddDupCreate => '다른 분이니 새로 만들기';
+
+  @override
+  String get rosterAddAccountExists => '이 이메일의 계정은 이미 등록했습니다. 그 등록을 엽니다.';
+
+  @override
   String get rosterViewAll => '전체';
 
   @override

@@ -9,6 +9,7 @@ import { sql } from './db.js';
 import jwt from 'jsonwebtoken';
 import { googleLogin, appleLogin, requireAuth, effectiveRole } from './middleware/auth.js';
 import { deleteAccount, AccountDeleteBlocked } from './services/account_delete.js';
+import { claimInvitedRegistrations } from './services/admin_registration.js';
 import { sendDailySummary } from './services/telegram.js';
 import { notifyProgramParticipants, sendPushNotification } from './services/fcm.js';
 import { rolesOf, tallyRole } from './services/service_roles.js';
@@ -180,6 +181,9 @@ app.get('/auth/me', requireAuth, async (req, res) => {
       WHERE id = ${req.user.userId}
         AND COALESCE(ui_language, '') IS DISTINCT FROM ${lang}
     `;
+    // 담당자가 이 사람 이메일로 만들어 둔 등록을 붙인다(084). 앱을 켤 때마다
+    // 불리므로, 로그인해 둔 채인 사람도 다음에 앱을 열면 자기 등록이 보인다.
+    await claimInvitedRegistrations(req.user.userId);
 
     const [user] = await sql`
       SELECT id AS "userId", email, name, role, age, region, profile_completed AS "profileCompleted"

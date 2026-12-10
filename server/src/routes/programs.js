@@ -12,6 +12,7 @@ import { noteAdminEdit } from '../services/edit_mail.js';
 import { planTravelEdit } from '../services/travel_edit.js';
 import { normalizeTourFlights, tourMovements } from '../services/tour_flights.js';
 import { cleanProfile, planTours } from '../services/profile_edit.js';
+import { planAdminRegistration, createAdminRegistration } from '../services/admin_registration.js';
 import { listCompanions, saveCompanionList } from '../services/companion_save.js';
 import { normalizeOptions } from '../services/option_media.js';
 import { rolesOf, tallyRole, sortRoles } from '../services/service_roles.js';
@@ -1397,6 +1398,45 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
     res.status(500).json({ error: '서버 오류' });
   }
 });
+
+// POST /programs/:id/registrations — 담당자가 등록을 대신 만든다 (084)
+//
+// 앱을 못 쓰는 사람, 현장에서 종이로 받은 사람, 전화로만 연락하는 사람.
+// 이름(과 아는 경우 이메일)만 받아 빈 등록을 만들고, 나머지는 앱이 곧바로
+// 여는 편집 창이 기존 길(PATCH …/travel, PUT …/companions 등)로 채운다.
+//
+// 409 는 두 가지다:
+//   conflict: 'account' — 그 이메일의 계정은 이미 등록이 있다. 그것을 연다.
+//   conflict: 'name'    — 같은 이름의 등록이 있다. allowDuplicate 로 다시 보내면 만든다.
+router.post(
+  '/:id/registrations',
+  requireAuth,
+  requireProgramAdmin,
+  requireScope('registration'),
+  async (req, res) => {
+    const plan = planAdminRegistration(req.body);
+    if (plan.error) return res.status(400).json({ error: plan.error });
+    try {
+      const out = await createAdminRegistration(req.params.id, plan, req.user.userId);
+      if (out.conflict === 'account') {
+        return res.status(409).json({
+          error: '이 계정은 이미 등록이 있습니다', conflict: 'account', id: out.id,
+        });
+      }
+      if (out.conflict === 'name') {
+        return res.status(409).json({
+          error: '같은 이름의 등록이 이미 있습니다', conflict: 'name', id: out.id,
+        });
+      }
+      await recountRegistrationTotal(out.id);
+      console.log(`[ADMIN-REG] program=${req.params.id} reg=${out.id} by=${req.user.userId}`);
+      res.status(201).json({ id: out.id });
+    } catch (err) {
+      console.error('대신 등록 오류:', err);
+      res.status(500).json({ error: '서버 오류' });
+    }
+  },
+);
 
 // PATCH /programs/:id/registrations/:registrationId — 한 사람의 등록·입금 손보기
 //

@@ -4938,6 +4938,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rosterTitle => 'Participants';
 
   @override
+  String get rosterAddTitle => 'Add a registration';
+
+  @override
+  String get rosterAddBody =>
+      'Create a registration for someone who cannot use the app. Fill in country, branch, flights, companions and payment in the window that opens next.';
+
+  @override
+  String get rosterAddEmail => 'Email (optional)';
+
+  @override
+  String get rosterAddEmailHint =>
+      'If given, this registration joins their account when they sign in with this email.';
+
+  @override
+  String get rosterAddCreate => 'Create';
+
+  @override
+  String rosterAddDupTitle(String name) {
+    return '$name is already registered';
+  }
+
+  @override
+  String get rosterAddDupBody =>
+      'Creating the same person again counts them and their fee twice. Create a new one only if this is a different person with the same name.';
+
+  @override
+  String get rosterAddDupOpen => 'Open that registration';
+
+  @override
+  String get rosterAddDupCreate => 'Different person, create';
+
+  @override
+  String get rosterAddAccountExists =>
+      'The account with this email is already registered. Opening that registration.';
+
+  @override
   String get rosterViewAll => 'All';
 
   @override

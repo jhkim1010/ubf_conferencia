@@ -6,6 +6,7 @@ import { SCOPES, EVERY_SCOPE, requireScope } from '../services/admin_scopes.js';
 import { sql } from '../db.js';
 import { pickLanguage } from '../services/messages.js';
 import { verifyAppleToken } from '../services/apple_token.js';
+import { claimInvitedRegistrations } from '../services/admin_registration.js';
 
 export { SCOPES, EVERY_SCOPE, requireScope };
 
@@ -124,6 +125,9 @@ export async function googleLogin(req, res) {
                     ui_language = EXCLUDED.ui_language, updated_at = NOW()
       RETURNING id, email, name, role
     `;
+
+    // 담당자가 이 이메일로 만들어 둔 등록을 이 계정에 붙인다(084).
+    await claimInvitedRegistrations(user.id);
 
     // 리더 여부 확인 (기존 leaders 테이블 호환)
     const [leader] = await sql`

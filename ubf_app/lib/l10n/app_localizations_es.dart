@@ -4950,6 +4950,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rosterTitle => 'Participantes';
 
   @override
+  String get rosterAddTitle => 'Crear una inscripción';
+
+  @override
+  String get rosterAddBody =>
+      'Crea la inscripción de alguien que no puede usar la aplicación. Complete país, filial, vuelos, acompañantes y pago en la ventana que se abre a continuación.';
+
+  @override
+  String get rosterAddEmail => 'Correo electrónico (opcional)';
+
+  @override
+  String get rosterAddEmailHint =>
+      'Si lo escribe, esta inscripción se une a su cuenta cuando inicie sesión con este correo.';
+
+  @override
+  String get rosterAddCreate => 'Crear';
+
+  @override
+  String rosterAddDupTitle(String name) {
+    return '$name ya tiene una inscripción';
+  }
+
+  @override
+  String get rosterAddDupBody =>
+      'Si crea a la misma persona otra vez, se cuenta dos veces junto con su cuota. Cree una nueva solo si es otra persona con el mismo nombre.';
+
+  @override
+  String get rosterAddDupOpen => 'Abrir esa inscripción';
+
+  @override
+  String get rosterAddDupCreate => 'Es otra persona, crear';
+
+  @override
+  String get rosterAddAccountExists =>
+      'La cuenta con este correo ya está inscrita. Se abre esa inscripción.';
+
+  @override
   String get rosterViewAll => 'Todos';
 
   @override
