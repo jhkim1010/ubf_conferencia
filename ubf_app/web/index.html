@@ -48,6 +48,36 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <!--
+    예전 빌드가 등록한 서비스 워커가 남아 있으면 그것이 옛 번들을 계속 내준다
+    (지금은 --pwa-strategy=none 으로 빌드해 새로 등록하지 않음). 남은 것을 지우고
+    저장소를 비운 뒤 한 번만 다시 읽는다. 다시 읽은 뒤에도 남아 있으면 그냥 띄운다.
+  -->
+  <script>
+    (function () {
+      function boot() {
+        var s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.body.appendChild(s);
+      }
+      if (!('serviceWorker' in navigator)) { boot(); return; }
+      var KEY = 'ubf-sw-cleanup';
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        if (regs.length === 0) { sessionStorage.removeItem(KEY); boot(); return; }
+        var jobs = regs.map(function (r) { return r.unregister(); });
+        if (window.caches) {
+          jobs.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }));
+        }
+        Promise.all(jobs).catch(function () {}).then(function () {
+          if (sessionStorage.getItem(KEY)) { boot(); return; }
+          sessionStorage.setItem(KEY, '1');
+          location.reload();
+        });
+      }).catch(boot);
+    })();
+  </script>
 </body>
 </html>
