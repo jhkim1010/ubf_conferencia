@@ -146,6 +146,7 @@
   "flightAirportLabel": "Aeroporto de {dir}",
   "flightTimeLabel": "Horário previsto de {dir}",
   "flightPickDate": "Selecione uma data",
+  "flightPickTime": "Selecione o horário (hora local do aeroporto)",
   "flightNumber": "Número do voo",
   "flightNumberHint": "ex.: KE123, OZ456",
   "flightAutoSearch": "Buscar voo automaticamente",

@@ -478,6 +478,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get flightPickDate => '날짜를 선택하세요';
 
   @override
+  String get flightPickTime => '시각을 선택하세요 (공항 현지 시각)';
+
+  @override
   String get flightNumber => '항공편 번호';
 
   @override

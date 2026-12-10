@@ -490,6 +490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flightPickDate => 'Select a date';
 
   @override
+  String get flightPickTime => 'Select the time (local time at the airport)';
+
+  @override
   String get flightNumber => 'Flight number';
 
   @override

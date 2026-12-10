@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/flight_api_service.dart';
 import '../../../../core/utils/flight_date_window.dart';
+import '../../../../core/utils/flight_moment.dart';
 import '../../../program/providers/program_provider.dart';
 import '../../providers/registration_provider.dart';
 import 'package:mana/l10n/app_localizations.dart';
@@ -31,9 +32,19 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
   late final TextEditingController _flightNoController;
   late final TextEditingController _airportController;
   late final TextEditingController _noteController;
-  late final TextEditingController _timeController; // 항공편 조회 시각 표시용
+  late final TextEditingController _timeLabelController; // 시각 표시용
 
   DateTime? _selectedDate;
+
+  /// 예정 시각(공항 현지). 모르면 null — 자정으로 저장된다.
+  TimeOfDay? _selectedTime;
+
+  /// 날짜나 시각을 이 화면에서 바꿨는가. 안 바꿨으면 저장된 문자열을
+  /// 그대로 돌려보낸다 — 다시 만들면 'Z' 같은 표기가 달라진다.
+  bool _whenTouched = false;
+
+  /// 처음 열었을 때의 값. 이 화면에 칸이 없는 값(반대쪽 시각 등)을 지키는 데 쓴다.
+  Map<String, dynamic>? _original;
   bool _isSearching = false;
   String? _searchError;
   FlightInfo? _flightInfo;
@@ -51,13 +62,12 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
     final state = ref.read(registrationFormProvider(widget.programId));
     final data = widget.isArrival ? state.arrivalFlight : state.departureFlight;
 
-    // 저장된 날짜 복원
-    final savedDateStr = widget.isArrival
-        ? (data?['scheduled_arrival'] as String?)
-        : (data?['scheduled_departure'] as String?);
-    if (savedDateStr != null && savedDateStr.isNotEmpty) {
-      _selectedDate = DateTime.tryParse(savedDateStr);
-    }
+    _original = data == null ? null : Map<String, dynamic>.from(data);
+
+    // 저장된 날짜·시각 복원. 자정은 "시각 모름" 이다(flight_moment.dart).
+    final saved = FlightMoment.parse(data?[_whenKey]);
+    _selectedDate = saved.date;
+    _selectedTime = saved.time;
 
     _estimated = data?['estimated'] == true;
 
@@ -73,11 +83,29 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
     // 도착·출발 공항이 다를 수 있고, 거기서 어떻게 오는지는 담당자가
     // 알아야 배차를 짤 수 있다. 칸이 없어서 지금까지는 아무 데도 못 적었다.
     _noteController = TextEditingController(text: data?['note'] ?? '');
-    _timeController = TextEditingController(
-      text: widget.isArrival
-          ? (data?['scheduled_arrival'] ?? '')
-          : (data?['scheduled_departure'] ?? ''),
-    );
+    _timeLabelController = TextEditingController();
+  }
+
+  String get _whenKey =>
+      widget.isArrival ? 'scheduled_arrival' : 'scheduled_departure';
+
+  String get _otherWhenKey =>
+      widget.isArrival ? 'scheduled_departure' : 'scheduled_arrival';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 시각 표기(오전/오후, 24시간)는 기기 설정을 따른다.
+    _timeLabelController.text = _selectedTime == null
+        ? ''
+        : MaterialLocalizations.of(context).formatTimeOfDay(_selectedTime!);
+  }
+
+  void _setTime(TimeOfDay? t) {
+    _selectedTime = t;
+    _timeLabelController.text = t == null
+        ? ''
+        : MaterialLocalizations.of(context).formatTimeOfDay(t);
   }
 
   @override
@@ -86,7 +114,7 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
     _flightNoController.dispose();
     _airportController.dispose();
     _noteController.dispose();
-    _timeController.dispose();
+    _timeLabelController.dispose();
     super.dispose();
   }
 
@@ -100,16 +128,13 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
     DateTime? notBefore;
 
     if (!widget.isArrival) {
-      final arrivalStr =
-          ref
-                  .read(registrationFormProvider(widget.programId))
-                  .arrivalFlight?['scheduled_arrival']
-              as String?;
-      if (arrivalStr != null && arrivalStr.isNotEmpty) {
-        final arrivalDate = DateTime.tryParse(arrivalStr);
-        if (arrivalDate != null) {
-          notBefore = arrivalDate.add(const Duration(days: 3));
-        }
+      final arrivalDate = FlightMoment.parse(
+        ref
+            .read(registrationFormProvider(widget.programId))
+            .arrivalFlight?['scheduled_arrival'],
+      ).date;
+      if (arrivalDate != null) {
+        notBefore = arrivalDate.add(const Duration(days: 3));
       }
     }
 
@@ -135,6 +160,25 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
     setState(() {
       _selectedDate = picked;
       _dateLabelController.text = _formatDate(picked);
+      _whenTouched = true;
+    });
+    _saveToProvider();
+  }
+
+  // 예정 시각. 공항 현지 시각을 고른다. 날짜를 먼저 골라야 한다.
+  Future<void> _pickTime() async {
+    if (_selectedDate == null) {
+      await _pickDate();
+      if (_selectedDate == null || !mounted) return;
+    }
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? const TimeOfDay(hour: 12, minute: 0),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _setTime(picked);
+      _whenTouched = true;
     });
     _saveToProvider();
   }
@@ -166,22 +210,22 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
       _flightInfo = info;
       _isSearching = false;
 
-      if (widget.isArrival) {
-        _airportController.text = info.arrivalAirport;
-        final arrival = info.scheduledArrival?.toLocal();
-        if (arrival != null) {
-          _selectedDate = arrival;
-          _dateLabelController.text = _formatDate(arrival);
-          _timeController.text = arrival.toString();
+      _airportController.text = widget.isArrival
+          ? info.arrivalAirport
+          : info.departureAirport;
+      // 조회 서비스는 현지 시각을 준다. 기기 시간대로 바꾸지 않는다.
+      final found = FlightMoment.fromLookup(
+        widget.isArrival ? info.scheduledArrival : info.scheduledDeparture,
+      );
+      // 조회는 **오늘 운항하는 편**을 돌려준다. 날짜를 이미 골랐으면
+      // 그 날짜를 지키고 시각만 가져온다 — 예전에는 날짜가 오늘로 바뀌었다.
+      if (found.date != null) {
+        if (_selectedDate == null) {
+          _selectedDate = found.date;
+          _dateLabelController.text = _formatDate(found.date);
         }
-      } else {
-        _airportController.text = info.departureAirport;
-        final departure = info.scheduledDeparture?.toLocal();
-        if (departure != null) {
-          _selectedDate = departure;
-          _dateLabelController.text = _formatDate(departure);
-          _timeController.text = departure.toString();
-        }
+        _setTime(found.time);
+        _whenTouched = true;
       }
     });
 
@@ -189,7 +233,18 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
   }
 
   void _saveToProvider() {
-    final manualDateStr = _selectedDate?.toIso8601String();
+    // 이 쪽 시각: 고친 적이 있으면 날짜+시각으로 새로 적고, 아니면 원래 문자열.
+    final when = _whenTouched
+        ? FlightMoment(_selectedDate, _selectedTime).toStorage()
+        : _original?[_whenKey];
+    // 반대쪽 시각(도착편의 출발 시각 등)은 이 화면에서 받지 않는다.
+    // 조회했으면 그 값, 아니면 원래 값을 지킨다 — 예전에는 null 로 지웠다.
+    final otherLookup = widget.isArrival
+        ? _flightInfo?.scheduledDeparture
+        : _flightInfo?.scheduledArrival;
+    final other = otherLookup != null
+        ? FlightMoment.fromLookup(otherLookup).toStorage()
+        : _original?[_otherWhenKey];
     final flightData = {
       'flight_no': _flightNoController.text.trim(),
       // 항공편 조회 결과가 없으면 airline은 빈 문자열로 유지
@@ -201,14 +256,9 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
       'departure_airport': widget.isArrival
           ? (_flightInfo?.departureAirport ?? '')
           : _airportController.text.trim(),
-      // 날짜: 항공편 조회 결과 우선, 없으면 달력에서 수동 선택한 날짜
-      'scheduled_arrival': widget.isArrival
-          ? (_flightInfo?.scheduledArrival?.toIso8601String() ?? manualDateStr)
-          : (_flightInfo?.scheduledArrival?.toIso8601String()),
-      'scheduled_departure': widget.isArrival
-          ? (_flightInfo?.scheduledDeparture?.toIso8601String())
-          : (_flightInfo?.scheduledDeparture?.toIso8601String() ??
-                manualDateStr),
+      // 날짜와 시각. 공항 현지 시각, 시간대 표기 없이(flight_moment.dart).
+      _whenKey: when,
+      _otherWhenKey: other,
       'terminal': _flightInfo?.terminal,
       // 적어 둔 설명. 예: "EZE 도착 후 버스 4시간" — 도착 공항과 수양회
       // 장소가 다를 때 담당자가 이것만 보고 배차를 짠다.
@@ -302,8 +352,9 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
                 _flightNoController.clear();
                 _airportController.clear();
                 _dateLabelController.clear();
-                _timeController.clear();
                 setState(() {
+                  _setTime(null);
+                  _whenTouched = true;
                   _selectedDate = null;
                   _flightInfo = null;
                   _searchError = null;
@@ -346,7 +397,11 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
                 // 남겨 두면 "예상"이라면서 편명이 붙어 있는 상태가 된다.
                 _flightNoController.clear();
                 _airportController.clear();
-                _timeController.clear();
+                // 예매 전이면 시각을 모른다. 날짜만 남긴다.
+                if (_selectedTime != null) {
+                  _setTime(null);
+                  _whenTouched = true;
+                }
                 _flightInfo = null;
                 _searchError = null;
               }
@@ -469,14 +524,33 @@ class _FlightInfoStepState extends ConsumerState<FlightInfoStep> {
             onChanged: (_) => _saveToProvider(),
           ),
           const SizedBox(height: 12),
-          // ── 예정 시각 (항공편 조회 시 자동 입력) ───────────
+          // ── 예정 시각 ─────────────────────────────────────
+          // 시각 선택기로 고른다. 예전에는 글자를 칠 수 있는 칸이었는데,
+          // 친 글자를 저장 코드가 읽지 않아 시각이 하나도 남지 않았다.
           TextField(
-            controller: _timeController,
+            readOnly: true,
+            controller: _timeLabelController,
             decoration: InputDecoration(
               labelText: l10n.flightTimeLabel(label),
-              hintText: l10n.flightAutoFillHint,
+              hintText: l10n.flightPickTime,
+              suffixIcon: _selectedTime == null
+                  ? IconButton(
+                      icon: const Icon(Icons.schedule),
+                      onPressed: _pickTime,
+                    )
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: l10n.travelTimeNone,
+                      onPressed: () {
+                        setState(() {
+                          _setTime(null);
+                          _whenTouched = true;
+                        });
+                        _saveToProvider();
+                      },
+                    ),
             ),
-            onChanged: (_) => _saveToProvider(),
+            onTap: _pickTime,
           ),
         ],
       ],

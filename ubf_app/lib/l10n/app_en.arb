@@ -301,6 +301,7 @@
     }
   },
   "flightPickDate": "Select a date",
+  "flightPickTime": "Select the time (local time at the airport)",
   "flightNumber": "Flight number",
   "flightNumberHint": "e.g. KE123, OZ456",
   "flightAutoSearch": "Look up flight automatically",

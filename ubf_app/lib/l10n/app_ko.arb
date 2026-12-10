@@ -146,6 +146,7 @@
   "flightAirportLabel": "{dir} 공항",
   "flightTimeLabel": "{dir} 예정 시각",
   "flightPickDate": "날짜를 선택하세요",
+  "flightPickTime": "시각을 선택하세요 (공항 현지 시각)",
   "flightNumber": "항공편 번호",
   "flightNumberHint": "예: KE123, OZ456",
   "flightAutoSearch": "항공편 자동 조회",

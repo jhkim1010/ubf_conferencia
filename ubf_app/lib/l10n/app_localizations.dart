@@ -978,6 +978,12 @@ abstract class AppLocalizations {
   /// **'Select a date'**
   String get flightPickDate;
 
+  /// No description provided for @flightPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the time (local time at the airport)'**
+  String get flightPickTime;
+
   /// No description provided for @flightNumber.
   ///
   /// In en, this message translates to:
