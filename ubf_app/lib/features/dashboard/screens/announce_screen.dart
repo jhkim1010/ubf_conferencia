@@ -25,6 +25,10 @@ const _muted = Color(0xFF5A6275);
 const _line = Color(0xFFE3E6EE);
 const _brand = Color(0xFF2F4A7A);
 const _brandSoft = Color(0xFFEAF0FA);
+// 특별 메시지(085)
+const _amber = Color(0xFFB35C00);
+const _amberSoft = Color(0xFFFFF4E5);
+const _amberLine = Color(0xFFF3C98B);
 
 /// 대상 하나 — 방 하나, 조 하나, 나라 하나, 봉사팀 하나.
 class _Target {
@@ -49,6 +53,9 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
   String _kind = 'all';
   String? _targetId;
   bool _busy = false;
+
+  /// 특별 메시지(085) — 화면 전체로 띄우고 확인을 받는다.
+  bool _special = false;
 
   @override
   void dispose() {
@@ -132,8 +139,10 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
         body: _bodyCtrl.text.trim(),
         audienceKind: _kind,
         audienceId: _targetId,
+        special: _special,
       );
       _bodyCtrl.clear();
+      _special = false;
       ref.invalidate(announcementsProvider(widget.programId));
       _snack(l10n.annSent(((r['recipients'] ?? 0) as num).toInt()));
     } on ApiException catch (e) {
@@ -414,12 +423,37 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               l10n.annWhere,
               style: const TextStyle(fontSize: 12, color: _muted),
             ),
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: _special ? _amberSoft : null,
+                border: Border.all(color: _special ? _amberLine : _line),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: CheckboxListTile(
+                value: _special,
+                onChanged: (v) => setState(() => _special = v ?? false),
+                activeColor: _amber,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  l10n.annSpecialToggle,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.annSpecialHint,
+                  style: const TextStyle(fontSize: 12.5, color: _muted),
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             SizedBox(
               height: 52,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _brand,
+                  backgroundColor: _special ? _amber : _brand,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -631,10 +665,57 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
     );
   }
 
+  /// 특별 메시지를 아직 확인하지 않은 사람 — 찾아가 말할 수 있게 방까지.
+  Future<void> _showUnacked(AppLocalizations l10n, String id) async {
+    List<dynamic> rows;
+    try {
+      rows = await ApiClient.getUnackedAnnouncement(widget.programId, id);
+    } on ApiException catch (e) {
+      _snack(e.message, error: true);
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.annUnackedTitle),
+        content: SizedBox(
+          width: 360,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final r in rows.whereType<Map>())
+                ListTile(
+                  dense: true,
+                  title: Text('${r['name'] ?? ''}'),
+                  subtitle: Text(
+                    [
+                      if (r['room'] != null) '${r['room']}',
+                      if (r['country'] != null)
+                        WorldCountries.display('${r['country']}') ??
+                            '${r['country']}',
+                    ].join(' · '),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _pastCard(AppLocalizations l10n, Map<String, dynamic> a, String to) {
     // 보낼 당시 몇 명에게 갔는지(083). 지금 다시 세면 사람이 바뀌어 있다.
     final total = _n(a['recipients']);
-    final read = _n(a['read_count']);
+    final special = a['is_special'] == true;
+    // 특별 메시지는 읽음이 아니라 "확인했습니다"를 센다(085).
+    final read = special ? _n(a['ack_count']) : _n(a['read_count']);
     final pushed = _n(a['pushed']);
     // 어느 언어로 나갔는지(070). 번역기를 안 붙였거나 실패하면 원문
     // 하나뿐이고, 그것도 밝힌다 — 나갔다고만 적어 두면 담당자는 네 언어로
@@ -680,6 +761,27 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                   ),
                 ),
               ),
+              if (special) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _amber,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    l10n.annSpecialBadge,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               const Spacer(),
               Text(when, style: const TextStyle(fontSize: 12, color: _muted)),
@@ -706,7 +808,9 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
             runSpacing: 2,
             children: [
               Text(
-                l10n.annReadOf(read, total),
+                special
+                    ? l10n.annAckOf(read, total)
+                    : l10n.annReadOf(read, total),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -729,6 +833,18 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               ),
             ],
           ),
+          if (special && read < total)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  foregroundColor: _brand,
+                ),
+                onPressed: () => _showUnacked(l10n, '${a['id']}'),
+                child: Text(l10n.annShowUnacked(total - read)),
+              ),
+            ),
         ],
       ),
     );

@@ -9257,6 +9257,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That\'s all for today'**
   String get rtDoneToday;
+
+  /// No description provided for @annSpecialToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full screen and ask for “Got it”'**
+  String get annSpecialToggle;
+
+  /// No description provided for @annSpecialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It covers the app until each person taps Got it. Use it only for what everyone must know.'**
+  String get annSpecialHint;
+
+  /// No description provided for @annSpecialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Special message'**
+  String get annSpecialBadge;
+
+  /// No description provided for @annAckOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{ack} of {total} confirmed'**
+  String annAckOf(int ack, int total);
+
+  /// No description provided for @annShowUnacked.
+  ///
+  /// In en, this message translates to:
+  /// **'See the {count} who haven\'t'**
+  String annShowUnacked(int count);
+
+  /// No description provided for @annUnackedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get annUnackedTitle;
+
+  /// No description provided for @spHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Special message · {program}'**
+  String spHeader(String program);
+
+  /// No description provided for @spGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get spGotIt;
+
+  /// No description provided for @spGotItNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The organizers will see that you confirmed.'**
+  String get spGotItNote;
 }
 
 class _AppLocalizationsDelegate

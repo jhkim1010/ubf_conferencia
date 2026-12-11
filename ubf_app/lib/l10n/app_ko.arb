@@ -1539,5 +1539,14 @@
   "rtNext": "다음 순서",
   "rtNow": "지금 진행 중",
   "rtInMinutes": "{minutes}분 뒤 시작",
-  "rtDoneToday": "오늘 순서가 모두 끝났습니다"
+  "rtDoneToday": "오늘 순서가 모두 끝났습니다",
+  "annSpecialToggle": "화면 전체로 띄우고 \"확인했습니다\" 받기",
+  "annSpecialHint": "받는 사람이 확인을 누를 때까지 앱 화면을 덮습니다. 모두가 꼭 알아야 할 것에만 쓰세요.",
+  "annSpecialBadge": "특별 메시지",
+  "annAckOf": "{total}명 중 {ack}명 확인",
+  "annShowUnacked": "아직 확인 안 한 {count}명 보기",
+  "annUnackedTitle": "아직 확인하지 않은 사람",
+  "spHeader": "특별 메시지 · {program}",
+  "spGotIt": "확인했습니다",
+  "spGotItNote": "누르면 본부가 확인한 것을 압니다."
 }

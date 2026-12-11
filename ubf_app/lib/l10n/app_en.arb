@@ -3300,5 +3300,17 @@
   "rtNow": "Happening now",
   "rtInMinutes": "Starts in {minutes} min",
   "@rtInMinutes": {"placeholders": {"minutes": {"type": "int"}}},
-  "rtDoneToday": "That's all for today"
+  "rtDoneToday": "That's all for today",
+  "annSpecialToggle": "Show full screen and ask for “Got it”",
+  "annSpecialHint": "It covers the app until each person taps Got it. Use it only for what everyone must know.",
+  "annSpecialBadge": "Special message",
+  "annAckOf": "{ack} of {total} confirmed",
+  "@annAckOf": {"placeholders": {"ack": {"type": "int"}, "total": {"type": "int"}}},
+  "annShowUnacked": "See the {count} who haven't",
+  "@annShowUnacked": {"placeholders": {"count": {"type": "int"}}},
+  "annUnackedTitle": "Not confirmed yet",
+  "spHeader": "Special message · {program}",
+  "@spHeader": {"placeholders": {"program": {"type": "String"}}},
+  "spGotIt": "Got it",
+  "spGotItNote": "The organizers will see that you confirmed."
 }

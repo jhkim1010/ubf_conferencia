@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/utils/api_client.dart';
 import '../../assignment/providers/assignment_provider.dart';
+import 'special_message.dart';
 
 // 공지함 (083).
 //
@@ -35,6 +36,8 @@ class AnnouncementInbox extends ConsumerWidget {
         .whereType<Map>()
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
+    // 확인하지 않은 특별 메시지(085)는 화면 전체로 먼저 띄운다.
+    maybeShowSpecialMessage(context, rows);
     if (rows.isEmpty) return const SizedBox.shrink();
     final unread = rows.where((a) => a['read_at'] == null).length;
 
@@ -159,6 +162,16 @@ class _Item extends ConsumerWidget {
     ].where((s) => s.isNotEmpty).join(' · ');
 
     Future<void> open() async {
+      // 아직 확인하지 않은 특별 메시지는 확인을 받는 화면으로 연다(085).
+      if (a['is_special'] == true && a['acked_at'] == null) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => SpecialMessageScreen(a: a),
+          ),
+        );
+        return;
+      }
       if (unread) {
         try {
           await ApiClient.markAnnouncementsRead(['${a['id']}']);

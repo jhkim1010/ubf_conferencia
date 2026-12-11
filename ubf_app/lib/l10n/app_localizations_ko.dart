@@ -5068,4 +5068,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rtDoneToday => '오늘 순서가 모두 끝났습니다';
+
+  @override
+  String get annSpecialToggle => '화면 전체로 띄우고 \"확인했습니다\" 받기';
+
+  @override
+  String get annSpecialHint =>
+      '받는 사람이 확인을 누를 때까지 앱 화면을 덮습니다. 모두가 꼭 알아야 할 것에만 쓰세요.';
+
+  @override
+  String get annSpecialBadge => '특별 메시지';
+
+  @override
+  String annAckOf(int ack, int total) {
+    return '$total명 중 $ack명 확인';
+  }
+
+  @override
+  String annShowUnacked(int count) {
+    return '아직 확인 안 한 $count명 보기';
+  }
+
+  @override
+  String get annUnackedTitle => '아직 확인하지 않은 사람';
+
+  @override
+  String spHeader(String program) {
+    return '특별 메시지 · $program';
+  }
+
+  @override
+  String get spGotIt => '확인했습니다';
+
+  @override
+  String get spGotItNote => '누르면 본부가 확인한 것을 압니다.';
 }

@@ -1525,5 +1525,14 @@
   "rtNext": "A seguir",
   "rtNow": "Acontecendo agora",
   "rtInMinutes": "Começa em {minutes} min",
-  "rtDoneToday": "Por hoje é só"
+  "rtDoneToday": "Por hoje é só",
+  "annSpecialToggle": "Mostrar em tela cheia e pedir “Entendi”",
+  "annSpecialHint": "Cobre o app até cada pessoa tocar em Entendi. Use só para o que todos precisam saber.",
+  "annSpecialBadge": "Mensagem especial",
+  "annAckOf": "{ack} de {total} confirmaram",
+  "annShowUnacked": "Ver os {count} que faltam",
+  "annUnackedTitle": "Ainda não confirmaram",
+  "spHeader": "Mensagem especial · {program}",
+  "spGotIt": "Entendi",
+  "spGotItNote": "Os organizadores verão que você confirmou."
 }

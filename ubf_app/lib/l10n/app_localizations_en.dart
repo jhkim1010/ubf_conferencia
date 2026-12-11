@@ -5179,4 +5179,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rtDoneToday => 'That\'s all for today';
+
+  @override
+  String get annSpecialToggle => 'Show full screen and ask for “Got it”';
+
+  @override
+  String get annSpecialHint =>
+      'It covers the app until each person taps Got it. Use it only for what everyone must know.';
+
+  @override
+  String get annSpecialBadge => 'Special message';
+
+  @override
+  String annAckOf(int ack, int total) {
+    return '$ack of $total confirmed';
+  }
+
+  @override
+  String annShowUnacked(int count) {
+    return 'See the $count who haven\'t';
+  }
+
+  @override
+  String get annUnackedTitle => 'Not confirmed yet';
+
+  @override
+  String spHeader(String program) {
+    return 'Special message · $program';
+  }
+
+  @override
+  String get spGotIt => 'Got it';
+
+  @override
+  String get spGotItNote => 'The organizers will see that you confirmed.';
 }

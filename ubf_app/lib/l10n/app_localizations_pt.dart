@@ -5193,4 +5193,38 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get rtDoneToday => 'Por hoje é só';
+
+  @override
+  String get annSpecialToggle => 'Mostrar em tela cheia e pedir “Entendi”';
+
+  @override
+  String get annSpecialHint =>
+      'Cobre o app até cada pessoa tocar em Entendi. Use só para o que todos precisam saber.';
+
+  @override
+  String get annSpecialBadge => 'Mensagem especial';
+
+  @override
+  String annAckOf(int ack, int total) {
+    return '$ack de $total confirmaram';
+  }
+
+  @override
+  String annShowUnacked(int count) {
+    return 'Ver os $count que faltam';
+  }
+
+  @override
+  String get annUnackedTitle => 'Ainda não confirmaram';
+
+  @override
+  String spHeader(String program) {
+    return 'Mensagem especial · $program';
+  }
+
+  @override
+  String get spGotIt => 'Entendi';
+
+  @override
+  String get spGotItNote => 'Os organizadores verão que você confirmou.';
 }

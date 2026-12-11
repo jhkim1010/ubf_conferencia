@@ -757,6 +757,7 @@ class ApiClient {
     String audienceKind = 'all',
     String? audienceId,
     String? title,
+    bool special = false,
   }) async {
     final response = await http.post(
       _uri('/announcements/$programId'),
@@ -765,9 +766,32 @@ class ApiClient {
         'body': body,
         if (title != null && title.isNotEmpty) 'title': title,
         'audience': {'kind': audienceKind, 'id': ?audienceId},
+        if (special) 'special': true,
       }),
     );
     return _decode(response);
+  }
+
+  /// 특별 메시지 "확인했습니다"(085). 읽음도 함께 적힌다.
+  static Future<void> ackAnnouncement(String id) async {
+    final response = await http.post(
+      _uri('/announcements/mine/ack'),
+      headers: await _headers(),
+      body: jsonEncode({'id': id}),
+    );
+    _decode(response);
+  }
+
+  /// 특별 메시지를 아직 확인하지 않은 사람 — 이름·나라·방(085).
+  static Future<List<dynamic>> getUnackedAnnouncement(
+    String programId,
+    String id,
+  ) async {
+    final response = await http.get(
+      _uri('/announcements/$programId/$id/unacked'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
   }
 
   /// 수락 · 거절 (본인).

@@ -31,7 +31,8 @@ router.get('/mine', requireAuth, async (req, res) => {
   try {
     const rows = await sql`
       SELECT a.id, a.program_id, p.name AS program_name, a.title, a.body,
-             a.title_i18n, a.body_i18n, a.sent_at, ar.read_at
+             a.title_i18n, a.body_i18n, a.sent_at, ar.read_at,
+             a.is_special, ar.acked_at
       FROM announcement_recipients ar
       JOIN registrations r ON r.id = ar.registration_id
       JOIN announcements a ON a.id = ar.announcement_id
@@ -75,6 +76,31 @@ router.post('/mine/read', requireAuth, async (req, res) => {
     res.json({ marked: rows.length });
   } catch (err) {
     console.error('공지 읽음 표시 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// POST /announcements/mine/ack — 특별 메시지 확인 (참가자, 085)
+//
+// 확인은 읽음도 겸한다. 내 등록에 걸린 줄만 고친다.
+router.post('/mine/ack', requireAuth, async (req, res) => {
+  const id = typeof req.body?.id === 'string' && req.body.id.length === 36
+    ? req.body.id
+    : null;
+  if (!id) return res.status(400).json({ error: '확인할 공지가 없습니다' });
+  try {
+    const rows = await sql`
+      UPDATE announcement_recipients ar
+         SET acked_at = COALESCE(ar.acked_at, NOW()),
+             read_at = COALESCE(ar.read_at, NOW())
+      FROM registrations r
+      WHERE r.id = ar.registration_id AND r.user_id = ${req.user.userId}
+        AND ar.announcement_id = ${id}::uuid
+      RETURNING ar.announcement_id
+    `;
+    res.json({ acked: rows.length });
+  } catch (err) {
+    console.error('특별 메시지 확인 오류:', err);
     res.status(500).json({ error: '서버 오류' });
   }
 });
@@ -187,7 +213,11 @@ router.get('/:programId', requireAuth, requireProgramAdmin,
              -- "전해졌는가" 의 표시다.
              (SELECT COUNT(*)::int FROM announcement_recipients ar
                WHERE ar.announcement_id = a.id AND ar.read_at IS NOT NULL)
-               AS read_count
+               AS read_count,
+             a.is_special,
+             (SELECT COUNT(*)::int FROM announcement_recipients ar
+               WHERE ar.announcement_id = a.id AND ar.acked_at IS NOT NULL)
+               AS ack_count
       FROM announcements a
       WHERE a.program_id = ${req.params.programId}
       ORDER BY a.sent_at DESC
@@ -200,12 +230,38 @@ router.get('/:programId', requireAuth, requireProgramAdmin,
   }
 });
 
+// GET /announcements/:programId/:id/unacked — 특별 메시지를 아직 확인하지
+// 않은 사람 (담당자, 085). 이름과 방을 주어 찾아가 말할 수 있게 한다.
+router.get('/:programId/:id/unacked', requireAuth, requireProgramAdmin,
+  requireScope('comms'), async (req, res) => {
+  try {
+    const rows = await sql`
+      SELECT display_name(r.bible_name, r.real_name) AS name, r.country,
+             (SELECT rm.name FROM room_assignments ra
+               JOIN rooms rm ON rm.id = ra.room_id
+               WHERE ra.registration_id = r.id) AS room
+      FROM announcement_recipients ar
+      JOIN announcements a ON a.id = ar.announcement_id
+      JOIN registrations r ON r.id = ar.registration_id
+      WHERE a.id = ${req.params.id} AND a.program_id = ${req.params.programId}
+        AND ar.acked_at IS NULL
+      ORDER BY 1
+    `;
+    res.json(rows);
+  } catch (err) {
+    console.error('미확인자 조회 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
 // POST /announcements/:programId — 공지 보내기 (담당자)
 router.post('/:programId', requireAuth, requireProgramAdmin,
   requireScope('comms'), async (req, res) => {
   const programId = req.params.programId;
   const title = clean(req.body?.title, MAX_TITLE);
   const body = clean(req.body?.body, MAX_BODY);
+  // 특별 메시지(085) — 화면 전체로 띄우고 확인을 받는다.
+  const special = req.body?.special === true;
 
   if (body === '') {
     return res.status(400).json({ error: '보낼 내용이 없습니다' });
@@ -268,13 +324,16 @@ router.post('/:programId', requireAuth, requireProgramAdmin,
       const { rows: [a] } = await client.query(
         `INSERT INTO announcements (program_id, title, body, audience_kind,
                                     audience_id, recipients, sent_by,
-                                    title_i18n, body_i18n, source_lang)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)
+                                    title_i18n, body_i18n, source_lang,
+                                    is_special)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11)
          RETURNING id, title, body, audience_kind, audience_id, recipients,
-                   pushed, sent_at, title_i18n, body_i18n, source_lang`,
+                   pushed, sent_at, title_i18n, body_i18n, source_lang,
+                   is_special`,
         [programId, title || null, body, audience.kind, audience.id ?? null,
          regIds.length, req.user.leaderId ?? null,
-         JSON.stringify(tr.title), JSON.stringify(tr.body), tr.sourceLang],
+         JSON.stringify(tr.title), JSON.stringify(tr.body), tr.sourceLang,
+         special],
       );
       await client.query(
         `INSERT INTO announcement_recipients (announcement_id, registration_id)
@@ -291,13 +350,14 @@ router.post('/:programId', requireAuth, requireProgramAdmin,
       members,
       title ? { i18n: tr.title, fallback: title } : program.name,
       { i18n: tr.body, fallback: body },
-      { type: 'announcement', programId },
+      { type: special ? 'special' : 'announcement', programId },
     );
     if (pushed > 0) {
       await sql`UPDATE announcements SET pushed = ${pushed} WHERE id = ${row.id}`;
       row.pushed = pushed;
     }
     row.read_count = 0;
+    row.ack_count = 0;
 
     notifyProgramAdmins(programId, { key: 'admAnnouncement', params: { body } }).catch((e) =>
       console.error('공지 텔레그램 실패:', e),
