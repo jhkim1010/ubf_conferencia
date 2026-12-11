@@ -3276,5 +3276,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "rtDday": "D-{days}",
+  "@rtDday": {"placeholders": {"days": {"type": "int"}}},
+  "rtStartsOn": "Starts {date}",
+  "@rtStartsOn": {"placeholders": {"date": {"type": "String"}}},
+  "rtSeeYou": "See you soon",
+  "rtDayOf": "Day {day}",
+  "@rtDayOf": {"placeholders": {"day": {"type": "int"}}},
+  "rtRoom": "My room",
+  "rtGroup": "My group",
+  "rtService": "My service",
+  "rtNotYet": "Not yet",
+  "rtArrivalMissingTitle": "Your arrival time is missing",
+  "rtArrivalMissingBody": "Add what time you land on {date} so someone can wait for you at the airport.",
+  "@rtArrivalMissingBody": {"placeholders": {"date": {"type": "String"}}},
+  "rtArrivalFix": "Add arrival time",
+  "rtSchedule": "Schedule",
+  "rtLibrary": "Materials",
+  "rtGettingThere": "Getting there",
+  "rtToday": "Today",
+  "rtNext": "Up next",
+  "rtNow": "Happening now",
+  "rtInMinutes": "Starts in {minutes} min",
+  "@rtInMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "rtDoneToday": "That's all for today"
 }

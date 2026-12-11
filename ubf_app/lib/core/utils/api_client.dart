@@ -1727,6 +1727,15 @@ class ApiClient {
     _decode(response);
   }
 
+  /// 내 방·조·확정된 봉사·비행(2026-12). 수양회 이틀 전부터 홈에 보인다.
+  static Future<Map<String, dynamic>> getMyAssignment(String programId) async {
+    final response = await http.get(
+      _uri('/assignments/$programId/mine'),
+      headers: await _headers(),
+    );
+    return _decode(response);
+  }
+
   // { needsPickup, arrival, departure }
   static Future<Map<String, dynamic>> getMyTransport(String programId) async {
     final response = await http.get(

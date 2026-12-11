@@ -18,6 +18,7 @@ import {
   separateFamilyEdges,
 } from '../services/room_occupant.js';
 import { loadCoverMap } from '../services/companion_cover.js';
+import { rolesOf } from '../services/service_roles.js';
 
 const router = Router();
 
@@ -690,6 +691,62 @@ router.delete('/:programId/groups/:registrationId', requireAuth, requireProgramA
     res.json({ success: true });
   } catch (err) {
     console.error('말씀조 배정 해제 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// ── GET 내 방·조·봉사(참가자, 2026-12) ─────────────────────────
+//
+// 수양회 이틀 전부터 홈이 "준비 화면"으로 바뀌며 이것을 맨 위에 보인다.
+// 배정판(위의 rooms/groups)은 담당자 전용이라 참가자는 자기 방을 볼 길이
+// 없었다.
+//
+// 봉사는 확정된 것만 준다. 신청만 한 것을 "내 봉사"로 보이면 담당자가
+// 다른 사람을 정했을 때 본인만 모른다.
+router.get('/:programId/mine', requireAuth, async (req, res) => {
+  try {
+    const [me] = await sql`
+      SELECT r.id, r.arrival_flight, r.departure_flight, p.service_options
+      FROM registrations r
+      JOIN programs p ON p.id = r.program_id
+      WHERE r.program_id = ${req.params.programId}
+        AND r.user_id = ${req.user.userId}
+    `;
+    if (!me) return res.json({});
+
+    const [room] = await sql`
+      SELECT rm.name, rm.floor
+      FROM room_assignments ra
+      JOIN rooms rm ON rm.id = ra.room_id
+      WHERE ra.registration_id = ${me.id}
+    `;
+    const [group] = await sql`
+      SELECT g.name, g.location, g.passage,
+             COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader
+      FROM group_members gm
+      JOIN groups g ON g.id = gm.group_id
+      LEFT JOIN registrations lr ON lr.id = g.leader_registration_id
+      WHERE gm.registration_id = ${me.id}
+    `;
+    const signups = await sql`
+      SELECT service_key FROM service_signups
+      WHERE registration_id = ${me.id} AND status = 'confirmed'
+    `;
+    const roles = rolesOf(me.service_options);
+    const services = signups.map((s) => {
+      const role = roles.find((x) => x.key === s.service_key);
+      return { key: s.service_key, label: role?.label ?? null };
+    });
+
+    res.json({
+      room: room ?? null,
+      group: group ?? null,
+      services,
+      arrival_flight: me.arrival_flight,
+      departure_flight: me.departure_flight,
+    });
+  } catch (err) {
+    console.error('내 배정 조회 오류:', err);
     res.status(500).json({ error: '서버 오류' });
   }
 });

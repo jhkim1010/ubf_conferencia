@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../registration/widgets/my_registration_card.dart';
+import '../../retreat/widgets/retreat_now_section.dart';
 import '../widgets/announcement_inbox.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/service_role_label.dart';
@@ -561,6 +562,8 @@ class _AttendeeHomeViewState extends State<_AttendeeHomeView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
+        // 수양회 이틀 전부터 끝날 때까지 맨 위에 — 준비 화면, 진행 중 홈.
+        const RetreatNowSection(),
         // 나에게 온 공지(083). 푸시가 안 닿아도 여기서 읽는다.
         const AnnouncementInbox(),
         // 내가 등록한 수양회 — 보기·고치기·참석 취소(082).

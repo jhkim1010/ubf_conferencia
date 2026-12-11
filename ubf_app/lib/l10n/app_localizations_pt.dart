@@ -5126,4 +5126,71 @@ class AppLocalizationsPt extends AppLocalizations {
   String annSendTo(int count) {
     return 'Enviar para $count';
   }
+
+  @override
+  String rtDday(int days) {
+    return 'D-$days';
+  }
+
+  @override
+  String rtStartsOn(String date) {
+    return 'Começa em $date';
+  }
+
+  @override
+  String get rtSeeYou => 'Até breve!';
+
+  @override
+  String rtDayOf(int day) {
+    return 'Dia $day';
+  }
+
+  @override
+  String get rtRoom => 'Meu quarto';
+
+  @override
+  String get rtGroup => 'Meu grupo';
+
+  @override
+  String get rtService => 'Meu serviço';
+
+  @override
+  String get rtNotYet => 'Ainda não';
+
+  @override
+  String get rtArrivalMissingTitle => 'Falta o seu horário de chegada';
+
+  @override
+  String rtArrivalMissingBody(String date) {
+    return 'Informe a que horas você chega em $date para que alguém espere por você no aeroporto.';
+  }
+
+  @override
+  String get rtArrivalFix => 'Adicionar horário de chegada';
+
+  @override
+  String get rtSchedule => 'Programação';
+
+  @override
+  String get rtLibrary => 'Materiais';
+
+  @override
+  String get rtGettingThere => 'Como chegar';
+
+  @override
+  String get rtToday => 'Hoje';
+
+  @override
+  String get rtNext => 'A seguir';
+
+  @override
+  String get rtNow => 'Acontecendo agora';
+
+  @override
+  String rtInMinutes(int minutes) {
+    return 'Começa em $minutes min';
+  }
+
+  @override
+  String get rtDoneToday => 'Por hoje é só';
 }

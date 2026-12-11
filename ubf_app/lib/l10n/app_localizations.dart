@@ -9143,6 +9143,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send to {count}'**
   String annSendTo(int count);
+
+  /// No description provided for @rtDday.
+  ///
+  /// In en, this message translates to:
+  /// **'D-{days}'**
+  String rtDday(int days);
+
+  /// No description provided for @rtStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String rtStartsOn(String date);
+
+  /// No description provided for @rtSeeYou.
+  ///
+  /// In en, this message translates to:
+  /// **'See you soon'**
+  String get rtSeeYou;
+
+  /// No description provided for @rtDayOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String rtDayOf(int day);
+
+  /// No description provided for @rtRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'My room'**
+  String get rtRoom;
+
+  /// No description provided for @rtGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'My group'**
+  String get rtGroup;
+
+  /// No description provided for @rtService.
+  ///
+  /// In en, this message translates to:
+  /// **'My service'**
+  String get rtService;
+
+  /// No description provided for @rtNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get rtNotYet;
+
+  /// No description provided for @rtArrivalMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your arrival time is missing'**
+  String get rtArrivalMissingTitle;
+
+  /// No description provided for @rtArrivalMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what time you land on {date} so someone can wait for you at the airport.'**
+  String rtArrivalMissingBody(String date);
+
+  /// No description provided for @rtArrivalFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Add arrival time'**
+  String get rtArrivalFix;
+
+  /// No description provided for @rtSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get rtSchedule;
+
+  /// No description provided for @rtLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get rtLibrary;
+
+  /// No description provided for @rtGettingThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get rtGettingThere;
+
+  /// No description provided for @rtToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get rtToday;
+
+  /// No description provided for @rtNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get rtNext;
+
+  /// No description provided for @rtNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Happening now'**
+  String get rtNow;
+
+  /// No description provided for @rtInMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in {minutes} min'**
+  String rtInMinutes(int minutes);
+
+  /// No description provided for @rtDoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s all for today'**
+  String get rtDoneToday;
 }
 
 class _AppLocalizationsDelegate

@@ -5001,4 +5001,71 @@ class AppLocalizationsKo extends AppLocalizations {
   String annSendTo(int count) {
     return '$count명에게 보내기';
   }
+
+  @override
+  String rtDday(int days) {
+    return 'D-$days';
+  }
+
+  @override
+  String rtStartsOn(String date) {
+    return '$date 시작';
+  }
+
+  @override
+  String get rtSeeYou => '곧 만나요';
+
+  @override
+  String rtDayOf(int day) {
+    return '$day일째';
+  }
+
+  @override
+  String get rtRoom => '내 방';
+
+  @override
+  String get rtGroup => '내 조';
+
+  @override
+  String get rtService => '내 봉사';
+
+  @override
+  String get rtNotYet => '아직 전';
+
+  @override
+  String get rtArrivalMissingTitle => '도착 시각이 비어 있습니다';
+
+  @override
+  String rtArrivalMissingBody(String date) {
+    return '$date 도착 시각을 넣어 주셔야 공항에서 기다릴 수 있습니다.';
+  }
+
+  @override
+  String get rtArrivalFix => '도착 시각 넣기';
+
+  @override
+  String get rtSchedule => '일정';
+
+  @override
+  String get rtLibrary => '자료';
+
+  @override
+  String get rtGettingThere => '오는 길';
+
+  @override
+  String get rtToday => '오늘 일정';
+
+  @override
+  String get rtNext => '다음 순서';
+
+  @override
+  String get rtNow => '지금 진행 중';
+
+  @override
+  String rtInMinutes(int minutes) {
+    return '$minutes분 뒤 시작';
+  }
+
+  @override
+  String get rtDoneToday => '오늘 순서가 모두 끝났습니다';
 }
