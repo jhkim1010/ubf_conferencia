@@ -338,6 +338,11 @@ const T = {
     en: 'People are registered. Type the conference name to delete it',
     pt: 'Há inscritos. Digite o nome da conferência para excluí-la',
   },
+  '확인할 공지가 없습니다': {
+    es: 'No hay ningún aviso para confirmar',
+    en: 'There is no notice to confirm',
+    pt: 'Não há nenhum aviso para confirmar',
+  },
   '보낼 대상이 올바르지 않습니다': {
     es: 'El destinatario no es válido',
     en: 'That audience is not valid',
