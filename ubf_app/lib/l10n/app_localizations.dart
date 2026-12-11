@@ -9311,6 +9311,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The organizers will see that you confirmed.'**
   String get spGotItNote;
+
+  /// No description provided for @rtArrivalDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival day'**
+  String get rtArrivalDay;
+
+  /// No description provided for @rtDepartureDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure day'**
+  String get rtDepartureDay;
+
+  /// No description provided for @rtLands.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands {time}'**
+  String rtLands(String time);
+
+  /// No description provided for @rtTakesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Departs {time}'**
+  String rtTakesOff(String time);
+
+  /// No description provided for @rtTimeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'time not set'**
+  String get rtTimeUnknown;
+
+  /// No description provided for @rtRideLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ride leaves at {time}'**
+  String rtRideLeaves(String time);
+
+  /// No description provided for @rtMeetPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to meet'**
+  String get rtMeetPoint;
+
+  /// No description provided for @rtVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get rtVehicle;
+
+  /// No description provided for @rtDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get rtDriver;
+
+  /// No description provided for @rtRidingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} others in the same car'**
+  String rtRidingWith(int count);
+
+  /// No description provided for @rtCallDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the driver'**
+  String get rtCallDriver;
+
+  /// No description provided for @rtNoRideYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ride hasn\'t been assigned yet. The organizers will let you know.'**
+  String get rtNoRideYet;
 }
 
 class _AppLocalizationsDelegate

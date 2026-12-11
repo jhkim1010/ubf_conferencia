@@ -5102,4 +5102,48 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get spGotItNote => '누르면 본부가 확인한 것을 압니다.';
+
+  @override
+  String get rtArrivalDay => '도착하는 날';
+
+  @override
+  String get rtDepartureDay => '떠나는 날';
+
+  @override
+  String rtLands(String time) {
+    return '$time 도착';
+  }
+
+  @override
+  String rtTakesOff(String time) {
+    return '$time 출발';
+  }
+
+  @override
+  String get rtTimeUnknown => '시각 미정';
+
+  @override
+  String rtRideLeaves(String time) {
+    return '차 출발 $time';
+  }
+
+  @override
+  String get rtMeetPoint => '만나는 곳';
+
+  @override
+  String get rtVehicle => '차';
+
+  @override
+  String get rtDriver => '운전';
+
+  @override
+  String rtRidingWith(int count) {
+    return '같은 차 $count명';
+  }
+
+  @override
+  String get rtCallDriver => '운전하는 분께 전화';
+
+  @override
+  String get rtNoRideYet => '아직 차가 정해지지 않았습니다. 정해지면 알려 드립니다.';
 }

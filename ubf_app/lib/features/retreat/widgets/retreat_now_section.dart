@@ -11,6 +11,7 @@ import '../../../core/utils/service_role_label.dart';
 import '../../program/providers/program_provider.dart';
 import '../providers/retreat_provider.dart';
 import '../retreat_phase.dart';
+import 'travel_day_card.dart';
 
 const _brand = Color(0xFF2F4A7A);
 const _brandDeep = Color(0xFF1E3257);
@@ -47,9 +48,10 @@ class RetreatNowSection extends ConsumerWidget {
         now: now,
       );
       if (w == null) continue;
+      // live > prep > travel 순. 같은 갈래면 먼저 시작하는 것.
       final better =
           win == null ||
-          (w.phase == RetreatPhase.live && win.phase != RetreatPhase.live) ||
+          w.phase.index > win.phase.index ||
           (w.phase == win.phase && w.start.isBefore(win.start));
       if (better) {
         pick = Map<String, dynamic>.from(r);
@@ -62,9 +64,17 @@ class RetreatNowSection extends ConsumerWidget {
     final name = (pick['program_name'] as String?) ?? '';
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 8),
-      child: win.phase == RetreatPhase.prep
-          ? _PrepView(programId: programId, name: name, win: win)
-          : _LiveView(programId: programId, name: name, win: win),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 오늘이 내 비행 날이면 그것이 맨 위다.
+          TravelDayCard(programId: programId),
+          if (win.phase == RetreatPhase.prep)
+            _PrepView(programId: programId, name: name, win: win),
+          if (win.phase == RetreatPhase.live)
+            _LiveView(programId: programId, name: name, win: win),
+        ],
+      ),
     );
   }
 }

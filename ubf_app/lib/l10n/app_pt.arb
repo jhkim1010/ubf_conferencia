@@ -1534,5 +1534,17 @@
   "annUnackedTitle": "Ainda não confirmaram",
   "spHeader": "Mensagem especial · {program}",
   "spGotIt": "Entendi",
-  "spGotItNote": "Os organizadores verão que você confirmou."
+  "spGotItNote": "Os organizadores verão que você confirmou.",
+  "rtArrivalDay": "Dia de chegada",
+  "rtDepartureDay": "Dia de partida",
+  "rtLands": "Chega às {time}",
+  "rtTakesOff": "Parte às {time}",
+  "rtTimeUnknown": "horário não definido",
+  "rtRideLeaves": "Seu veículo sai às {time}",
+  "rtMeetPoint": "Ponto de encontro",
+  "rtVehicle": "Veículo",
+  "rtDriver": "Motorista",
+  "rtRidingWith": "Mais {count} no mesmo veículo",
+  "rtCallDriver": "Ligar para o motorista",
+  "rtNoRideYet": "Seu veículo ainda não foi definido. Avisaremos você."
 }

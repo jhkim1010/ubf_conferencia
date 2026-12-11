@@ -5213,4 +5213,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spGotItNote => 'The organizers will see that you confirmed.';
+
+  @override
+  String get rtArrivalDay => 'Arrival day';
+
+  @override
+  String get rtDepartureDay => 'Departure day';
+
+  @override
+  String rtLands(String time) {
+    return 'Lands $time';
+  }
+
+  @override
+  String rtTakesOff(String time) {
+    return 'Departs $time';
+  }
+
+  @override
+  String get rtTimeUnknown => 'time not set';
+
+  @override
+  String rtRideLeaves(String time) {
+    return 'Your ride leaves at $time';
+  }
+
+  @override
+  String get rtMeetPoint => 'Where to meet';
+
+  @override
+  String get rtVehicle => 'Vehicle';
+
+  @override
+  String get rtDriver => 'Driver';
+
+  @override
+  String rtRidingWith(int count) {
+    return '$count others in the same car';
+  }
+
+  @override
+  String get rtCallDriver => 'Call the driver';
+
+  @override
+  String get rtNoRideYet =>
+      'Your ride hasn\'t been assigned yet. The organizers will let you know.';
 }

@@ -5227,4 +5227,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get spGotItNote => 'Os organizadores verão que você confirmou.';
+
+  @override
+  String get rtArrivalDay => 'Dia de chegada';
+
+  @override
+  String get rtDepartureDay => 'Dia de partida';
+
+  @override
+  String rtLands(String time) {
+    return 'Chega às $time';
+  }
+
+  @override
+  String rtTakesOff(String time) {
+    return 'Parte às $time';
+  }
+
+  @override
+  String get rtTimeUnknown => 'horário não definido';
+
+  @override
+  String rtRideLeaves(String time) {
+    return 'Seu veículo sai às $time';
+  }
+
+  @override
+  String get rtMeetPoint => 'Ponto de encontro';
+
+  @override
+  String get rtVehicle => 'Veículo';
+
+  @override
+  String get rtDriver => 'Motorista';
+
+  @override
+  String rtRidingWith(int count) {
+    return 'Mais $count no mesmo veículo';
+  }
+
+  @override
+  String get rtCallDriver => 'Ligar para o motorista';
+
+  @override
+  String get rtNoRideYet =>
+      'Seu veículo ainda não foi definido. Avisaremos você.';
 }

@@ -3312,5 +3312,21 @@
   "spHeader": "Special message · {program}",
   "@spHeader": {"placeholders": {"program": {"type": "String"}}},
   "spGotIt": "Got it",
-  "spGotItNote": "The organizers will see that you confirmed."
+  "spGotItNote": "The organizers will see that you confirmed.",
+  "rtArrivalDay": "Arrival day",
+  "rtDepartureDay": "Departure day",
+  "rtLands": "Lands {time}",
+  "@rtLands": {"placeholders": {"time": {"type": "String"}}},
+  "rtTakesOff": "Departs {time}",
+  "@rtTakesOff": {"placeholders": {"time": {"type": "String"}}},
+  "rtTimeUnknown": "time not set",
+  "rtRideLeaves": "Your ride leaves at {time}",
+  "@rtRideLeaves": {"placeholders": {"time": {"type": "String"}}},
+  "rtMeetPoint": "Where to meet",
+  "rtVehicle": "Vehicle",
+  "rtDriver": "Driver",
+  "rtRidingWith": "{count} others in the same car",
+  "@rtRidingWith": {"placeholders": {"count": {"type": "int"}}},
+  "rtCallDriver": "Call the driver",
+  "rtNoRideYet": "Your ride hasn't been assigned yet. The organizers will let you know."
 }

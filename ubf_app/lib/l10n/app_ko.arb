@@ -1548,5 +1548,17 @@
   "annUnackedTitle": "아직 확인하지 않은 사람",
   "spHeader": "특별 메시지 · {program}",
   "spGotIt": "확인했습니다",
-  "spGotItNote": "누르면 본부가 확인한 것을 압니다."
+  "spGotItNote": "누르면 본부가 확인한 것을 압니다.",
+  "rtArrivalDay": "도착하는 날",
+  "rtDepartureDay": "떠나는 날",
+  "rtLands": "{time} 도착",
+  "rtTakesOff": "{time} 출발",
+  "rtTimeUnknown": "시각 미정",
+  "rtRideLeaves": "차 출발 {time}",
+  "rtMeetPoint": "만나는 곳",
+  "rtVehicle": "차",
+  "rtDriver": "운전",
+  "rtRidingWith": "같은 차 {count}명",
+  "rtCallDriver": "운전하는 분께 전화",
+  "rtNoRideYet": "아직 차가 정해지지 않았습니다. 정해지면 알려 드립니다."
 }

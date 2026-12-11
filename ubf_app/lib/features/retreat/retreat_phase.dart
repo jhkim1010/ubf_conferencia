@@ -5,17 +5,20 @@
 ///
 /// - 시작 2일 전 00:00부터 전날까지: [RetreatPhase.prep] (D-2, D-1)
 /// - 시작일부터 마지막 날까지: [RetreatPhase.live]
+/// - 시작 10일 전부터 끝난 뒤 3일까지 그 밖의 날: [RetreatPhase.travel] —
+///   그날이 내 비행 날짜일 때만 도착·떠나는 날 카드를 띄운다. 미리 오는
+///   사람, 하루 늦게 떠나는 사람이 있다.
 /// - 그 밖: 지금의 홈 그대로
 ///
 /// 날짜는 기기 시각으로 센다. 수양회에 와 있는 사람의 폰은 현지 시각이다.
-enum RetreatPhase { prep, live }
+enum RetreatPhase { travel, prep, live }
 
 class RetreatWindow {
   const RetreatWindow(this.phase, this.days, this.start);
 
   final RetreatPhase phase;
 
-  /// prep 이면 시작까지 남은 날(1·2), live 면 몇째 날(1부터).
+  /// prep 이면 시작까지 남은 날(1·2), live 면 몇째 날(1부터), travel 이면 0.
   final int days;
 
   /// 시작일(시각 없음).
@@ -54,6 +57,9 @@ RetreatWindow? retreatWindow({
   }
   if (untilStart <= 0 && diff(e, today) >= 0) {
     return RetreatWindow(RetreatPhase.live, 1 - untilStart, s);
+  }
+  if (untilStart <= 10 && diff(e, today) >= -3) {
+    return RetreatWindow(RetreatPhase.travel, 0, s);
   }
   return null;
 }
