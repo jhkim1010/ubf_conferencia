@@ -50,10 +50,16 @@ if [ "$CHECK_ONLY" = "1" ]; then say "현재 상태"; status; exit 0; fi
 #
 # --pwa-strategy=none: 서비스 워커를 만들지 않는다. 배포 후 코드를 고쳐도
 # 브라우저가 옛 번들을 계속 보여주는 문제를 원천 차단한다.
+#
+# --no-tree-shake-icons: 아이콘 글꼴을 줄이지 않고 통째로 싣는다. 줄이면
+# 빌드마다 글꼴 내용이 달라지는데, nginx 가 글꼴을 7일 캐시하게 보내므로
+# 사용자 브라우저는 옛 글꼴을 계속 쓴다. 그러면 새로 넣은 아이콘이 빈칸으로
+# 그려진다(2026-12, 참가자 표의 "등록 대신 만들기" 버튼이 그랬다).
 if [ "$DO_WEB" = "1" ]; then
   say "웹 빌드 (API_BASE_URL=/api, 서비스 워커 없음)"
   ( cd "$ROOT/ubf_app" && flutter build web --release \
       --pwa-strategy=none \
+      --no-tree-shake-icons \
       --dart-define=API_BASE_URL=/api ) || exit 1
 
   say "웹 전송"
