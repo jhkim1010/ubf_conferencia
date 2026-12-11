@@ -4953,4 +4953,52 @@ class AppLocalizationsKo extends AppLocalizations {
   String svcTaskCount(int count) {
     return '$count명';
   }
+
+  @override
+  String get annStepWho => '누구에게';
+
+  @override
+  String get annStepWhat => '무엇을';
+
+  @override
+  String get annGroupEveryone => '모두';
+
+  @override
+  String get annGroupPick => '골라서';
+
+  @override
+  String get annGroupTodo => '할 일이 남은 사람';
+
+  @override
+  String annWillReach(String who, int count) {
+    return '$who · $count명에게 갑니다';
+  }
+
+  @override
+  String annPushNote(int count) {
+    return '앱 알림 $count명 · 나머지는 앱의 공지함에서 봅니다';
+  }
+
+  @override
+  String get annNobody => '받을 사람이 없습니다';
+
+  @override
+  String get annPickFirst => '받을 곳을 골라 주세요';
+
+  @override
+  String get annAutoTranslate => '받는 사람의 언어로 자동 번역됩니다';
+
+  @override
+  String get annPreviewTitle => '받는 사람 화면에서는 이렇게 보입니다';
+
+  @override
+  String get annPreviewEmpty => '공지 내용이 여기에 보입니다';
+
+  @override
+  String get annPreviewFrom => 'Mana · 공지 · 지금';
+
+  @override
+  String annSendTo(int count) {
+    return '$count명에게 보내기';
+  }
 }

@@ -1506,5 +1506,19 @@
   "inboxShowAll": "Ver todos ({count})",
   "svcByTask": "Por tarea",
   "svcByPerson": "Por persona",
-  "svcTaskCount": "{count} personas"
+  "svcTaskCount": "{count} personas",
+  "annStepWho": "¿A quién?",
+  "annStepWhat": "¿Qué?",
+  "annGroupEveryone": "Todos",
+  "annGroupPick": "Elegir",
+  "annGroupTodo": "Con algo pendiente",
+  "annWillReach": "{who} · llega a {count}",
+  "annPushNote": "{count} reciben aviso en el teléfono · el resto lo lee en los avisos de la app",
+  "annNobody": "Nadie lo recibiría",
+  "annPickFirst": "Elija a quién enviarlo",
+  "annAutoTranslate": "Se traduce automáticamente al idioma de cada uno",
+  "annPreviewTitle": "Así lo verán",
+  "annPreviewEmpty": "Aquí aparece su aviso",
+  "annPreviewFrom": "Mana · Aviso · ahora",
+  "annSendTo": "Enviar a {count}"
 }

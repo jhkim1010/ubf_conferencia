@@ -3238,5 +3238,43 @@
         "type": "int"
       }
     }
+  },
+  "annStepWho": "Who",
+  "annStepWhat": "What",
+  "annGroupEveryone": "Everyone",
+  "annGroupPick": "Choose",
+  "annGroupTodo": "Still have something to do",
+  "annWillReach": "{who} · goes to {count}",
+  "@annWillReach": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "annPushNote": "{count} get a phone alert · the rest read it in the app's notices",
+  "@annPushNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "annNobody": "Nobody would receive this",
+  "annPickFirst": "Choose where to send it",
+  "annAutoTranslate": "Translated automatically into each reader's language",
+  "annPreviewTitle": "This is how it looks to them",
+  "annPreviewEmpty": "Your notice appears here",
+  "annPreviewFrom": "Mana · Notice · now",
+  "annSendTo": "Send to {count}",
+  "@annSendTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

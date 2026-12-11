@@ -5063,4 +5063,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String svcTaskCount(int count) {
     return '$count people';
   }
+
+  @override
+  String get annStepWho => 'Who';
+
+  @override
+  String get annStepWhat => 'What';
+
+  @override
+  String get annGroupEveryone => 'Everyone';
+
+  @override
+  String get annGroupPick => 'Choose';
+
+  @override
+  String get annGroupTodo => 'Still have something to do';
+
+  @override
+  String annWillReach(String who, int count) {
+    return '$who · goes to $count';
+  }
+
+  @override
+  String annPushNote(int count) {
+    return '$count get a phone alert · the rest read it in the app\'s notices';
+  }
+
+  @override
+  String get annNobody => 'Nobody would receive this';
+
+  @override
+  String get annPickFirst => 'Choose where to send it';
+
+  @override
+  String get annAutoTranslate =>
+      'Translated automatically into each reader\'s language';
+
+  @override
+  String get annPreviewTitle => 'This is how it looks to them';
+
+  @override
+  String get annPreviewEmpty => 'Your notice appears here';
+
+  @override
+  String get annPreviewFrom => 'Mana · Notice · now';
+
+  @override
+  String annSendTo(int count) {
+    return 'Send to $count';
+  }
 }

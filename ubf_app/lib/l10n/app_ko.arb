@@ -1506,5 +1506,19 @@
   "inboxShowAll": "모두 보기 ({count})",
   "svcByTask": "일별",
   "svcByPerson": "사람별",
-  "svcTaskCount": "{count}명"
+  "svcTaskCount": "{count}명",
+  "annStepWho": "누구에게",
+  "annStepWhat": "무엇을",
+  "annGroupEveryone": "모두",
+  "annGroupPick": "골라서",
+  "annGroupTodo": "할 일이 남은 사람",
+  "annWillReach": "{who} · {count}명에게 갑니다",
+  "annPushNote": "앱 알림 {count}명 · 나머지는 앱의 공지함에서 봅니다",
+  "annNobody": "받을 사람이 없습니다",
+  "annPickFirst": "받을 곳을 골라 주세요",
+  "annAutoTranslate": "받는 사람의 언어로 자동 번역됩니다",
+  "annPreviewTitle": "받는 사람 화면에서는 이렇게 보입니다",
+  "annPreviewEmpty": "공지 내용이 여기에 보입니다",
+  "annPreviewFrom": "Mana · 공지 · 지금",
+  "annSendTo": "{count}명에게 보내기"
 }

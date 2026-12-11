@@ -59,6 +59,12 @@ final announcementCountriesProvider = FutureProvider.autoDispose
       (_, programId) => ApiClient.getAnnouncementCountries(programId),
     );
 
+// 공지 대상마다 몇 명에게 가는가 (2026-12). 보내기 전에 보여 준다.
+final announcementAudiencesProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, String>(
+      (_, programId) => ApiClient.getAnnouncementAudiences(programId),
+    );
+
 // 나에게 온 공지 (083). 홈의 공지함.
 final myAnnouncementsProvider = FutureProvider.autoDispose<List<dynamic>>(
   (_) => ApiClient.getMyAnnouncements(),

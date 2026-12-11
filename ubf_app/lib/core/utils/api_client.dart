@@ -710,6 +710,17 @@ class ApiClient {
   }
 
   /// 나라별 사람 수 — 나라를 골라 보낼 때 (담당자, 2026-11).
+  /// 대상마다 몇 명에게 가는가(2026-12). 보내기 전에 인원을 보여 준다.
+  static Future<Map<String, dynamic>> getAnnouncementAudiences(
+    String programId,
+  ) async {
+    final response = await http.get(
+      _uri('/announcements/$programId/audiences'),
+      headers: await _headers(),
+    );
+    return _decode(response);
+  }
+
   static Future<List<dynamic>> getAnnouncementCountries(
     String programId,
   ) async {

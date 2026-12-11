@@ -9059,6 +9059,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} people'**
   String svcTaskCount(int count);
+
+  /// No description provided for @annStepWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get annStepWho;
+
+  /// No description provided for @annStepWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get annStepWhat;
+
+  /// No description provided for @annGroupEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get annGroupEveryone;
+
+  /// No description provided for @annGroupPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get annGroupPick;
+
+  /// No description provided for @annGroupTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Still have something to do'**
+  String get annGroupTodo;
+
+  /// No description provided for @annWillReach.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} · goes to {count}'**
+  String annWillReach(String who, int count);
+
+  /// No description provided for @annPushNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} get a phone alert · the rest read it in the app\'s notices'**
+  String annPushNote(int count);
+
+  /// No description provided for @annNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody would receive this'**
+  String get annNobody;
+
+  /// No description provided for @annPickFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to send it'**
+  String get annPickFirst;
+
+  /// No description provided for @annAutoTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated automatically into each reader\'s language'**
+  String get annAutoTranslate;
+
+  /// No description provided for @annPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how it looks to them'**
+  String get annPreviewTitle;
+
+  /// No description provided for @annPreviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notice appears here'**
+  String get annPreviewEmpty;
+
+  /// No description provided for @annPreviewFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana · Notice · now'**
+  String get annPreviewFrom;
+
+  /// No description provided for @annSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {count}'**
+  String annSendTo(int count);
 }
 
 class _AppLocalizationsDelegate

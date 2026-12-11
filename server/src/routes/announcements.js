@@ -102,6 +102,79 @@ router.get('/:programId/countries', requireAuth, requireProgramAdmin,
   }
 });
 
+// GET /announcements/:programId/audiences — 대상마다 몇 명에게 가는가 (2026-12)
+//
+// 보내기 전에 "302호 · 4명에게 갑니다 · 앱 알림 3명" 을 보여 주려는 것이다.
+// 보내고 나서야 0명인 것을 알면 늦다. 숫자는 보내기(audienceMembers)와 같은
+// 규칙으로 센다 — 여기서 4명이라 했는데 실제로 5명에게 가면 안 된다.
+// push 는 알림을 받을 기기를 등록한 사람 수다.
+router.get('/:programId/audiences', requireAuth, requireProgramAdmin,
+  requireScope('comms'), async (req, res) => {
+  const programId = req.params.programId;
+  try {
+    const [simple] = await sql`
+      SELECT
+        COUNT(*)::int AS all_people,
+        COUNT(*) FILTER (WHERE r.fcm_token IS NOT NULL)::int AS all_push,
+        COUNT(*) FILTER (WHERE r.submitted = false)::int AS unsub_people,
+        COUNT(*) FILTER (WHERE r.submitted = false AND r.fcm_token IS NOT NULL)::int AS unsub_push,
+        COUNT(*) FILTER (WHERE COALESCE(pay.status, 'none') <> 'confirmed')::int AS unpaid_people,
+        COUNT(*) FILTER (WHERE COALESCE(pay.status, 'none') <> 'confirmed' AND r.fcm_token IS NOT NULL)::int AS unpaid_push
+      FROM registrations r
+      LEFT JOIN payments pay ON pay.registration_id = r.id
+      WHERE r.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+    const [room, group, country, service] = await Promise.all([
+      sql`
+        SELECT rm.id, TRIM(COALESCE(rm.floor, '') || ' ' || rm.name) AS label,
+               COUNT(DISTINCT r.id)::int AS people,
+               COUNT(DISTINCT r.id) FILTER (WHERE r.fcm_token IS NOT NULL)::int AS push
+        FROM rooms rm
+        LEFT JOIN room_assignments ra ON ra.room_id = rm.id
+        LEFT JOIN registrations r ON r.id = ra.registration_id AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+        WHERE rm.program_id = ${programId}
+        GROUP BY rm.id ORDER BY rm.floor NULLS FIRST, rm.name
+      `,
+      sql`
+        SELECT g.id, g.name AS label,
+               COUNT(DISTINCT r.id)::int AS people,
+               COUNT(DISTINCT r.id) FILTER (WHERE r.fcm_token IS NOT NULL)::int AS push
+        FROM groups g
+        LEFT JOIN group_members gm ON gm.group_id = g.id
+        LEFT JOIN registrations r ON r.id = gm.registration_id AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+        WHERE g.program_id = ${programId}
+        GROUP BY g.id ORDER BY g.name
+      `,
+      sql`
+        SELECT r.country AS id, COUNT(*)::int AS people,
+               COUNT(*) FILTER (WHERE r.fcm_token IS NOT NULL)::int AS push
+        FROM registrations r
+        WHERE r.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+          AND r.country IS NOT NULL AND r.country <> ''
+        GROUP BY r.country ORDER BY people DESC, r.country
+      `,
+      sql`
+        SELECT ss.service_key AS id, COUNT(DISTINCT r.id)::int AS people,
+               COUNT(DISTINCT r.id) FILTER (WHERE r.fcm_token IS NOT NULL)::int AS push
+        FROM service_signups ss
+        JOIN registrations r ON r.id = ss.registration_id
+        WHERE r.program_id = ${programId} AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+          AND ss.status NOT IN ('declined', 'rejected')
+        GROUP BY ss.service_key
+      `,
+    ]);
+    res.json({
+      all: { people: simple.all_people, push: simple.all_push },
+      unsubmitted: { people: simple.unsub_people, push: simple.unsub_push },
+      unpaid: { people: simple.unpaid_people, push: simple.unpaid_push },
+      room, group, country, service,
+    });
+  } catch (err) {
+    console.error('공지 대상 인원 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
 // GET /announcements/:programId — 지난 공지 (담당자)
 router.get('/:programId', requireAuth, requireProgramAdmin,
   requireScope('comms'), async (req, res) => {
