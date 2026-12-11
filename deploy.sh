@@ -62,6 +62,20 @@ if [ "$DO_WEB" = "1" ]; then
       --no-tree-shake-icons \
       --dart-define=API_BASE_URL=/api ) || exit 1
 
+  # 글꼴은 7일 캐시되므로 내용이 바뀌면 주소도 바꿔야 브라우저가 새로 받는다.
+  # 아이콘 글꼴 이름에 내용 해시를 붙이고 FontManifest.json(캐시 안 함)을 고친다.
+  # 이 글꼴을 가리키는 곳은 FontManifest.json 하나뿐이다.
+  ( cd "$ROOT/ubf_app/build/web/assets" || exit 1
+    f=fonts/MaterialIcons-Regular.otf
+    [ -f "$f" ] || { echo "아이콘 글꼴이 없습니다: $f"; exit 1; }
+    h=$(md5 -q "$f" 2>/dev/null || md5sum "$f" | cut -c1-32)
+    h=${h:0:10}
+    mv "$f" "fonts/MaterialIcons-Regular.$h.otf" || exit 1
+    sed -i.bak "s#fonts/MaterialIcons-Regular.otf#fonts/MaterialIcons-Regular.$h.otf#" FontManifest.json || exit 1
+    rm -f FontManifest.json.bak
+    grep -q "MaterialIcons-Regular.$h.otf" FontManifest.json || { echo "FontManifest 갱신 실패"; exit 1; }
+  ) || exit 1
+
   say "웹 전송"
   rsync -az --delete -e ssh "$ROOT/ubf_app/build/web/" "$HOST:$REMOTE/web/" || exit 1
 fi
