@@ -152,6 +152,24 @@ List<String> _movesWith(Map<String, dynamic> person) => [
   ...((person['withIds'] as List?) ?? const []).map((e) => '$e'),
 ];
 
+/// 방에 함께 드는 동반자(069). 보호자 줄에 딸려 온다.
+List<Map> _companionsOf(Map m) =>
+    ((m['companions'] as List?) ?? const []).cast<Map>();
+
+/// 방이 쓰는 침대 수 — 등록자 + 침대를 쓰는 동반자. 서버 정원 계산
+/// (rooms/assign 의 occupied)과 같다. 예전에는 등록자만 세고 동반자 이름도
+/// 그리지 않아, 둘을 보냈는데 한 명만 들어간 것처럼 보였다(2026-12).
+int _occupiedBeds(List members) =>
+    members.length +
+    members.fold<int>(
+      0,
+      (n, m) =>
+          n +
+          _companionsOf(
+            m as Map,
+          ).where((c) => c['occupiesBed'] != false).length,
+    );
+
 // ═══════════════════════════════════════════════════════════
 //  숙소 배정 탭
 // ═══════════════════════════════════════════════════════════
@@ -224,6 +242,7 @@ class _RoomsAssignTab extends ConsumerWidget {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final members = (room['members'] as List).cast<Map<String, dynamic>>();
+    final occupied = _occupiedBeds(members);
     final cap = (room['capacity'] as num).toInt();
     final extra = (room['extra_capacity'] as num?)?.toInt() ?? 0;
     final g = room['gender'] as String;
@@ -255,16 +274,14 @@ class _RoomsAssignTab extends ConsumerWidget {
                 ),
                 Text(
                   extra > 0
-                      ? l10n.asnRoomWithExtra(members.length, cap, extra)
-                      : '${members.length}/$cap',
+                      ? l10n.asnRoomWithExtra(occupied, cap, extra)
+                      : '$occupied/$cap',
                   style: TextStyle(
                     fontSize: 12,
                     // 여유까지 쓰고 있으면 그 사실이 눈에 띄어야 한다.
-                    color: members.length > cap
+                    color: occupied > cap
                         ? Colors.orange[800]
-                        : (members.length >= cap
-                              ? Colors.green
-                              : Colors.grey[600]),
+                        : (occupied >= cap ? Colors.green : Colors.grey[600]),
                   ),
                 ),
               ],
@@ -304,7 +321,13 @@ class _RoomsAssignTab extends ConsumerWidget {
                 children: members
                     .map(
                       (m) => _personChip(
-                        m['name'] as String? ?? '',
+                        [
+                          m['name'] as String? ?? '',
+                          for (final c in _companionsOf(m))
+                            c['age'] == null
+                                ? '${c['name']}'
+                                : '${c['name']} (${c['age']})',
+                        ].join(' + '),
                         m['gender'] as String?,
                         () async {
                           await ApiClient.unassignFromRoom(
@@ -387,7 +410,7 @@ class _RoomsAssignTab extends ConsumerWidget {
       builder: (_) => SimpleDialog(
         title: Text(l10n.asnPickRoom),
         children: rooms.map((room) {
-          final members = (room['members'] as List).length;
+          final members = _occupiedBeds(room['members'] as List);
           final cap = (room['capacity'] as num).toInt();
           return SimpleDialogOption(
             onPressed: () => Navigator.pop(context, room['id'] as String),
