@@ -1503,5 +1503,8 @@
   "inboxTitle": "공지",
   "inboxNew": "새 공지 {count}",
   "inboxMarkAll": "모두 읽음",
-  "inboxShowAll": "모두 보기 ({count})"
+  "inboxShowAll": "모두 보기 ({count})",
+  "svcByTask": "일별",
+  "svcByPerson": "사람별",
+  "svcTaskCount": "{count}명"
 }

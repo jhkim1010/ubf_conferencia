@@ -802,6 +802,116 @@ class _Volunteers extends StatefulWidget {
 class _VolunteersState extends State<_Volunteers> {
   late bool _open = widget.alwaysOpen;
 
+  /// 일별로 묶어 볼지(기본), 사람별로 볼지. 담당자가 먼저 알고 싶은 것은
+  /// "통역할 사람이 몇 명인가" 이다 — 사람마다 무엇을 적었는지 늘어놓으면
+  /// 그 수를 손으로 세야 했다(2026-12).
+  bool _byTask = true;
+
+  /// 자원(운전·통역 …)마다 그것을 적어 낸 사람들. 많은 일부터.
+  List<MapEntry<String, List<Map<String, dynamic>>>> _groups() {
+    final by = <String, List<Map<String, dynamic>>>{};
+    for (final p in widget.people) {
+      for (final r in ((p['resources'] as List?) ?? const [])) {
+        by.putIfAbsent('$r', () => []).add(p);
+      }
+    }
+    final l10n = AppLocalizations.of(context)!;
+    return by.entries.toList()..sort((a, b) {
+      final c = b.value.length.compareTo(a.value.length);
+      return c != 0
+          ? c
+          : volunteerResourceLabel(
+              l10n,
+              a.key,
+            ).compareTo(volunteerResourceLabel(l10n, b.key));
+    });
+  }
+
+  Widget _viewToggle(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+    child: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        ButtonSegment(value: true, label: Text(l10n.svcByTask)),
+        ButtonSegment(value: false, label: Text(l10n.svcByPerson)),
+      ],
+      selected: {_byTask},
+      onSelectionChanged: (v) => setState(() => _byTask = v.first),
+    ),
+  );
+
+  /// 일별 묶음. 이름을 누르면 그 일에 어울리는 역할을 맨 위에 두고 맡길
+  /// 일을 고른다 — 사람별 보기에서 자원을 누른 것과 같다.
+  Widget _taskGroups(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final g in _groups())
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        volunteerResourceLabel(l10n, g.key),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      l10n.svcTaskCount(g.value.length),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 2,
+                  children: [
+                    for (final p in g.value)
+                      Tooltip(
+                        // 나라·지부와 적어 낸 한마디는 눌러 보기 전에 본다.
+                        message: [
+                          [
+                            WorldCountries.display(p['country'] as String?) ??
+                                '',
+                            '${p['branch'] ?? ''}',
+                          ].where((s) => s.isNotEmpty).join(' · '),
+                          '${p['note'] ?? ''}',
+                        ].where((s) => s.isNotEmpty).join('\n'),
+                        child: ActionChip(
+                          label: Text(
+                            '${p['real_name'] ?? ''}',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: () => _assign(p, hint: g.key),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
   /// 여기서 바로 맡긴다. 지금까지는 역할 카드를 열어 사람을 찾아야 했는데,
   /// 담당자가 보고 있는 것은 이 명단이다 — 보고 있는 자리에서 누르는 것이
   /// 맞다.
@@ -967,7 +1077,9 @@ class _VolunteersState extends State<_Volunteers> {
                 style: TextStyle(fontSize: 12.5, color: Colors.grey[600]),
               ),
             ),
-          if (_open)
+          if (_open && widget.people.isNotEmpty) _viewToggle(l10n),
+          if (_open && _byTask) _taskGroups(l10n),
+          if (_open && !_byTask)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: Column(

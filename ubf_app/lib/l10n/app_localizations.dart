@@ -9041,6 +9041,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all ({count})'**
   String inboxShowAll(int count);
+
+  /// No description provided for @svcByTask.
+  ///
+  /// In en, this message translates to:
+  /// **'By task'**
+  String get svcByTask;
+
+  /// No description provided for @svcByPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'By person'**
+  String get svcByPerson;
+
+  /// No description provided for @svcTaskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people'**
+  String svcTaskCount(int count);
 }
 
 class _AppLocalizationsDelegate

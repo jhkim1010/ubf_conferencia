@@ -5066,4 +5066,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String inboxShowAll(int count) {
     return 'Ver todos ($count)';
   }
+
+  @override
+  String get svcByTask => 'Por tarefa';
+
+  @override
+  String get svcByPerson => 'Por pessoa';
+
+  @override
+  String svcTaskCount(int count) {
+    return '$count pessoas';
+  }
 }

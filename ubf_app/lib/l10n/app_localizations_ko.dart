@@ -4942,4 +4942,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String inboxShowAll(int count) {
     return '모두 보기 ($count)';
   }
+
+  @override
+  String get svcByTask => '일별';
+
+  @override
+  String get svcByPerson => '사람별';
+
+  @override
+  String svcTaskCount(int count) {
+    return '$count명';
+  }
 }

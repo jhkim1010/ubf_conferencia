@@ -1503,5 +1503,8 @@
   "inboxTitle": "Avisos",
   "inboxNew": "{count} nuevos",
   "inboxMarkAll": "Marcar todo como leído",
-  "inboxShowAll": "Ver todos ({count})"
+  "inboxShowAll": "Ver todos ({count})",
+  "svcByTask": "Por tarea",
+  "svcByPerson": "Por persona",
+  "svcTaskCount": "{count} personas"
 }

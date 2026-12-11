@@ -5052,4 +5052,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String inboxShowAll(int count) {
     return 'See all ($count)';
   }
+
+  @override
+  String get svcByTask => 'By task';
+
+  @override
+  String get svcByPerson => 'By person';
+
+  @override
+  String svcTaskCount(int count) {
+    return '$count people';
+  }
 }
