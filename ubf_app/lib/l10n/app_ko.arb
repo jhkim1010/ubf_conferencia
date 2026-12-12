@@ -1560,5 +1560,10 @@
   "rtDriver": "운전",
   "rtRidingWith": "같은 차 {count}명",
   "rtCallDriver": "운전하는 분께 전화",
-  "rtNoRideYet": "아직 차가 정해지지 않았습니다. 정해지면 알려 드립니다."
+  "rtNoRideYet": "아직 차가 정해지지 않았습니다. 정해지면 알려 드립니다.",
+  "colArrDate": "도착 날짜",
+  "colArrTime": "도착 시각",
+  "colDepDate": "출발 날짜",
+  "colDepTime": "출발 시각",
+  "colFlightNo": "항공편"
 }

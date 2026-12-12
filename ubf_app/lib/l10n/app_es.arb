@@ -1560,5 +1560,10 @@
   "rtDriver": "Conductor",
   "rtRidingWith": "{count} más en el mismo vehículo",
   "rtCallDriver": "Llamar al conductor",
-  "rtNoRideYet": "Aún no se asignó tu vehículo. Te avisaremos."
+  "rtNoRideYet": "Aún no se asignó tu vehículo. Te avisaremos.",
+  "colArrDate": "Fecha de llegada",
+  "colArrTime": "Hora de llegada",
+  "colDepDate": "Fecha de salida",
+  "colDepTime": "Hora de salida",
+  "colFlightNo": "Vuelo"
 }

@@ -5270,4 +5270,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rtNoRideYet => 'Aún no se asignó tu vehículo. Te avisaremos.';
+
+  @override
+  String get colArrDate => 'Fecha de llegada';
+
+  @override
+  String get colArrTime => 'Hora de llegada';
+
+  @override
+  String get colDepDate => 'Fecha de salida';
+
+  @override
+  String get colDepTime => 'Hora de salida';
+
+  @override
+  String get colFlightNo => 'Vuelo';
 }

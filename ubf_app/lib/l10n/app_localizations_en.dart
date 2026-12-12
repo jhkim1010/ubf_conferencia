@@ -5258,4 +5258,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rtNoRideYet =>
       'Your ride hasn\'t been assigned yet. The organizers will let you know.';
+
+  @override
+  String get colArrDate => 'Arrival date';
+
+  @override
+  String get colArrTime => 'Arrival time';
+
+  @override
+  String get colDepDate => 'Departure date';
+
+  @override
+  String get colDepTime => 'Departure time';
+
+  @override
+  String get colFlightNo => 'Flight';
 }

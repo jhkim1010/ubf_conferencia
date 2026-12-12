@@ -9383,6 +9383,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your ride hasn\'t been assigned yet. The organizers will let you know.'**
   String get rtNoRideYet;
+
+  /// No description provided for @colArrDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival date'**
+  String get colArrDate;
+
+  /// No description provided for @colArrTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival time'**
+  String get colArrTime;
+
+  /// No description provided for @colDepDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure date'**
+  String get colDepDate;
+
+  /// No description provided for @colDepTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure time'**
+  String get colDepTime;
+
+  /// No description provided for @colFlightNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Flight'**
+  String get colFlightNo;
 }
 
 class _AppLocalizationsDelegate

@@ -337,40 +337,54 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     // 다른 보기는 각자 볼 것이 따로 있고, 칸을 늘리면 그것이 좁아진다.
     if (_view == RosterView.all)
       (id: 'phone', width: 170, header: l10n.regPhone, sortKey: rosterPhoneKey),
-    switch (_view) {
-      RosterView.meals => (
-        id: 'meals',
-        width: 320,
-        header: l10n.mealsRestriction,
-        sortKey: (r) => '${r['food_requirements'] ?? ''}'.toLowerCase(),
+    // 도착·출발 표의 항공편은 날짜 · 시각 · 편명 세 칸으로 나눈다(2026-12).
+    // 한 칸에 몰아 두면 날짜끼리, 시각끼리 훑어 내려갈 수가 없다.
+    if (_isFlight) ...[
+      (
+        id: 'legDate',
+        width: 130,
+        header: _leg == FlightLeg.departure ? l10n.colDepDate : l10n.colArrDate,
+        sortKey: (r) => _legWhen(r),
       ),
-      RosterView.arrival => (
+      (
+        id: 'legTime',
+        width: 110,
+        header: _leg == FlightLeg.departure ? l10n.colDepTime : l10n.colArrTime,
+        // 시각을 모르는 사람(자정)은 맨 뒤로 — 채워야 할 사람이 모인다.
+        sortKey: (r) {
+          final t = _legTime(r);
+          return t.isEmpty ? '99:99' : t;
+        },
+      ),
+      (
         id: 'flight',
-        width: 240,
-        header: l10n.colFlight,
+        width: 180,
+        header: l10n.colFlightNo,
         sortKey: (r) =>
-            '${(r['arrival_flight'] as Map?)?['scheduled_arrival'] ?? ''}',
+            '${(r[_leg.flightKey] as Map?)?['flight_no'] ?? ''}'.toUpperCase(),
       ),
-      RosterView.departure => (
-        id: 'flight',
-        width: 240,
-        header: l10n.expDepFlight,
-        sortKey: (r) =>
-            '${(r['departure_flight'] as Map?)?['scheduled_departure'] ?? ''}',
-      ),
-      RosterView.payments => (
-        id: 'payment',
-        width: 220,
-        header: l10n.colPayment,
-        sortKey: rosterPayKey,
-      ),
-      _ => (
-        id: 'status',
-        width: 100,
-        header: l10n.colStatus,
-        sortKey: (r) => _done(r) ? '0' : '1',
-      ),
-    },
+    ],
+    if (!_isFlight)
+      switch (_view) {
+        RosterView.meals => (
+          id: 'meals',
+          width: 320,
+          header: l10n.mealsRestriction,
+          sortKey: (r) => '${r['food_requirements'] ?? ''}'.toLowerCase(),
+        ),
+        RosterView.payments => (
+          id: 'payment',
+          width: 220,
+          header: l10n.colPayment,
+          sortKey: rosterPayKey,
+        ),
+        _ => (
+          id: 'status',
+          width: 100,
+          header: l10n.colStatus,
+          sortKey: (r) => _done(r) ? '0' : '1',
+        ),
+      },
     if (_isFlight) _genderAgeCol(l10n),
     // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
     // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
@@ -409,6 +423,21 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     sortKey: rosterAgeKey,
   );
 
+  /// 이 표의 항공편 예정 시각 원문 앞 16 글자(`2027-01-21T10:40`).
+  /// 시간대로 바꾸지 않는다 — 공항 현지 시각 그대로 적혀 있다.
+  String _legWhen(Map<String, dynamic> r) {
+    final w = '${(r[_leg.flightKey] as Map?)?[_leg.timeField] ?? ''}';
+    return w.length >= 16 ? w.substring(0, 16) : '';
+  }
+
+  /// 시:분. 자정(00:00)은 "시각을 모름" 이라 빈 값이다(FlightMoment 와 같다).
+  String _legTime(Map<String, dynamic> r) {
+    final w = _legWhen(r);
+    if (w.isEmpty) return '';
+    final t = w.substring(11, 16);
+    return t == '00:00' ? '' : t;
+  }
+
   List<String> _headers(AppLocalizations l10n) => [
     for (final c in _columns(l10n)) c.header,
   ];
@@ -418,7 +447,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
     RosterView.arrival ||
-    RosterView.departure => [0.5, 2.2, 1.4, 1.5, 2.0, 1.0, 0.6],
+    RosterView.departure => [0.5, 2.2, 1.3, 1.4, 1.1, 0.9, 1.5, 1.0, 0.6],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -451,16 +480,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ].where((s) => s.isNotEmpty).join('  ');
         case RosterView.arrival:
         case RosterView.departure:
+          // 편명 칸: 편명 · 공항. 날짜와 시각은 따로 칸이 있다.
           final leg = _leg;
           final f = r[leg.flightKey] as Map<String, dynamic>?;
           if (f == null) return '';
-          final when = '${f[leg.timeField] ?? ''}';
           return [
             r[leg.confirmedKey] == true
                 ? (f['flight_no'] ?? '')
                 : l10n.expFlightEstimated,
             f[leg.airportField] ?? '',
-            when.length >= 16 ? when.substring(0, 16).replaceAll('T', ' ') : '',
           ].where((s) => '$s'.isNotEmpty).join(' · ');
         case RosterView.payments:
           // 낸 돈 / 낼 돈 에 상태를 붙인다. 표에는 전원이 나오므로
@@ -537,6 +565,19 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           // 칸 순서는 _columns 와 같아야 한다 — 도착·출발 표는 항공편이 먼저다.
           if (!_isFlight) genderAge(data[i]),
           if (_view == RosterView.all) '${data[i]['phone'] ?? ''}',
+          if (_isFlight) ...[
+            () {
+              final w = _legWhen(data[i]);
+              return w.isEmpty ? '' : w.substring(0, 10);
+            }(),
+            // 날짜는 있는데 시각을 모르면 그렇다고 적는다 — 빈 칸이면
+            // 아직 안 본 것인지 모르는 것인지 구별이 안 된다.
+            () {
+              if (_legWhen(data[i]).isEmpty) return '';
+              final t = _legTime(data[i]);
+              return t.isEmpty ? l10n.rtTimeUnknown : t;
+            }(),
+          ],
           last(data[i]),
           if (_isFlight) genderAge(data[i]),
           if (_isFlight) '${arrivalHeads(data[i])}',

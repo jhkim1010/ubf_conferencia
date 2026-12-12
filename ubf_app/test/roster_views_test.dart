@@ -172,7 +172,9 @@ void main() {
     // 출발 보기 — Brazil 거르기가 남아 Paulo 가족만, 출발 인원·공항이 나온다.
     expect(find.text('1건 · 2명'), findsOneWidget);
     expect(find.text('출발 인원'), findsOneWidget);
-    expect(find.text('출발 항공편'), findsOneWidget);
+    // 항공편은 날짜 · 시각 · 편명 세 칸이다(2026-12).
+    expect(find.text('출발 날짜'), findsOneWidget);
+    expect(find.text('출발 시각'), findsOneWidget);
     expect(find.textContaining('LA8141'), findsOneWidget);
     expect(find.textContaining('주최국(Argentina) 1건'), findsOneWidget);
     expect(find.text('Hugo'), findsNothing);

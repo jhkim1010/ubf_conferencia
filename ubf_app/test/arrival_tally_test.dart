@@ -23,7 +23,13 @@ Map<String, dynamic> _p(
   'country': country,
   'submitted': true,
   'arrival_confirmed': confirmed,
-  'arrival_flight': {'arrival_airport': ?airport, 'scheduled_arrival': ?when},
+  // 편명을 넣어 둔다 — 표의 편명 칸이 공항만 적힌 "EZE" 가 되면 왼쪽의
+  // 공항 단추와 글자가 같아 찾을 수 없다(실제 명단에는 편명이 있다).
+  'arrival_flight': {
+    'flight_no': 'XX$name',
+    'arrival_airport': ?airport,
+    'scheduled_arrival': ?when,
+  },
   'companions': companions,
 };
 

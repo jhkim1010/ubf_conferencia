@@ -3328,5 +3328,10 @@
   "rtRidingWith": "{count} others in the same car",
   "@rtRidingWith": {"placeholders": {"count": {"type": "int"}}},
   "rtCallDriver": "Call the driver",
-  "rtNoRideYet": "Your ride hasn't been assigned yet. The organizers will let you know."
+  "rtNoRideYet": "Your ride hasn't been assigned yet. The organizers will let you know.",
+  "colArrDate": "Arrival date",
+  "colArrTime": "Arrival time",
+  "colDepDate": "Departure date",
+  "colDepTime": "Departure time",
+  "colFlightNo": "Flight"
 }

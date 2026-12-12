@@ -5146,4 +5146,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rtNoRideYet => '아직 차가 정해지지 않았습니다. 정해지면 알려 드립니다.';
+
+  @override
+  String get colArrDate => '도착 날짜';
+
+  @override
+  String get colArrTime => '도착 시각';
+
+  @override
+  String get colDepDate => '출발 날짜';
+
+  @override
+  String get colDepTime => '출발 시각';
+
+  @override
+  String get colFlightNo => '항공편';
 }
