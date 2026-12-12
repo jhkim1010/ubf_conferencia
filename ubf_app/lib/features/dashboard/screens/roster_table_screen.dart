@@ -329,25 +329,14 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       header: l10n.summaryBranch,
       sortKey: rosterBranchKey,
     ),
-    (
-      id: 'genderAge',
-      width: 120,
-      header: l10n.colGenderAge,
-      sortKey: rosterAgeKey,
-    ),
+    // 도착·출발 표에서는 성별/나이와 인원을 항공편 뒤로 보낸다(2026-12).
+    // 담당자가 그 표에서 먼저 보는 것은 누가(이름·나라·지부) 어느 편으로
+    // 오는가이다.
+    if (!_isFlight) _genderAgeCol(l10n),
     // 전화번호(068). 픽업·배차에서 사람을 찾을 때 쓴다. 전체 명단에만 둔다 —
     // 다른 보기는 각자 볼 것이 따로 있고, 칸을 늘리면 그것이 좁아진다.
     if (_view == RosterView.all)
       (id: 'phone', width: 170, header: l10n.regPhone, sortKey: rosterPhoneKey),
-    // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
-    // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
-    if (_isFlight)
-      (
-        id: 'heads',
-        width: 80,
-        header: l10n.xlsColHeads,
-        sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
-      ),
     switch (_view) {
       RosterView.meals => (
         id: 'meals',
@@ -382,6 +371,16 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         sortKey: (r) => _done(r) ? '0' : '1',
       ),
     },
+    if (_isFlight) _genderAgeCol(l10n),
+    // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
+    // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
+    if (_isFlight)
+      (
+        id: 'heads',
+        width: 80,
+        header: l10n.xlsColHeads,
+        sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
+      ),
     // 숙박비는 참가비와 섞지 않는다 — 호텔에 따로 내는 돈이라
     // 합계에 더해 두면 담당자가 받을 금액을 잘못 세게 된다.
     if (_view == RosterView.payments)
@@ -397,6 +396,19 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       ),
   ];
 
+  ({
+    String id,
+    double width,
+    String header,
+    String Function(Map<String, dynamic>)? sortKey,
+  })
+  _genderAgeCol(AppLocalizations l10n) => (
+    id: 'genderAge',
+    width: 120,
+    header: l10n.colGenderAge,
+    sortKey: rosterAgeKey,
+  );
+
   List<String> _headers(AppLocalizations l10n) => [
     for (final c in _columns(l10n)) c.header,
   ];
@@ -406,7 +418,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
     RosterView.arrival ||
-    RosterView.departure => [0.5, 2.2, 1.4, 1.5, 1.0, 0.6, 2.0],
+    RosterView.departure => [0.5, 2.2, 1.4, 1.5, 2.0, 1.0, 0.6],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -421,6 +433,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     List<Map<String, dynamic>> data,
     Currency currency,
   ) {
+    String genderAge(Map<String, dynamic> r) => [
+      r['gender'] == 'M'
+          ? l10n.genderMale
+          : r['gender'] == 'F'
+          ? l10n.genderFemale
+          : '',
+      '${r['age'] ?? ''}',
+    ].where((s) => s.isNotEmpty).join(' / ');
+
     String last(Map<String, dynamic> r) {
       switch (_view) {
         case RosterView.meals:
@@ -513,17 +534,12 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ].join(' '),
           WorldCountries.display(data[i]['country'] as String?) ?? '',
           '${data[i]['branch'] ?? ''}',
-          [
-            data[i]['gender'] == 'M'
-                ? l10n.genderMale
-                : data[i]['gender'] == 'F'
-                ? l10n.genderFemale
-                : '',
-            '${data[i]['age'] ?? ''}',
-          ].where((s) => s.isNotEmpty).join(' / '),
+          // 칸 순서는 _columns 와 같아야 한다 — 도착·출발 표는 항공편이 먼저다.
+          if (!_isFlight) genderAge(data[i]),
           if (_view == RosterView.all) '${data[i]['phone'] ?? ''}',
-          if (_isFlight) '${arrivalHeads(data[i])}',
           last(data[i]),
+          if (_isFlight) genderAge(data[i]),
+          if (_isFlight) '${arrivalHeads(data[i])}',
           if (_view == RosterView.all) _payCell(l10n, data[i], currency),
           if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
