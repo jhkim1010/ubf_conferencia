@@ -438,6 +438,19 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     return t == '00:00' ? '' : t;
   }
 
+  /// 항공권을 샀는데(편명이 있다) 시각을 모르는 사람.
+  ///
+  /// 편명만 있으면 시각은 찾아 넣을 수 있다 — 담당자가 먼저 손볼
+  /// 사람들이라 표에서 빨갛게 구별한다. 편명도 없는 사람은 아직 표를
+  /// 안 산 것이니 여기 들지 않는다.
+  bool _ticketNoTime(Map<String, dynamic> r) {
+    if (!_isFlight || _legWhen(r).isEmpty || _legTime(r).isNotEmpty) {
+      return false;
+    }
+    final no = '${(r[_leg.flightKey] as Map?)?['flight_no'] ?? ''}'.trim();
+    return no.isNotEmpty;
+  }
+
   List<String> _headers(AppLocalizations l10n) => [
     for (final c in _columns(l10n)) c.header,
   ];
@@ -1619,7 +1632,17 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                               // 잘린 글자보다 "…" 가 낫다.
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15),
+                              // 표는 샀는데 시각을 모르는 사람은 빨갛게.
+                              // "시각 미정" 칸은 굵게 해 무엇이 빠졌는지 보인다.
+                              style: _ticketNoTime(data[ri])
+                                  ? TextStyle(
+                                      fontSize: 15,
+                                      color: Colors.red.shade700,
+                                      fontWeight: cols[ci].id == 'legTime'
+                                          ? FontWeight.w700
+                                          : null,
+                                    )
+                                  : const TextStyle(fontSize: 15),
                             ),
                           ),
                         ),

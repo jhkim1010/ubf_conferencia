@@ -240,4 +240,43 @@ void main() {
     expect(find.textContaining('20세 미만'), findsNothing);
     expect(find.textContaining('70세 이상'), findsNothing);
   });
+
+  testWidgets('표는 샀는데 시각을 모르는 사람은 빨갛게 — 편명이 없으면 아니다', (tester) async {
+    await _open(
+      tester,
+      RosterView.arrival,
+      people: [
+        ..._people,
+        _p(
+          'r4',
+          'Bought',
+          'PE',
+          arr: {
+            'flight_no': 'LA2977',
+            'arrival_airport': 'EZE',
+            'scheduled_arrival': '2027-01-21T00:00:00.000',
+          },
+        ),
+        _p(
+          'r5',
+          'NoTicket',
+          'CL',
+          arr: {'scheduled_arrival': '2027-01-21T00:00:00.000'},
+        ),
+      ],
+    );
+    Color? colorOf(Finder f) => tester.widget<Text>(f).style?.color;
+    final unknown = find.text('시각 미정');
+    expect(unknown, findsNWidgets(2));
+    final red = Colors.red.shade700;
+    final reds = [for (final e in unknown.evaluate()) (e.widget as Text).style];
+    expect(reds.where((s) => s?.color == red).length, 1);
+    expect(
+      reds.firstWhere((s) => s?.color == red)?.fontWeight,
+      FontWeight.w700,
+    );
+    expect(colorOf(find.textContaining('Bought')), red);
+    expect(colorOf(find.textContaining('NoTicket')), isNot(red));
+    expect(colorOf(find.textContaining('Paulo')), isNot(red));
+  });
 }
