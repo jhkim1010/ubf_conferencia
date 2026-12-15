@@ -5310,4 +5310,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get careSaveFailed => 'Não foi possível salvar. Tente novamente.';
+
+  @override
+  String rosterCompanionOf(String name) {
+    return 'acompanha $name';
+  }
 }

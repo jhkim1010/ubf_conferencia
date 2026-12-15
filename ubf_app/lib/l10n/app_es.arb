@@ -1572,5 +1572,6 @@
   "careEditTitle": "Recepción y alojamiento: {name}",
   "carePickupHint": "Quién va al aeropuerto",
   "careLodgingHint": "Hotel, casa de familia, sede del retiro…",
-  "careSaveFailed": "No se pudo guardar. Inténtelo de nuevo."
+  "careSaveFailed": "No se pudo guardar. Inténtelo de nuevo.",
+  "rosterCompanionOf": "acompaña a {name}"
 }

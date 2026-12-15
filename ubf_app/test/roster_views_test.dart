@@ -175,7 +175,9 @@ void main() {
     // 항공편은 날짜 · 시각 · 편명 세 칸이다(2026-12).
     expect(find.text('출발 날짜'), findsOneWidget);
     expect(find.text('출발 시각'), findsOneWidget);
-    expect(find.textContaining('LA8141'), findsOneWidget);
+    // 한 사람 한 줄(2026-12) — 함께 등록한 Rita 도 자기 줄이 있다.
+    expect(find.textContaining('LA8141'), findsNWidgets(2));
+    expect(find.textContaining('↳ Rita'), findsOneWidget);
     expect(find.textContaining('주최국(Argentina) 1건'), findsOneWidget);
     expect(find.text('Hugo'), findsNothing);
   });
@@ -277,7 +279,7 @@ void main() {
     );
     expect(colorOf(find.textContaining('Bought')), red);
     expect(colorOf(find.textContaining('NoTicket')), isNot(red));
-    expect(colorOf(find.textContaining('Paulo')), isNot(red));
+    expect(colorOf(find.textContaining('Paulo').first), isNot(red));
   });
 
   testWidgets('도착 표에만 마중·숙소 칸이 있고, 적은 것이 보인다', (tester) async {
@@ -291,10 +293,22 @@ void main() {
     ];
     await _open(tester, RosterView.arrival, people: people);
     expect(find.text('마중 · 숙소'), findsOneWidget);
-    expect(find.text('마중 Juan\n숙소 Hotel Sol'), findsOneWidget);
+    // 동반자 Rita 의 줄도 가족의 마중·숙소를 함께 보인다.
+    expect(find.text('마중 Juan\n숙소 Hotel Sol'), findsNWidgets(2));
     // 연필 단추가 줄마다 있다 — 아직 안 적은 사람(Carlos)도 눌러 적는다.
-    expect(find.byIcon(Icons.edit), findsNWidgets(2));
+    expect(find.byIcon(Icons.edit), findsNWidgets(3));
     await _tapView(tester, '출발');
     expect(find.text('마중 · 숙소'), findsNothing);
+  });
+
+  testWidgets('함께 등록한 가족은 각자 한 줄 — 돈·취소는 등록한 사람 줄에만', (tester) async {
+    await _open(tester, RosterView.all);
+    // Paulo · Rita · Carlos · Hugo — 등록 3건, 사람 4명, 줄 4개.
+    expect(find.text('3건 · 4명'), findsOneWidget);
+    expect(find.textContaining('↳ Rita'), findsOneWidget);
+    expect(find.textContaining('Paulo의 동반'), findsOneWidget);
+    // Paulo 줄에 "＋ Rita" 를 붙이지 않는다 — 바로 아래 줄에 있다.
+    expect(find.textContaining('＋ Rita'), findsNothing);
+    expect(find.byTooltip('참석 취소'), findsNWidgets(3));
   });
 }

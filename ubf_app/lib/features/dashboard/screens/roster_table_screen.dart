@@ -167,6 +167,60 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       ..._persons(r).where((p) => _personHit(p, skip: skip)),
   ];
 
+  // ── 한 사람 한 줄 ────────────────────────────────────────
+  //
+  // 한 사람이 가족을 함께 등록하면 예전에는 한 줄에 "OO와 함께" 로 붙었다.
+  // 명단을 셀 때 줄 수와 사람 수가 달라 헷갈렸다(2026-12). 이제 전체·도착·
+  // 출발 표에서는 동반자도 자기 줄을 갖는다 — 등록한 사람 바로 아래에.
+  //
+  // 입금·식사 표는 등록 단위 그대로 둔다. 돈은 등록한 사람이 내고, 식사
+  // 제한도 등록서 한 장에 적혀 있다.
+
+  /// 동반자 줄이 등록한 사람(원래 등록)을 가리키는 열쇠.
+  static const _parentKey = '_companionOf';
+
+  bool get _perPerson => _view == RosterView.all || _isFlight;
+
+  /// 이 동반자가 자기 줄을 갖는가. 따로 등록했거나 자기 계정으로도
+  /// 등록한 사람은 자기 등록 줄이 이미 있다(두 번 나오면 두 번 센다).
+  /// 비행 표에서는 다른 편으로 오는 사람도 뺀다 — 그 사람의 공항·날짜는
+  /// 이 줄의 것이 아니다(arrivalHeads 와 같은 규칙).
+  bool _ownLine(Object? c) =>
+      _perPerson &&
+      c is Map &&
+      c['registersSeparately'] != true &&
+      c['hasOwnRegistration'] != true &&
+      !(_isFlight && c['sameFlightAsPrimary'] == false);
+
+  /// 등록 하나를 사람마다 한 줄로 편다. 동반자 줄은 등록의 나머지
+  /// (나라·지부·항공편·마중)를 그대로 물려받고 이름·성별·나이만 자기 것이다.
+  List<Map<String, dynamic>> _lineOf(Map<String, dynamic> r) => [
+    r,
+    for (final c in (r['companions'] as List?) ?? const [])
+      if (_ownLine(c))
+        {
+          ...r,
+          'real_name': (c as Map)['name'],
+          'bible_name': null,
+          'account_name': null,
+          'gender': c['gender'],
+          'age': c['age'],
+          'phone': null,
+          'companions': const [],
+          _parentKey: r,
+        },
+  ];
+
+  /// 표에 그릴 줄들. 나이·성별을 골랐으면 맞는 사람의 줄만 남긴다.
+  List<Map<String, dynamic>> _lines(Iterable<Map<String, dynamic>> data) => [
+    for (final r in data)
+      ..._lineOf(r).where((p) => !_perPerson || _personHit(p)),
+  ];
+
+  /// 줄이 가리키는 등록. 고치기·입금·취소는 등록에 대고 한다.
+  Map<String, dynamic> _src(Map<String, dynamic> line) =>
+      (line[_parentKey] as Map<String, dynamic>?) ?? line;
+
   // ── 이름으로 찾기 ────────────────────────────────────────
   //
   // 사람이 늘면 칩만으로는 한 사람을 못 짚는다. 세례명·본명·계정 이름을
@@ -386,15 +440,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         ),
       },
     if (_isFlight) _genderAgeCol(l10n),
-    // 같은 편으로 오는 사람 수(2026-11). 마중 차 자리는 줄 수가 아니라
-    // 사람 수로 잡는다 — 가족이 넷이면 넷이다.
-    if (_isFlight)
-      (
-        id: 'heads',
-        width: 80,
-        header: l10n.xlsColHeads,
-        sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
-      ),
+    // 인원 칸은 없앴다(2026-12). 이제 한 줄이 한 사람이라 늘 1 이다.
     // 누가 마중하고 어디서 재우나(086). 도착 표에만 둔다 — 담당자가 칸을
     // 눌러 적는다. 아직 안 정한 사람이 위로 모이게 빈 값을 앞에 둔다.
     if (_view == RosterView.arrival)
@@ -470,8 +516,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
-    RosterView.arrival => [0.5, 2.1, 1.2, 1.3, 1.0, 0.8, 1.4, 0.9, 0.6, 2.0],
-    RosterView.departure => [0.5, 2.2, 1.3, 1.4, 1.1, 0.9, 1.5, 1.0, 0.6],
+    RosterView.arrival => [0.5, 2.2, 1.2, 1.3, 1.0, 0.8, 1.4, 0.9, 2.0],
+    RosterView.departure => [0.5, 2.3, 1.3, 1.4, 1.1, 0.9, 1.6, 1.0],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -545,32 +591,25 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
             // 이 공동체에서 서로 부르는 이름이 먼저다(049). 본명은 괄호
             // 안에 남긴다 — 여권·항공권을 맞출 때 그것이 필요하다.
             () {
-              final bible = '${data[i]['bible_name'] ?? ''}'.trim();
-              final legal = '${data[i]['real_name'] ?? ''}'.trim();
-              // 적을 것이 없어 '-' 만 넣어 둔 사람이 있다.
-              final hasBible = bible
-                  .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')
-                  .isNotEmpty;
-              if (!hasBible && legal.isEmpty) {
-                // 이름을 안 적고 제출한 사람(055). 빈 줄로 두면 담당자가
-                // 누구인지 알 수 없어 물어볼 수조차 없다. 로그인한 계정
-                // 이름을 대신 보이되, 본인이 적은 것이 아님을 밝힌다.
-                final account = '${data[i]['account_name'] ?? ''}'.trim();
-                return account.isEmpty
-                    ? l10n.rosterNoName
-                    : l10n.rosterAccountName(account);
+              final parent = data[i][_parentKey] as Map<String, dynamic>?;
+              if (parent != null) {
+                // 동반자 줄 — 누구와 함께 왔는지 둘째 줄에 적는다.
+                return '↳ ${data[i]['real_name'] ?? ''}\n'
+                    '${l10n.rosterCompanionOf(_regName(l10n, parent))}';
               }
-              if (!hasBible) return legal;
-              if (legal.isEmpty) return bible;
-              return '$bible ($legal)';
+              return _regName(l10n, data[i]);
             }(),
             // 동반자 이름을 이름 칸에 붙인다(069). 누가 혼자 오고 누가
-            // 가족과 오는지가 표를 훑으면서 보여야 한다.
+            // 가족과 오는지가 표를 훑으면서 보여야 한다. 자기 줄이 있는
+            // 동반자는 붙이지 않는다 — 바로 아래 줄에 있다.
             //
             // 등록 못 하는 동반자에게는 나이를 적는다 — 아기인지 아이인지에
             // 따라 방과 식사에서 할 일이 달라진다.
             () {
-              final cs = data[i]['companions'] as List? ?? const [];
+              final cs = [
+                for (final c in data[i]['companions'] as List? ?? const [])
+                  if (!_ownLine(c)) c,
+              ];
               if (cs.isEmpty) return '';
               final names = cs
                   .map((c) {
@@ -604,12 +643,36 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ],
           last(data[i]),
           if (_isFlight) genderAge(data[i]),
-          if (_isFlight) '${arrivalHeads(data[i])}',
           if (_view == RosterView.arrival) _careCell(l10n, data[i]),
           if (_view == RosterView.all) _payCell(l10n, data[i], currency),
           if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
     ];
+  }
+
+  /// 등록한 사람의 이름 칸.
+  ///
+  /// 이 공동체에서 서로 부르는 이름이 먼저다(049). 본명은 괄호 안에
+  /// 남긴다 — 여권·항공권을 맞출 때 그것이 필요하다.
+  String _regName(AppLocalizations l10n, Map<String, dynamic> r) {
+    final bible = '${r['bible_name'] ?? ''}'.trim();
+    final legal = '${r['real_name'] ?? ''}'.trim();
+    // 적을 것이 없어 '-' 만 넣어 둔 사람이 있다.
+    final hasBible = bible
+        .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')
+        .isNotEmpty;
+    if (!hasBible && legal.isEmpty) {
+      // 이름을 안 적고 제출한 사람(055). 빈 줄로 두면 담당자가 누구인지
+      // 알 수 없어 물어볼 수조차 없다. 로그인한 계정 이름을 대신 보이되,
+      // 본인이 적은 것이 아님을 밝힌다.
+      final account = '${r['account_name'] ?? ''}'.trim();
+      return account.isEmpty
+          ? l10n.rosterNoName
+          : l10n.rosterAccountName(account);
+    }
+    if (!hasBible) return legal;
+    if (legal.isEmpty) return bible;
+    return '$bible ($legal)';
   }
 
   /// 마중·숙소 한 칸(086): "마중 Juan · 숙소 Hotel X". 정하지 않은 쪽은 뺀다.
@@ -1240,10 +1303,13 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           final data = all.where(_matches).where(_nameHit).toList();
           _sortRows(data, l10n, currency);
           final headers = _headers(l10n);
-          final rows = _rows(l10n, data, currency);
+          // 한 사람 한 줄(2026-12). 등록 순서는 그대로 두고 동반자를 그
+          // 아래에 편다.
+          final lines = _lines(data);
+          final rows = _rows(l10n, lines, currency);
           // 파일은 화면의 줄 세우기와 상관없이 국가 → 지부 → 이름(2026-11).
           List<List<String>> exportRows() =>
-              _rows(l10n, sortedForExport(data), currency);
+              _rows(l10n, _lines(sortedForExport(data)), currency);
           // 도착·출발은 왼쪽 셈(공항별·날짜별)에 날짜·시각별을 더해 함께
           // 내보낸다(2026-11). 셈은 지금 표에 남은 사람들 것이다.
           List<ExportSheet> exportSummary() => _isFlight
@@ -1256,7 +1322,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
               : const [];
           final table = rows.isEmpty
               ? Center(child: Text(l10n.tblEmpty))
-              : _table(l10n, theme, data, headers, rows, currency);
+              : _table(l10n, theme, lines, headers, rows, currency);
 
           // 보기마다 세는 단위. 돈과 식사는 등록마다(건), 나머지는 오는
           // 사람 수 — 비행은 같은 편 동반자까지, 전체는 함께 오는 동반자까지.
@@ -1274,7 +1340,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           // 다른 보기의 단추에 적을 수 — 나라·성별·나이·이름 거르기는
           // 따라가고(넘어가도 유지되므로), 공항·날은 넘어가면 풀린다.
           int countFor(RosterView v) {
-            if (v == _view) return unitCount(v, data);
+            // 지금 보기는 표의 줄을 그대로 센다 — 한 줄이 한 사람이다.
+            if (v == _view) return _perPerson ? lines.length : data.length;
             return unitCount(
               v,
               everyone
@@ -1287,10 +1354,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           String unitText(RosterView v, int n) =>
               byRegistration(v) ? l10n.tblCount(n) : l10n.unitPeople(n);
 
+          // 건은 등록 수, 명은 줄 수(한 사람 한 줄).
           final countLine = byRegistration(_view)
-              ? l10n.tblCount(rows.length)
-              : '${l10n.tblCount(rows.length)} · '
-                    '${l10n.unitPeople(unitCount(_view, data))}';
+              ? l10n.tblCount(data.length)
+              : '${l10n.tblCount(data.length)} · '
+                    '${l10n.unitPeople(lines.length)}';
           // 비행 보기에서는 주최국 사람이 왜 없는지 적는다 — 말없이 빠지면
           // 명단이 모자란 줄 안다.
           final hostLeftOut = _isFlight && host != null
@@ -1683,7 +1751,10 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         : WidgetStatePropertyAll(_unfinishedColor(theme)),
                     // 줄 아무 데나 누르면 그 사람을 연다 — 기본 정보·동반자·
                     // 투어·항공을 한 곳에서 고친다.
-                    onSelectChanged: (_) => _openEditor(data[ri], currency),
+                    // 동반자 줄은 그 사람을 등록한 등록서를 연다 — 동반자는
+                    // 거기서 고친다.
+                    onSelectChanged: (_) =>
+                        _openEditor(_src(data[ri]), currency),
                     cells: [
                       DataCell(
                         Row(
@@ -1692,20 +1763,31 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                             IconButton(
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               tooltip: l10n.peOpen,
-                              onPressed: () => _openEditor(data[ri], currency),
+                              onPressed: () =>
+                                  _openEditor(_src(data[ri]), currency),
                             ),
                             // 현장에서 현금을 받는 일이 잦다 — 입금은 한 번에.
-                            IconButton(
-                              icon: const Icon(
-                                Icons.payments_outlined,
-                                size: 18,
+                            // 동반자 줄에는 두지 않는다. 돈과 취소는 등록한
+                            // 사람 줄에서 한다(가족 전체에 걸린다). 자리는
+                            // 남겨 칸이 어긋나지 않게 한다.
+                            Visibility(
+                              visible: data[ri][_parentKey] == null,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: IconButton(
+                                icon: const Icon(
+                                  Icons.payments_outlined,
+                                  size: 18,
+                                ),
+                                tooltip: l10n.pePayment,
+                                onPressed: () =>
+                                    _editPerson(data[ri], currency),
                               ),
-                              tooltip: l10n.pePayment,
-                              onPressed: () => _editPerson(data[ri], currency),
                             ),
                             // "못 갑니다" 전화를 받으면 줄에서 바로 취소한다.
                             // 확인 창(인원·이유)이 먼저 뜨므로 잘못 눌러도 된다.
-                            if (canCancel)
+                            if (canCancel && data[ri][_parentKey] == null)
                               IconButton(
                                 icon: Icon(
                                   Icons.event_busy,
@@ -1723,7 +1805,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                           // 마중·숙소 칸은 누르면 그 자리에서 적는다(086).
                           // 줄을 누르면 열리는 편집 창까지 갈 일이 아니다.
                           onTap: cols[ci].id == 'care'
-                              ? () => _editCare(data[ri])
+                              ? () => _editCare(_src(data[ri]))
                               : null,
                           showEditIcon: cols[ci].id == 'care',
                           SizedBox(

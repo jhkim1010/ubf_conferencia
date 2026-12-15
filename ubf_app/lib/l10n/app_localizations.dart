@@ -9455,6 +9455,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save. Please try again.'**
   String get careSaveFailed;
+
+  /// No description provided for @rosterCompanionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'with {name}'**
+  String rosterCompanionOf(String name);
 }
 
 class _AppLocalizationsDelegate

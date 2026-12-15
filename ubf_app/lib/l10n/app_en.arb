@@ -3345,5 +3345,11 @@
     "placeholders": {
       "name": {"type": "String"}
     }
+  },
+  "rosterCompanionOf": "with {name}",
+  "@rosterCompanionOf": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
   }
 }

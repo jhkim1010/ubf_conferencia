@@ -1309,7 +1309,9 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
                    'age', c.age,
                    'gender', c.gender,
                    'registersSeparately', c.registers_separately,
-                   'occupiesBed', c.occupies_bed)
+                   'occupiesBed', c.occupies_bed,
+                   -- 도착·출발 표에서 동반자 줄을 펼 때 같은 편인지 본다.
+                   'sameFlightAsPrimary', c.same_flight_as_primary)
                  ORDER BY c.registers_separately DESC, c.age NULLS LAST)
             FROM companions c WHERE c.registration_id = r.id
         ), '[]'::json) AS companions,

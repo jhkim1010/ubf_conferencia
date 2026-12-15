@@ -5296,4 +5296,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careSaveFailed => 'Could not save. Please try again.';
+
+  @override
+  String rosterCompanionOf(String name) {
+    return 'with $name';
+  }
 }

@@ -5184,4 +5184,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get careSaveFailed => '저장하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String rosterCompanionOf(String name) {
+    return '$name의 동반';
+  }
 }

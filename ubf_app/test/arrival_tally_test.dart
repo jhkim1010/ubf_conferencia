@@ -164,7 +164,8 @@ void main() {
     expect(find.textContaining('EZE 3'), findsOneWidget); // 1월 20일 줄
     expect(find.textContaining('다른 편'), findsOneWidget);
     expect(find.text('5건 · 6명'), findsOneWidget); // Hugo(주최국)는 빠진다
-    expect(find.text('인원'), findsOneWidget); // 줄마다 같은 편 인원 칸
+    // 인원 칸은 없앴다(2026-12) — 한 줄이 한 사람이다.
+    expect(find.text('인원'), findsNothing);
     expect(find.text('Hugo'), findsNothing);
 
     await tester.tap(find.text('EZE'));
