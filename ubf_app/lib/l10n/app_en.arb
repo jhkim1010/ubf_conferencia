@@ -3333,5 +3333,17 @@
   "colArrTime": "Arrival time",
   "colDepDate": "Departure date",
   "colDepTime": "Departure time",
-  "colFlightNo": "Flight"
+  "colFlightNo": "Flight",
+  "colArrivalCare": "Pickup · Lodging",
+  "carePickupBy": "Pickup by",
+  "careLodging": "Lodging",
+  "careEditTitle": "Pickup and lodging: {name}",
+  "carePickupHint": "Who goes to the airport",
+  "careLodgingHint": "Hotel, host home, retreat venue…",
+  "careSaveFailed": "Could not save. Please try again.",
+  "@careEditTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
 }

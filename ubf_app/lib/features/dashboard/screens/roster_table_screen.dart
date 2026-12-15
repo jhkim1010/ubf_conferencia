@@ -395,6 +395,17 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         header: l10n.xlsColHeads,
         sortKey: (r) => '${arrivalHeads(r)}'.padLeft(3, '0'),
       ),
+    // 누가 마중하고 어디서 재우나(086). 도착 표에만 둔다 — 담당자가 칸을
+    // 눌러 적는다. 아직 안 정한 사람이 위로 모이게 빈 값을 앞에 둔다.
+    if (_view == RosterView.arrival)
+      (
+        id: 'care',
+        width: 260,
+        header: l10n.colArrivalCare,
+        sortKey: (r) =>
+            '${r['arrival_pickup_by'] ?? ''}|${r['arrival_lodging'] ?? ''}'
+                .toLowerCase(),
+      ),
     // 숙박비는 참가비와 섞지 않는다 — 호텔에 따로 내는 돈이라
     // 합계에 더해 두면 담당자가 받을 금액을 잘못 세게 된다.
     if (_view == RosterView.payments)
@@ -459,7 +470,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
-    RosterView.arrival ||
+    RosterView.arrival => [0.5, 2.1, 1.2, 1.3, 1.0, 0.8, 1.4, 0.9, 0.6, 2.0],
     RosterView.departure => [0.5, 2.2, 1.3, 1.4, 1.1, 0.9, 1.5, 1.0, 0.6],
   };
 
@@ -594,10 +605,96 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           last(data[i]),
           if (_isFlight) genderAge(data[i]),
           if (_isFlight) '${arrivalHeads(data[i])}',
+          if (_view == RosterView.arrival) _careCell(l10n, data[i]),
           if (_view == RosterView.all) _payCell(l10n, data[i], currency),
           if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
     ];
+  }
+
+  /// 마중·숙소 한 칸(086): "마중 Juan · 숙소 Hotel X". 정하지 않은 쪽은 뺀다.
+  String _careCell(AppLocalizations l10n, Map<String, dynamic> r) {
+    final pickup = '${r['arrival_pickup_by'] ?? ''}'.trim();
+    final lodging = '${r['arrival_lodging'] ?? ''}'.trim();
+    return [
+      if (pickup.isNotEmpty) '${l10n.carePickupBy} $pickup',
+      if (lodging.isNotEmpty) '${l10n.careLodging} $lodging',
+    ].join('\n');
+  }
+
+  /// 한 사람의 마중·숙소를 적는다(086).
+  Future<void> _editCare(Map<String, dynamic> reg) async {
+    final l10n = AppLocalizations.of(context)!;
+    final pickup = TextEditingController(
+      text: '${reg['arrival_pickup_by'] ?? ''}',
+    );
+    final lodging = TextEditingController(
+      text: '${reg['arrival_lodging'] ?? ''}',
+    );
+    final name = [
+      '${reg['bible_name'] ?? ''}'.trim(),
+      '${reg['real_name'] ?? ''}'.trim(),
+    ].where((e) => e.isNotEmpty).join(' / ');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.careEditTitle(name)),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: pickup,
+                autofocus: true,
+                maxLength: 200,
+                decoration: InputDecoration(
+                  labelText: l10n.carePickupBy,
+                  hintText: l10n.carePickupHint,
+                ),
+              ),
+              TextField(
+                controller: lodging,
+                maxLength: 200,
+                decoration: InputDecoration(
+                  labelText: l10n.careLodging,
+                  hintText: l10n.careLodgingHint,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.actionSave),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ApiClient.updateArrivalCare(
+        widget.programId,
+        reg['id'] as String,
+        pickupBy: pickup.text,
+        lodging: lodging.text,
+      );
+      ref.invalidate(programRegistrationsProvider(widget.programId));
+    } on ApiException catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.careSaveFailed),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   /// 숙박비 한 칸: "3박 · 300".
@@ -1623,6 +1720,12 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                       ),
                       for (var ci = 0; ci < rows[ri].length; ci++)
                         DataCell(
+                          // 마중·숙소 칸은 누르면 그 자리에서 적는다(086).
+                          // 줄을 누르면 열리는 편집 창까지 갈 일이 아니다.
+                          onTap: cols[ci].id == 'care'
+                              ? () => _editCare(data[ri])
+                              : null,
+                          showEditIcon: cols[ci].id == 'care',
                           SizedBox(
                             width: widths[ci],
                             child: Text(

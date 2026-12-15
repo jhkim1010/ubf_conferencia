@@ -1551,5 +1551,12 @@
   "colArrTime": "Hora de chegada",
   "colDepDate": "Data de partida",
   "colDepTime": "Hora de partida",
-  "colFlightNo": "Voo"
+  "colFlightNo": "Voo",
+  "colArrivalCare": "Recepção · Hospedagem",
+  "carePickupBy": "Recebe",
+  "careLodging": "Hospedagem",
+  "careEditTitle": "Recepção e hospedagem: {name}",
+  "carePickupHint": "Quem vai ao aeroporto",
+  "careLodgingHint": "Hotel, casa de família, local do retiro…",
+  "careSaveFailed": "Não foi possível salvar. Tente novamente."
 }

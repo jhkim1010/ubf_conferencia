@@ -1565,5 +1565,12 @@
   "colArrTime": "도착 시각",
   "colDepDate": "출발 날짜",
   "colDepTime": "출발 시각",
-  "colFlightNo": "항공편"
+  "colFlightNo": "항공편",
+  "colArrivalCare": "마중 · 숙소",
+  "carePickupBy": "마중",
+  "careLodging": "숙소",
+  "careEditTitle": "마중·숙소: {name}",
+  "carePickupHint": "공항에 나갈 사람",
+  "careLodgingHint": "호텔 이름, 누구네 집, 수양회 숙소…",
+  "careSaveFailed": "저장하지 못했습니다. 다시 시도해 주세요."
 }

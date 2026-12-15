@@ -118,6 +118,11 @@ const T = {
     en: 'Participant not found',
     pt: 'Participante não encontrado',
   },
+  '바꿀 값이 없습니다': {
+    es: 'No hay nada que cambiar',
+    en: 'Nothing to change',
+    pt: 'Nada para alterar',
+  },
   '방을 찾을 수 없습니다': {
     es: 'No se encontró el cuarto',
     en: 'Room not found',

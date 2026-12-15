@@ -5161,4 +5161,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get colFlightNo => '항공편';
+
+  @override
+  String get colArrivalCare => '마중 · 숙소';
+
+  @override
+  String get carePickupBy => '마중';
+
+  @override
+  String get careLodging => '숙소';
+
+  @override
+  String careEditTitle(String name) {
+    return '마중·숙소: $name';
+  }
+
+  @override
+  String get carePickupHint => '공항에 나갈 사람';
+
+  @override
+  String get careLodgingHint => '호텔 이름, 누구네 집, 수양회 숙소…';
+
+  @override
+  String get careSaveFailed => '저장하지 못했습니다. 다시 시도해 주세요.';
 }

@@ -1330,6 +1330,8 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         r.volunteer_resources, r.volunteer_note,
         r.church_since, r.church_role,
         r.needs_pickup, r.service_declined,
+        -- 도착 마중·숙소(086). 담당자가 도착 표에서 적는다.
+        r.arrival_pickup_by, r.arrival_lodging,
         -- 수양회 전후 숙박(028). 담당자가 호텔에 방을 잡으려면 등급과 박수를
         -- 함께 봐야 한다.
         r.hotel_option_key, r.hotel_nights_before, r.hotel_nights_after,
@@ -1661,6 +1663,49 @@ router.patch(
       res.json(out);
     } catch (err) {
       console.error('비행·숙박 수정 오류:', err);
+      res.status(500).json({ error: '서버 오류' });
+    }
+  },
+);
+
+// PATCH /programs/:id/registrations/:registrationId/arrival-care — 도착 마중·숙소(086)
+//
+// 담당자끼리 나누는 준비 메모라 본인에게 메일을 보내지 않는다. 넣은 칸만
+// 바뀌고, 빈 글은 "아직 안 정함" 으로 지운다.
+router.patch(
+  '/:id/registrations/:registrationId/arrival-care',
+  requireAuth,
+  requireProgramAdmin,
+  requireScope('registration', 'transport', 'rooms'),
+  async (req, res) => {
+    const { id: programId, registrationId } = req.params;
+    const body = req.body ?? {};
+    const clean = (v) => {
+      if (v === null) return null;
+      if (typeof v !== 'string') return undefined;
+      const t = v.trim().slice(0, 200);
+      return t === '' ? null : t;
+    };
+    const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+    const pickup = has('pickupBy') ? clean(body.pickupBy) : undefined;
+    const lodging = has('lodging') ? clean(body.lodging) : undefined;
+    if (pickup === undefined && lodging === undefined) {
+      return res.status(400).json({ error: '바꿀 값이 없습니다' });
+    }
+    try {
+      const [row] = await sql`
+        UPDATE registrations SET
+          arrival_pickup_by = CASE WHEN ${pickup !== undefined} THEN ${pickup ?? null}::text
+                                   ELSE arrival_pickup_by END,
+          arrival_lodging   = CASE WHEN ${lodging !== undefined} THEN ${lodging ?? null}::text
+                                   ELSE arrival_lodging END
+         WHERE id = ${registrationId} AND program_id = ${programId}
+        RETURNING id, arrival_pickup_by, arrival_lodging
+      `;
+      if (!row) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
+      res.json(row);
+    } catch (err) {
+      console.error('도착 마중·숙소 수정 오류:', err);
       res.status(500).json({ error: '서버 오류' });
     }
   },

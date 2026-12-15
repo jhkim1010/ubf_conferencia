@@ -9413,6 +9413,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Flight'**
   String get colFlightNo;
+
+  /// No description provided for @colArrivalCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup · Lodging'**
+  String get colArrivalCare;
+
+  /// No description provided for @carePickupBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup by'**
+  String get carePickupBy;
+
+  /// No description provided for @careLodging.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodging'**
+  String get careLodging;
+
+  /// No description provided for @careEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup and lodging: {name}'**
+  String careEditTitle(String name);
+
+  /// No description provided for @carePickupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who goes to the airport'**
+  String get carePickupHint;
+
+  /// No description provided for @careLodgingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotel, host home, retreat venue…'**
+  String get careLodgingHint;
+
+  /// No description provided for @careSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Please try again.'**
+  String get careSaveFailed;
 }
 
 class _AppLocalizationsDelegate

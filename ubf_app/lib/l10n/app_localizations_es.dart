@@ -5285,4 +5285,27 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get colFlightNo => 'Vuelo';
+
+  @override
+  String get colArrivalCare => 'Recepción · Alojamiento';
+
+  @override
+  String get carePickupBy => 'Recibe';
+
+  @override
+  String get careLodging => 'Alojamiento';
+
+  @override
+  String careEditTitle(String name) {
+    return 'Recepción y alojamiento: $name';
+  }
+
+  @override
+  String get carePickupHint => 'Quién va al aeropuerto';
+
+  @override
+  String get careLodgingHint => 'Hotel, casa de familia, sede del retiro…';
+
+  @override
+  String get careSaveFailed => 'No se pudo guardar. Inténtelo de nuevo.';
 }

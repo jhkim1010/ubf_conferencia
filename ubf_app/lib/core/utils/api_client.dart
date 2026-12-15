@@ -1428,6 +1428,23 @@ class ApiClient {
     return _decode(response);
   }
 
+  /// 도착하는 사람의 마중·숙소를 적는다(086).
+  ///
+  /// [pickupBy] · [lodging] 중 넣은 칸만 바뀐다. 빈 글은 지운다.
+  static Future<Map<String, dynamic>> updateArrivalCare(
+    String programId,
+    String registrationId, {
+    String? pickupBy,
+    String? lodging,
+  }) async {
+    final response = await http.patch(
+      _uri('/programs/$programId/registrations/$registrationId/arrival-care'),
+      headers: await _headers(),
+      body: jsonEncode({'pickupBy': ?pickupBy, 'lodging': ?lodging}),
+    );
+    return _decode(response);
+  }
+
   // ─── 참석 취소 (076) ──────────────────────────────────────
 
   /// 담당자가 대신 참석을 취소한다.

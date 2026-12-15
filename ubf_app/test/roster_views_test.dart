@@ -279,4 +279,22 @@ void main() {
     expect(colorOf(find.textContaining('NoTicket')), isNot(red));
     expect(colorOf(find.textContaining('Paulo')), isNot(red));
   });
+
+  testWidgets('도착 표에만 마중·숙소 칸이 있고, 적은 것이 보인다', (tester) async {
+    final people = [
+      {
+        ..._people[0],
+        'arrival_pickup_by': 'Juan',
+        'arrival_lodging': 'Hotel Sol',
+      },
+      ..._people.skip(1),
+    ];
+    await _open(tester, RosterView.arrival, people: people);
+    expect(find.text('마중 · 숙소'), findsOneWidget);
+    expect(find.text('마중 Juan\n숙소 Hotel Sol'), findsOneWidget);
+    // 연필 단추가 줄마다 있다 — 아직 안 적은 사람(Carlos)도 눌러 적는다.
+    expect(find.byIcon(Icons.edit), findsNWidgets(2));
+    await _tapView(tester, '출발');
+    expect(find.text('마중 · 숙소'), findsNothing);
+  });
 }

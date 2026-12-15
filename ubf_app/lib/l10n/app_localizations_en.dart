@@ -5273,4 +5273,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colFlightNo => 'Flight';
+
+  @override
+  String get colArrivalCare => 'Pickup · Lodging';
+
+  @override
+  String get carePickupBy => 'Pickup by';
+
+  @override
+  String get careLodging => 'Lodging';
+
+  @override
+  String careEditTitle(String name) {
+    return 'Pickup and lodging: $name';
+  }
+
+  @override
+  String get carePickupHint => 'Who goes to the airport';
+
+  @override
+  String get careLodgingHint => 'Hotel, host home, retreat venue…';
+
+  @override
+  String get careSaveFailed => 'Could not save. Please try again.';
 }
