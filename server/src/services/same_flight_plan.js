@@ -10,9 +10,23 @@
 // 어느 쪽이 맞는지 모르는 채 퍼뜨리면 틀린 시각이 여러 줄로 늘어난다.
 
 const LEGS = [
-  { col: 'arrival_flight', key: 'scheduled_arrival' },
-  { col: 'departure_flight', key: 'scheduled_departure' },
+  { col: 'arrival_flight', key: 'scheduled_arrival', airport: 'arrival_airport' },
+  { col: 'departure_flight', key: 'scheduled_departure', airport: 'departure_airport' },
 ];
+
+/**
+ * 공항을 비교용으로. 사람마다 'EZE' · 'Buenos aires EZE' · 'MINISTRO PISTARINI
+ * EZEIZA' 처럼 적는다. 부에노스아이레스의 두 공항은 코드로 모으고, 나머지는
+ * 적힌 그대로(대문자) 비교한다. 비었으면 null.
+ */
+export function airportKey(raw) {
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const s = raw.toUpperCase();
+  if (/\bEZE\b|EZEIZA|PISTARINI/.test(s)) return 'EZE';
+  if (/\bAEP\b|AEROPARQUE|NEWBERY/.test(s)) return 'AEP';
+
+  return s.trim().replace(/\s+/g, ' ');
+}
 
 /**
  * 편명을 비교용 열쇠로. 'LATAM - LA 477' · 'LA477' · 'la 477' → 'LA477',
@@ -41,14 +55,19 @@ function partsOf(when) {
  * 채울 것을 정한다(순수 함수 — DB 없이 시험한다).
  *
  * rows: [{ id, arrival_flight, departure_flight }]
- * 돌려주는 것: [{ id, col, key, from, to }] — from 은 지금 값(자정),
- * to 는 넣을 값. 같은 편·같은 날에 알려진 시각이 딱 하나일 때만.
+ * 돌려주는 것: [{ id, col, field, from, to }] — field 는 바꿀 칸
+ * (시각 칸 또는 공항 칸), from 은 지금 값, to 는 넣을 값.
+ *
+ * - 시각: 자정(모름)인 사람에게, 같은 편·같은 날의 아는 시각이 딱 하나일 때.
+ * - 공항(2026-12): 비어 있는 사람에게, 같은 편·같은 날 사람들이 적은 공항이
+ *   한 곳으로 모일 때. 그 공항의 코드(EZE·AEP)나 적힌 이름을 넣는다.
  */
 export function planSameFlightFill(rows) {
   const out = [];
-  for (const { col, key } of LEGS) {
-    const known = new Map(); // 'LA477|2027-01-20' → Set(시각)
-    const unknown = [];
+  for (const { col, key, airport } of LEGS) {
+    const times = new Map(); // 'LA477|2027-01-20' → Set(시각)
+    const airports = new Map(); // 같은 열쇠 → Set(공항 열쇠)
+    const people = [];
     for (const r of rows) {
       const f = r[col];
       if (!f || typeof f !== 'object') continue;
@@ -56,20 +75,34 @@ export function planSameFlightFill(rows) {
       const p = partsOf(f[key]);
       if (!fk || !p) continue;
       const k = `${fk}|${p.day}`;
-      if (p.time === '00:00') {
-        unknown.push({ id: r.id, k, day: p.day, from: f[key] });
-      } else {
-        if (!known.has(k)) known.set(k, new Set());
-        known.get(k).add(p.time);
+      const ap = airportKey(f[airport]);
+      people.push({ id: r.id, k, day: p.day, when: f[key], time: p.time, ap, apRaw: f[airport] });
+      if (p.time !== '00:00') {
+        if (!times.has(k)) times.set(k, new Set());
+        times.get(k).add(p.time);
+      }
+      if (ap) {
+        if (!airports.has(k)) airports.set(k, new Set());
+        airports.get(k).add(ap);
       }
     }
-    for (const u of unknown) {
-      const times = known.get(u.k);
-      if (!times || times.size !== 1) continue;
-      const [t] = times;
-      out.push({ id: u.id, col, key, from: u.from, to: `${u.day}T${t}:00.000` });
+    for (const u of people) {
+      if (u.time === '00:00') {
+        const ts = times.get(u.k);
+        if (ts && ts.size === 1) {
+          const [t] = ts;
+          out.push({ id: u.id, col, field: key, from: u.when, to: `${u.day}T${t}:00.000` });
+        }
+      }
+      if (!u.ap) {
+        const as = airports.get(u.k);
+        if (as && as.size === 1) {
+          const [a] = as;
+          out.push({ id: u.id, col, field: airport, from: u.apRaw ?? null, to: a });
+        }
+      }
     }
   }
+
   return out;
 }
-

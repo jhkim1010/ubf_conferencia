@@ -1,7 +1,7 @@
 // 같은 편끼리 비행 시각 채우기 — 편명 열쇠와 채울 것 정하기
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { flightKey, planSameFlightFill } from '../src/services/same_flight_plan.js';
+import { airportKey, flightKey, planSameFlightFill } from '../src/services/same_flight_plan.js';
 
 describe('flightKey', () => {
   test('표기가 달라도 같은 편이면 같은 열쇠', () => {
@@ -29,7 +29,7 @@ describe('planSameFlightFill', () => {
       { id: 'b', arrival_flight: arr('LATAM - LA477', '2027-01-20T00:00:00.000') },
     ]);
     assert.deepEqual(plan, [{
-      id: 'b', col: 'arrival_flight', key: 'scheduled_arrival',
+      id: 'b', col: 'arrival_flight', field: 'scheduled_arrival',
       from: '2027-01-20T00:00:00.000', to: '2027-01-20T18:35:00.000',
     }]);
   });
@@ -62,5 +62,49 @@ describe('planSameFlightFill', () => {
       { id: 'c', arrival_flight: arr('LA477', 'mañana') },
       { id: 'd', arrival_flight: null },
     ]), []);
+  });
+});
+
+describe('공항 채우기', () => {
+  const a = (no, when, ap) => ({ flight_no: no, scheduled_arrival: when, arrival_airport: ap });
+  test('공항 이름은 코드로 모은다', () => {
+    assert.equal(airportKey('Buenos aires EZE'), 'EZE');
+    assert.equal(airportKey('MINISTRO PISTARINI EZEIZA'), 'EZE');
+    assert.equal(airportKey('Aeroparque'), 'AEP');
+    assert.equal(airportKey(''), null);
+    assert.equal(airportKey('  '), null);
+  });
+  test('같은 편·같은 날 사람들의 공항이 하나면 빈 공항을 채운다(조 스테반)', () => {
+    const plan = planSameFlightFill([
+      { id: 'paulina', arrival_flight: a('OB708', '2027-01-20T13:55:00.000', 'EZE') },
+      { id: 'esteban', arrival_flight: a('OB 708', '2027-01-20T13:55:00.000', '') },
+    ]);
+    assert.deepEqual(plan, [{ id: 'esteban', col: 'arrival_flight', field: 'arrival_airport', from: '', to: 'EZE' }]);
+  });
+  test('표기만 다른 같은 공항은 하나로 본다', () => {
+    const plan = planSameFlightFill([
+      { id: 'x', arrival_flight: a('OB708', '2027-01-20T13:55', 'Buenos aires EZE') },
+      { id: 'y', arrival_flight: a('OB708', '2027-01-20T13:55', 'EZEIZA') },
+      { id: 'z', arrival_flight: a('OB708', '2027-01-20T13:55', null) },
+    ]);
+    assert.deepEqual(plan.map((p) => [p.id, p.to]), [['z', 'EZE']]);
+  });
+  test('공항이 엇갈리거나 날짜가 다르면 채우지 않는다', () => {
+    assert.deepEqual(planSameFlightFill([
+      { id: 'x', arrival_flight: a('LA477', '2027-01-20T18:35', 'EZE') },
+      { id: 'y', arrival_flight: a('LA477', '2027-01-20T18:35', 'AEP') },
+      { id: 'z', arrival_flight: a('LA477', '2027-01-20T18:35', '') },
+      { id: 'w', arrival_flight: a('LA477', '2027-01-21T18:35', '') },
+    ]), []);
+  });
+  test('시각과 공항을 함께 채울 수 있다', () => {
+    const plan = planSameFlightFill([
+      { id: 'x', arrival_flight: a('OB708', '2027-01-20T13:55', 'EZE') },
+      { id: 'y', arrival_flight: a('OB708', '2027-01-20T00:00:00.000', '') },
+    ]);
+    assert.deepEqual(plan.map((p) => [p.id, p.field, p.to]), [
+      ['y', 'scheduled_arrival', '2027-01-20T13:55:00.000'],
+      ['y', 'arrival_airport', 'EZE'],
+    ]);
   });
 });
