@@ -11,6 +11,7 @@ import { cancelRegistration, logCancelEvent } from '../services/registration_can
 import { normalizeCancelReason, normalizeCancelReasonCode } from '../services/cancel_reason.js';
 import { coverOf } from '../services/companion_cover.js';
 import { normalizeTourFlights } from '../services/tour_flights.js';
+import { fillSameFlightLater } from '../services/same_flight_fill.js';
 
 const router = Router();
 
@@ -485,6 +486,10 @@ router.put('/:programId/me', requireAuth, async (req, res) => {
     if (await coverOf(registration.id)) {
       await sql`UPDATE registrations SET total_cost = 0 WHERE id = ${registration.id}`;
     }
+
+    // 같은 편으로 오는 사람끼리 시각을 맞춘다 — 이 사람이 시각을 적었으면
+    // 같은 편의 "시각 미정" 이 채워지고, 모르면 이 사람이 채워진다.
+    fillSameFlightLater(req.params.programId);
 
     res.json({ id: registration.id });
   } catch (err) {

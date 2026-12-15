@@ -8,6 +8,7 @@ import {
   jointCompanionForeign,
   jointCompanionHeadcount,
 } from '../services/companion_cover.js';
+import { fillSameFlightLater } from '../services/same_flight_fill.js';
 import { noteAdminEdit } from '../services/edit_mail.js';
 import { planTravelEdit } from '../services/travel_edit.js';
 import { normalizeTourFlights, tourMovements } from '../services/tour_flights.js';
@@ -1662,6 +1663,8 @@ router.patch(
       if (!out) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
       // 본인에게 메일로 알린다 — 몇 분 모았다가 한 통(services/edit_mail.js).
       noteAdminEdit(registrationId, 'travel', req.user.userId);
+      // 같은 편으로 오는 사람들의 "시각 미정" 을 이 시각으로 채운다.
+      fillSameFlightLater(programId);
       res.json(out);
     } catch (err) {
       console.error('비행·숙박 수정 오류:', err);
