@@ -62,7 +62,8 @@ class SplitBoard extends StatelessWidget {
             // 왼쪽은 고정 폭이다. 비율로 두면 넓은 화면에서 이름 몇 개 때문에
             // 절반이 비어 버린다.
             SizedBox(
-              width: box.maxWidth < 1200 ? 320 : 380,
+              // 예전 폭(320·380)의 2/3 로 줄였다(2026-12).
+              width: box.maxWidth < 1200 ? 216 : 256,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 24),
                 children: [left],

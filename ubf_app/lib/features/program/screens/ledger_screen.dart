@@ -96,8 +96,9 @@ class LedgerScreen extends ConsumerWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 옆 패널은 예전 폭의 2/3 로 줄였다(2026-12).
                   SizedBox(
-                    width: box.maxWidth < 1200 ? 320 : 380,
+                    width: box.maxWidth < 1200 ? 216 : 256,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 12, 8, 24),
                       child: summary,

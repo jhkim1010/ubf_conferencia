@@ -1548,15 +1548,16 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 왼쪽은 오른쪽의 절반 폭.
+                      // 왼쪽은 전체의 2/9 — 예전(1/3)의 2/3 로 줄였다(2026-12).
+                      // 셈은 좁아도 읽히고, 표가 넓어야 칸이 덜 잘린다.
                       Expanded(
-                        flex: 1,
+                        flex: 2,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 8, 16),
                           child: panel,
                         ),
                       ),
-                      Expanded(flex: 2, child: table),
+                      Expanded(flex: 7, child: table),
                     ],
                   ),
                 )

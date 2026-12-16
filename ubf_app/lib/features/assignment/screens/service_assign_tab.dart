@@ -71,7 +71,8 @@ class ServiceAssignTab extends ConsumerWidget {
               children: [
                 // 왼쪽: 자원한 사람. 넓은 화면에서는 접어 둘 이유가 없다.
                 SizedBox(
-                  width: box.maxWidth < 1200 ? 340 : 400,
+                  // 예전 폭(340·400)의 2/3 로 줄였다(2026-12).
+                  width: box.maxWidth < 1200 ? 228 : 268,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(12, 12, 6, 24),
                     children: [

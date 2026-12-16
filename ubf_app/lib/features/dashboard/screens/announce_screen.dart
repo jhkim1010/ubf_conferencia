@@ -206,8 +206,9 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
                       child: compose,
                     ),
                   ),
+                  // 옆 패널은 예전 폭의 2/3 로 줄였다(2026-12).
                   SizedBox(
-                    width: box.maxWidth < 1200 ? 360 : 400,
+                    width: box.maxWidth < 1200 ? 240 : 268,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(12, 24, 24, 24),
                       child: past,
