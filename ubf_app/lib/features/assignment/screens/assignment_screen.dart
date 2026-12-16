@@ -222,9 +222,20 @@ class _RoomsAssignTab extends ConsumerWidget {
             icon: const Icon(Icons.auto_awesome),
             label: Text(l10n.asnAutoAssign),
           ),
-          left: _UnassignedCard(
-            people: unassigned,
-            onTap: (p) => _pickRoom(context, ref, rooms, p, refresh),
+          left: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _RoomDemandCard(
+                demand: (data['demand'] as Map?)?.cast<String, dynamic>(),
+                rooms: rooms,
+              ),
+              const SizedBox(height: 8),
+              _UnassignedCard(
+                people: unassigned,
+                onTap: (p) => _pickRoom(context, ref, rooms, p, refresh),
+              ),
+            ],
           ),
           right: [
             for (final room in rooms) _roomCard(context, ref, room, refresh),
@@ -672,6 +683,70 @@ class _GroupsAssignTab extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+// ── 방 수요 카드 ──────────────────────────────────────────────
+/// 부부실이 필요한 사람·일반실에 드는 사람(서버 room_demand.js)과, 만들어 둔
+/// 부부실·가족실 수. 방을 몇 개 더 만들지 담당자가 여기서 정한다.
+/// 부부·가족실 자리가 모자라면 그것도 말해 준다 — 모자란 채로 자동 배정을
+/// 돌리면 남는 쌍은 배정되지 않고 남는다.
+class _RoomDemandCard extends StatelessWidget {
+  final Map<String, dynamic>? demand;
+  final List<Map<String, dynamic>> rooms;
+  const _RoomDemandCard({required this.demand, required this.rooms});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    int n(String k) => (demand?[k] as num?)?.toInt() ?? 0;
+    int count(String type) => rooms.where((r) => r['room_type'] == type).length;
+    int beds(String type) => rooms
+        .where((r) => r['room_type'] == type)
+        .fold(0, (s, r) => s + ((r['capacity'] as num?)?.toInt() ?? 0));
+    final couplePeople = n('couplePeople');
+    final short = couplePeople - beds('couple') - beds('family');
+    const style = TextStyle(fontSize: 12);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey[50],
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (demand != null) ...[
+            Text(
+              l10n.asnDemandCouple(couplePeople, n('coupleUnits')),
+              style: style.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(l10n.asnDemandDorm(n('dormPeople')), style: style),
+            const Divider(height: 14),
+          ],
+          Text(
+            l10n.asnCoupleRoomCount(count('couple'), beds('couple')),
+            style: style,
+          ),
+          if (count('family') > 0)
+            Text(
+              l10n.asnFamilyRoomCount(count('family'), beds('family')),
+              style: style,
+            ),
+          if (demand != null && short > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.asnMixedShort(short),
+              style: style.copyWith(
+                color: Colors.red[700],
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

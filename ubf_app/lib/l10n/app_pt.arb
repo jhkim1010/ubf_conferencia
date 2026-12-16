@@ -1559,5 +1559,10 @@
   "carePickupHint": "Quem vai ao aeroporto",
   "careLodgingHint": "Hotel, casa de família, local do retiro…",
   "careSaveFailed": "Não foi possível salvar. Tente novamente.",
-  "rosterCompanionOf": "acompanha {name}"
+  "rosterCompanionOf": "acompanha {name}",
+  "asnDemandCouple": "Quarto de casal/família: {people} pessoas ({units} famílias)",
+  "asnDemandDorm": "Quarto compartilhado: {people} pessoas",
+  "asnCoupleRoomCount": "Quartos de casal: {count} ({beds} camas)",
+  "asnFamilyRoomCount": "Quartos de família: {count} ({beds} camas)",
+  "asnMixedShort": "Faltam {beds} camas de casal/família"
 }

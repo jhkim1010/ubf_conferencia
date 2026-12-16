@@ -18,6 +18,7 @@ import {
   separateFamilyEdges,
 } from '../services/room_occupant.js';
 import { loadCoverMap } from '../services/companion_cover.js';
+import { roomDemand } from '../services/room_demand.js';
 import { rolesOf } from '../services/service_roles.js';
 
 const router = Router();
@@ -241,14 +242,42 @@ router.get('/:programId/rooms', requireAuth, requireProgramAdmin, requireScope('
       if (room) room.members.push(asMember(c));
       else loose.push(asMember(c));
     }
+    const separateFamily = await loadSeparateFamilyEdges(programId);
+    // 부부·가족실이 필요한 사람과 일반실에 드는 사람(room_demand.js).
+    // 배정 여부와 상관없이 전체를 센다 — 방을 몇 개 만들지 정하는 숫자다.
+    const everyone = await sql`
+      SELECT r.id, r.gender,
+             COALESCE((
+               SELECT json_agg(json_build_object('gender', c.gender))
+                 FROM companions c
+                WHERE c.registration_id = r.id
+                  AND c.registers_separately = false
+                  AND c.shares_room = true
+             ), '[]'::json) AS companions
+        FROM registrations r
+       WHERE r.program_id = ${programId}
+         AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+    `;
+    const demand = roomDemand({
+      people: [
+        ...everyone.filter((p) => !roomCovered.has(p.id)),
+        ...separate.map((c) => ({
+          id: companionOccupantId(c.id),
+          gender: c.gender,
+          companions: [],
+        })),
+      ],
+      familyEdges: [...(await loadFamilyEdges(programId)), ...separateFamily],
+    });
     res.json({
       rooms,
+      demand,
       unassigned: [
         ...(await withBuddies(
           programId,
           unassigned.filter((u) => !roomCovered.has(u.registrationId)),
           'roommate',
-          await loadSeparateFamilyEdges(programId),
+          separateFamily,
         )),
         ...loose.map((m) => ({ ...m, withIds: [] })),
       ],

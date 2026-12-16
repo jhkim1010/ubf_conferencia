@@ -5189,4 +5189,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String rosterCompanionOf(String name) {
     return '$name의 동반';
   }
+
+  @override
+  String asnDemandCouple(int people, int units) {
+    return '부부실 요청 $people명 ($units가정)';
+  }
+
+  @override
+  String asnDemandDorm(int people) {
+    return '일반실 $people명';
+  }
+
+  @override
+  String asnCoupleRoomCount(int count, int beds) {
+    return '부부실 $count개 ($beds석)';
+  }
+
+  @override
+  String asnFamilyRoomCount(int count, int beds) {
+    return '가족실 $count개 ($beds석)';
+  }
+
+  @override
+  String asnMixedShort(int beds) {
+    return '부부·가족실 자리 $beds석 부족';
+  }
 }

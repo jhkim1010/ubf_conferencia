@@ -3351,5 +3351,15 @@
     "placeholders": {
       "name": {"type": "String"}
     }
-  }
+  },
+  "asnDemandCouple": "Couple/family room: {people} people ({units} households)",
+  "@asnDemandCouple": {"placeholders": {"people": {"type": "int"}, "units": {"type": "int"}}},
+  "asnDemandDorm": "Shared room: {people} people",
+  "@asnDemandDorm": {"placeholders": {"people": {"type": "int"}}},
+  "asnCoupleRoomCount": "Couple rooms: {count} ({beds} beds)",
+  "@asnCoupleRoomCount": {"placeholders": {"count": {"type": "int"}, "beds": {"type": "int"}}},
+  "asnFamilyRoomCount": "Family rooms: {count} ({beds} beds)",
+  "@asnFamilyRoomCount": {"placeholders": {"count": {"type": "int"}, "beds": {"type": "int"}}},
+  "asnMixedShort": "{beds} couple/family beds short",
+  "@asnMixedShort": {"placeholders": {"beds": {"type": "int"}}}
 }

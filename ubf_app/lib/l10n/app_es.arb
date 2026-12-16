@@ -1573,5 +1573,10 @@
   "carePickupHint": "Quién va al aeropuerto",
   "careLodgingHint": "Hotel, casa de familia, sede del retiro…",
   "careSaveFailed": "No se pudo guardar. Inténtelo de nuevo.",
-  "rosterCompanionOf": "acompaña a {name}"
+  "rosterCompanionOf": "acompaña a {name}",
+  "asnDemandCouple": "Habitación matrimonial/familiar: {people} personas ({units} familias)",
+  "asnDemandDorm": "Habitación compartida: {people} personas",
+  "asnCoupleRoomCount": "Habitaciones matrimoniales: {count} ({beds} camas)",
+  "asnFamilyRoomCount": "Habitaciones familiares: {count} ({beds} camas)",
+  "asnMixedShort": "Faltan {beds} camas matrimoniales/familiares"
 }

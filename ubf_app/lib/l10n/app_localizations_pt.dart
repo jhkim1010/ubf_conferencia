@@ -5315,4 +5315,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String rosterCompanionOf(String name) {
     return 'acompanha $name';
   }
+
+  @override
+  String asnDemandCouple(int people, int units) {
+    return 'Quarto de casal/família: $people pessoas ($units famílias)';
+  }
+
+  @override
+  String asnDemandDorm(int people) {
+    return 'Quarto compartilhado: $people pessoas';
+  }
+
+  @override
+  String asnCoupleRoomCount(int count, int beds) {
+    return 'Quartos de casal: $count ($beds camas)';
+  }
+
+  @override
+  String asnFamilyRoomCount(int count, int beds) {
+    return 'Quartos de família: $count ($beds camas)';
+  }
+
+  @override
+  String asnMixedShort(int beds) {
+    return 'Faltam $beds camas de casal/família';
+  }
 }

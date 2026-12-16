@@ -9461,6 +9461,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'with {name}'**
   String rosterCompanionOf(String name);
+
+  /// No description provided for @asnDemandCouple.
+  ///
+  /// In en, this message translates to:
+  /// **'Couple/family room: {people} people ({units} households)'**
+  String asnDemandCouple(int people, int units);
+
+  /// No description provided for @asnDemandDorm.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared room: {people} people'**
+  String asnDemandDorm(int people);
+
+  /// No description provided for @asnCoupleRoomCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Couple rooms: {count} ({beds} beds)'**
+  String asnCoupleRoomCount(int count, int beds);
+
+  /// No description provided for @asnFamilyRoomCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Family rooms: {count} ({beds} beds)'**
+  String asnFamilyRoomCount(int count, int beds);
+
+  /// No description provided for @asnMixedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{beds} couple/family beds short'**
+  String asnMixedShort(int beds);
 }
 
 class _AppLocalizationsDelegate
