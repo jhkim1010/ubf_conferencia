@@ -9491,6 +9491,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{beds} couple/family beds short'**
   String asnMixedShort(int beds);
+
+  /// No description provided for @colGreeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcomed by'**
+  String get colGreeter;
+
+  /// No description provided for @colPickupBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup by'**
+  String get colPickupBy;
+
+  /// No description provided for @colAfterLodging.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodging after retreat'**
+  String get colAfterLodging;
+
+  /// No description provided for @careTapToWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to write'**
+  String get careTapToWrite;
 }
 
 class _AppLocalizationsDelegate

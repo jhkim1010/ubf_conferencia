@@ -5214,4 +5214,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String asnMixedShort(int beds) {
     return '부부·가족실 자리 $beds석 부족';
   }
+
+  @override
+  String get colGreeter => '맞이';
+
+  @override
+  String get colPickupBy => '픽업';
+
+  @override
+  String get colAfterLodging => '수양회 이후 숙소';
+
+  @override
+  String get careTapToWrite => '눌러서 적기';
 }

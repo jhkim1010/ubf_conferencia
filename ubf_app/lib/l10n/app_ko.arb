@@ -1578,5 +1578,9 @@
   "asnDemandDorm": "일반실 {people}명",
   "asnCoupleRoomCount": "부부실 {count}개 ({beds}석)",
   "asnFamilyRoomCount": "가족실 {count}개 ({beds}석)",
-  "asnMixedShort": "부부·가족실 자리 {beds}석 부족"
+  "asnMixedShort": "부부·가족실 자리 {beds}석 부족",
+  "colGreeter": "맞이",
+  "colPickupBy": "픽업",
+  "colAfterLodging": "수양회 이후 숙소",
+  "careTapToWrite": "눌러서 적기"
 }

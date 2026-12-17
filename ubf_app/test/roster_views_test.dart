@@ -282,23 +282,48 @@ void main() {
     expect(colorOf(find.textContaining('Paulo').first), isNot(red));
   });
 
-  testWidgets('도착 표에만 마중·숙소 칸이 있고, 적은 것이 보인다', (tester) async {
+  testWidgets('도착 표에만 맞이·픽업·수양회 이후 숙소 칸이 있고, 그 자리에서 적는다', (tester) async {
     final people = [
       {
         ..._people[0],
+        'arrival_greeter': 'Ana',
         'arrival_pickup_by': 'Juan',
-        'arrival_lodging': 'Hotel Sol',
+        'after_retreat_lodging': 'Hotel Sol',
       },
       ..._people.skip(1),
     ];
     await _open(tester, RosterView.arrival, people: people);
-    expect(find.text('마중 · 숙소'), findsOneWidget);
-    // 동반자 Rita 의 줄도 가족의 마중·숙소를 함께 보인다.
-    expect(find.text('마중 Juan\n숙소 Hotel Sol'), findsNWidgets(2));
-    // 연필 단추가 줄마다 있다 — 아직 안 적은 사람(Carlos)도 눌러 적는다.
-    expect(find.byIcon(Icons.edit), findsNWidgets(3));
+    expect(find.text('맞이'), findsOneWidget);
+    expect(find.text('픽업'), findsOneWidget);
+    expect(find.text('수양회 이후 숙소'), findsOneWidget);
+    // 동반자 Rita 의 줄도 가족의 것을 함께 보인다.
+    expect(find.text('Ana'), findsNWidgets(2));
+    expect(find.text('Juan'), findsNWidgets(2));
+    expect(find.text('Hotel Sol'), findsNWidgets(2));
+    // 아직 안 적은 Carlos 는 세 칸 모두 "눌러서 적기".
+    expect(find.text('눌러서 적기'), findsNWidgets(3));
+
+    // 누르면 편집 창이 아니라 그 칸이 글칸이 된다.
+    final field = find.descendant(
+      of: find.byType(DataTable),
+      matching: find.byType(TextField),
+    );
+    expect(field, findsNothing);
+    await tester.ensureVisible(find.text('Juan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Juan').first);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.widget<TextField>(field).controller!.text, 'Juan');
+    // 바꾸지 않고 Enter — 저장 없이 닫힌다.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+
     await _tapView(tester, '출발');
-    expect(find.text('마중 · 숙소'), findsNothing);
+    expect(find.text('맞이'), findsNothing);
+    expect(find.text('수양회 이후 숙소'), findsNothing);
   });
 
   testWidgets('함께 등록한 가족은 각자 한 줄 — 돈·취소는 등록한 사람 줄에만', (tester) async {

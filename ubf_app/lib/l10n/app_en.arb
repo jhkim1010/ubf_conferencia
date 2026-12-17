@@ -3361,5 +3361,9 @@
   "asnFamilyRoomCount": "Family rooms: {count} ({beds} beds)",
   "@asnFamilyRoomCount": {"placeholders": {"count": {"type": "int"}, "beds": {"type": "int"}}},
   "asnMixedShort": "{beds} couple/family beds short",
-  "@asnMixedShort": {"placeholders": {"beds": {"type": "int"}}}
+  "@asnMixedShort": {"placeholders": {"beds": {"type": "int"}}},
+  "colGreeter": "Welcomed by",
+  "colPickupBy": "Pickup by",
+  "colAfterLodging": "Lodging after retreat",
+  "careTapToWrite": "Tap to write"
 }

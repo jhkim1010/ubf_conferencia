@@ -5326,4 +5326,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String asnMixedShort(int beds) {
     return '$beds couple/family beds short';
   }
+
+  @override
+  String get colGreeter => 'Welcomed by';
+
+  @override
+  String get colPickupBy => 'Pickup by';
+
+  @override
+  String get colAfterLodging => 'Lodging after retreat';
+
+  @override
+  String get careTapToWrite => 'Tap to write';
 }

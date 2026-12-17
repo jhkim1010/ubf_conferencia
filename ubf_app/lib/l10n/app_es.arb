@@ -1578,5 +1578,9 @@
   "asnDemandDorm": "Habitación compartida: {people} personas",
   "asnCoupleRoomCount": "Habitaciones matrimoniales: {count} ({beds} camas)",
   "asnFamilyRoomCount": "Habitaciones familiares: {count} ({beds} camas)",
-  "asnMixedShort": "Faltan {beds} camas matrimoniales/familiares"
+  "asnMixedShort": "Faltan {beds} camas matrimoniales/familiares",
+  "colGreeter": "Recibe",
+  "colPickupBy": "Lo busca",
+  "colAfterLodging": "Alojamiento después del retiro",
+  "careTapToWrite": "Toque para escribir"
 }

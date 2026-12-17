@@ -1335,6 +1335,7 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         r.needs_pickup, r.service_declined,
         -- 도착 마중·숙소(086). 담당자가 도착 표에서 적는다.
         r.arrival_pickup_by, r.arrival_lodging,
+        r.arrival_greeter, r.after_retreat_lodging,
         -- 수양회 전후 숙박(028). 담당자가 호텔에 방을 잡으려면 등급과 박수를
         -- 함께 봐야 한다.
         r.hotel_option_key, r.hotel_nights_before, r.hotel_nights_after,
@@ -1673,10 +1674,18 @@ router.patch(
   },
 );
 
-// PATCH /programs/:id/registrations/:registrationId/arrival-care — 도착 마중·숙소(086)
+// PATCH /programs/:id/registrations/:registrationId/arrival-care
+//   도착 표의 맞이·픽업·수양회 이후 숙소(086·087)
 //
 // 담당자끼리 나누는 준비 메모라 본인에게 메일을 보내지 않는다. 넣은 칸만
-// 바뀌고, 빈 글은 "아직 안 정함" 으로 지운다.
+// 바뀌고, 빈 글은 "아직 안 정함" 으로 지운다. 표에서 칸 하나씩 고치므로
+// 한 번에 한 칸만 와도 된다.
+const CARE_FIELDS = {
+  greeter: 'arrival_greeter',
+  pickupBy: 'arrival_pickup_by',
+  lodging: 'arrival_lodging',
+  afterLodging: 'after_retreat_lodging',
+};
 router.patch(
   '/:id/registrations/:registrationId/arrival-care',
   requireAuth,
@@ -1692,25 +1701,34 @@ router.patch(
       return t === '' ? null : t;
     };
     const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
-    const pickup = has('pickupBy') ? clean(body.pickupBy) : undefined;
-    const lodging = has('lodging') ? clean(body.lodging) : undefined;
-    if (pickup === undefined && lodging === undefined) {
+    const val = {};
+    for (const k of Object.keys(CARE_FIELDS)) {
+      val[k] = has(k) ? clean(body[k]) : undefined;
+    }
+    if (Object.values(val).every((v) => v === undefined)) {
       return res.status(400).json({ error: '바꿀 값이 없습니다' });
     }
+    // 컬럼 이름은 보간할 수 없으므로 칸마다 CASE 로 적는다.
+    const set = (k) => val[k] !== undefined;
     try {
       const [row] = await sql`
         UPDATE registrations SET
-          arrival_pickup_by = CASE WHEN ${pickup !== undefined} THEN ${pickup ?? null}::text
+          arrival_greeter = CASE WHEN ${set('greeter')} THEN ${val.greeter ?? null}::text
+                                 ELSE arrival_greeter END,
+          arrival_pickup_by = CASE WHEN ${set('pickupBy')} THEN ${val.pickupBy ?? null}::text
                                    ELSE arrival_pickup_by END,
-          arrival_lodging   = CASE WHEN ${lodging !== undefined} THEN ${lodging ?? null}::text
-                                   ELSE arrival_lodging END
+          arrival_lodging = CASE WHEN ${set('lodging')} THEN ${val.lodging ?? null}::text
+                                 ELSE arrival_lodging END,
+          after_retreat_lodging = CASE WHEN ${set('afterLodging')} THEN ${val.afterLodging ?? null}::text
+                                       ELSE after_retreat_lodging END
          WHERE id = ${registrationId} AND program_id = ${programId}
-        RETURNING id, arrival_pickup_by, arrival_lodging
+        RETURNING id, arrival_greeter, arrival_pickup_by, arrival_lodging,
+                  after_retreat_lodging
       `;
       if (!row) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
       res.json(row);
     } catch (err) {
-      console.error('도착 마중·숙소 수정 오류:', err);
+      console.error('도착 맞이·픽업·숙소 수정 오류:', err);
       res.status(500).json({ error: '서버 오류' });
     }
   },

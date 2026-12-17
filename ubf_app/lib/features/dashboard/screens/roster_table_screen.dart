@@ -441,17 +441,17 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       },
     if (_isFlight) _genderAgeCol(l10n),
     // 인원 칸은 없앴다(2026-12). 이제 한 줄이 한 사람이라 늘 1 이다.
-    // 누가 마중하고 어디서 재우나(086). 도착 표에만 둔다 — 담당자가 칸을
-    // 눌러 적는다. 아직 안 정한 사람이 위로 모이게 빈 값을 앞에 둔다.
+    // 맞이·픽업·수양회 이후 숙소(086·087). 도착 표에만 둔다 — 담당자가
+    // 칸을 눌러 그 자리에서 적는다. 아직 안 정한 사람이 위로 모이게 빈
+    // 값을 앞에 둔다.
     if (_view == RosterView.arrival)
-      (
-        id: 'care',
-        width: 260,
-        header: l10n.colArrivalCare,
-        sortKey: (r) =>
-            '${r['arrival_pickup_by'] ?? ''}|${r['arrival_lodging'] ?? ''}'
-                .toLowerCase(),
-      ),
+      for (final f in _careFields)
+        (
+          id: f.col,
+          width: 170,
+          header: f.header(l10n),
+          sortKey: (r) => '${_src(r)[f.col] ?? ''}'.toLowerCase(),
+        ),
     // 숙박비는 참가비와 섞지 않는다 — 호텔에 따로 내는 돈이라
     // 합계에 더해 두면 담당자가 받을 금액을 잘못 세게 된다.
     if (_view == RosterView.payments)
@@ -516,7 +516,19 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
     RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
-    RosterView.arrival => [0.5, 2.2, 1.2, 1.3, 1.0, 0.8, 1.4, 0.9, 2.0],
+    RosterView.arrival => [
+      0.5,
+      2.0,
+      1.1,
+      1.2,
+      1.0,
+      0.8,
+      1.3,
+      0.9,
+      1.2,
+      1.2,
+      1.4,
+    ],
     RosterView.departure => [0.5, 2.3, 1.3, 1.4, 1.1, 0.9, 1.6, 1.0],
   };
 
@@ -643,7 +655,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ],
           last(data[i]),
           if (_isFlight) genderAge(data[i]),
-          if (_view == RosterView.arrival) _careCell(l10n, data[i]),
+          if (_view == RosterView.arrival)
+            for (final f in _careFields) '${_src(data[i])[f.col] ?? ''}',
           if (_view == RosterView.all) _payCell(l10n, data[i], currency),
           if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
@@ -675,79 +688,29 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     return '$bible ($legal)';
   }
 
-  /// 마중·숙소 한 칸(086): "마중 Juan · 숙소 Hotel X". 정하지 않은 쪽은 뺀다.
-  String _careCell(AppLocalizations l10n, Map<String, dynamic> r) {
-    final pickup = '${r['arrival_pickup_by'] ?? ''}'.trim();
-    final lodging = '${r['arrival_lodging'] ?? ''}'.trim();
-    return [
-      if (pickup.isNotEmpty) '${l10n.carePickupBy} $pickup',
-      if (lodging.isNotEmpty) '${l10n.careLodging} $lodging',
-    ].join('\n');
-  }
-
-  /// 한 사람의 마중·숙소를 적는다(086).
-  Future<void> _editCare(Map<String, dynamic> reg) async {
+  /// 맞이·픽업·수양회 이후 숙소 한 칸을 저장한다(086·087).
+  ///
+  /// 표를 다시 받아 오지 않고 들고 있는 등록에 바로 적는다 — 다시 받으면
+  /// 표가 처음부터 다시 그려져 다음 칸으로 넘어가던 손이 끊긴다.
+  /// 동반자 줄에서 적어도 등록한 사람의 것에 적힌다(함께 도착한다).
+  Future<bool> _saveCare(
+    Map<String, dynamic> line,
+    _CareField f,
+    String value,
+  ) async {
+    final reg = _src(line);
     final l10n = AppLocalizations.of(context)!;
-    final pickup = TextEditingController(
-      text: '${reg['arrival_pickup_by'] ?? ''}',
-    );
-    final lodging = TextEditingController(
-      text: '${reg['arrival_lodging'] ?? ''}',
-    );
-    final name = [
-      '${reg['bible_name'] ?? ''}'.trim(),
-      '${reg['real_name'] ?? ''}'.trim(),
-    ].where((e) => e.isNotEmpty).join(' / ');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.careEditTitle(name)),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: pickup,
-                autofocus: true,
-                maxLength: 200,
-                decoration: InputDecoration(
-                  labelText: l10n.carePickupBy,
-                  hintText: l10n.carePickupHint,
-                ),
-              ),
-              TextField(
-                controller: lodging,
-                maxLength: 200,
-                decoration: InputDecoration(
-                  labelText: l10n.careLodging,
-                  hintText: l10n.careLodgingHint,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.actionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.actionSave),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
     try {
       await ApiClient.updateArrivalCare(
         widget.programId,
         reg['id'] as String,
-        pickupBy: pickup.text,
-        lodging: lodging.text,
+        greeter: f.api == 'greeter' ? value : null,
+        pickupBy: f.api == 'pickupBy' ? value : null,
+        afterLodging: f.api == 'afterLodging' ? value : null,
       );
-      ref.invalidate(programRegistrationsProvider(widget.programId));
+      final t = value.trim();
+      setState(() => reg[f.col] = t.isEmpty ? null : t);
+      return true;
     } on ApiException catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -757,6 +720,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ),
         );
       }
+      return false;
     }
   }
 
@@ -1802,36 +1766,47 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         ),
                       ),
                       for (var ci = 0; ci < rows[ri].length; ci++)
-                        DataCell(
-                          // 마중·숙소 칸은 누르면 그 자리에서 적는다(086).
-                          // 줄을 누르면 열리는 편집 창까지 갈 일이 아니다.
-                          onTap: cols[ci].id == 'care'
-                              ? () => _editCare(_src(data[ri]))
-                              : null,
-                          showEditIcon: cols[ci].id == 'care',
-                          SizedBox(
-                            width: widths[ci],
-                            child: Text(
-                              rows[ri][ci],
-                              // 줄 높이를 고정했으니 세 줄로 접히면 잘린다.
-                              // 두 줄까지 두고 그 뒤는 말줄임으로 끝낸다 —
-                              // 잘린 글자보다 "…" 가 낫다.
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              // 표는 샀는데 시각을 모르는 사람은 빨갛게.
-                              // "시각 미정" 칸은 굵게 해 무엇이 빠졌는지 보인다.
-                              style: _ticketNoTime(data[ri])
-                                  ? TextStyle(
-                                      fontSize: 15,
-                                      color: Colors.red.shade700,
-                                      fontWeight: cols[ci].id == 'legTime'
-                                          ? FontWeight.w700
-                                          : null,
-                                    )
-                                  : const TextStyle(fontSize: 15),
+                        if (_careOf(cols[ci].id) case final f?)
+                          // 맞이·픽업·숙소 칸은 누르면 그 자리에서 적는다
+                          // (086·087). 편집 창까지 갈 일이 아니다.
+                          DataCell(
+                            SizedBox(
+                              width: widths[ci],
+                              child: _InlineCareCell(
+                                key: ValueKey(
+                                  '${_src(data[ri])['id']}|${f.col}',
+                                ),
+                                value: rows[ri][ci],
+                                hint: l10n.careTapToWrite,
+                                onSave: (v) => _saveCare(data[ri], f, v),
+                              ),
+                            ),
+                          )
+                        else
+                          DataCell(
+                            SizedBox(
+                              width: widths[ci],
+                              child: Text(
+                                rows[ri][ci],
+                                // 줄 높이를 고정했으니 세 줄로 접히면 잘린다.
+                                // 두 줄까지 두고 그 뒤는 말줄임으로 끝낸다 —
+                                // 잘린 글자보다 "…" 가 낫다.
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                // 표는 샀는데 시각을 모르는 사람은 빨갛게.
+                                // "시각 미정" 칸은 굵게 해 무엇이 빠졌는지 보인다.
+                                style: _ticketNoTime(data[ri])
+                                    ? TextStyle(
+                                        fontSize: 15,
+                                        color: Colors.red.shade700,
+                                        fontWeight: cols[ci].id == 'legTime'
+                                            ? FontWeight.w700
+                                            : null,
+                                      )
+                                    : const TextStyle(fontSize: 15),
+                              ),
                             ),
                           ),
-                        ),
                     ],
                   ),
               ],
@@ -2434,6 +2409,142 @@ class _ArrivalSummary extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 도착 표에서 그 자리에서 적는 칸(086·087).
+typedef _CareField = ({
+  String col,
+  String api,
+  String Function(AppLocalizations) header,
+});
+
+final List<_CareField> _careFields = [
+  (col: 'arrival_greeter', api: 'greeter', header: (l) => l.colGreeter),
+  (col: 'arrival_pickup_by', api: 'pickupBy', header: (l) => l.colPickupBy),
+  (
+    col: 'after_retreat_lodging',
+    api: 'afterLodging',
+    header: (l) => l.colAfterLodging,
+  ),
+];
+
+_CareField? _careOf(String colId) {
+  for (final f in _careFields) {
+    if (f.col == colId) return f;
+  }
+  return null;
+}
+
+/// 누르면 글칸이 되고, Enter 나 다른 곳을 누르면 저장한다. Esc 는 취소.
+///
+/// 줄을 누르면 편집 창이 열리는데, 이 칸은 그 누름을 가로챈다 — 적으려고
+/// 누른 사람에게 창이 뜨면 안 된다.
+class _InlineCareCell extends StatefulWidget {
+  final String value;
+  final String hint;
+  final Future<bool> Function(String) onSave;
+  const _InlineCareCell({
+    super.key,
+    required this.value,
+    required this.hint,
+    required this.onSave,
+  });
+
+  @override
+  State<_InlineCareCell> createState() => _InlineCareCellState();
+}
+
+class _InlineCareCellState extends State<_InlineCareCell> {
+  bool _editing = false;
+  bool _saving = false;
+  final _ctl = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus && _editing) _commit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    _ctl.text = widget.value;
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+  }
+
+  Future<void> _commit() async {
+    if (!_editing || _saving) return;
+    final v = _ctl.text.trim();
+    if (v == widget.value.trim()) {
+      setState(() => _editing = false);
+      return;
+    }
+    setState(() => _saving = true);
+    final ok = await widget.onSave(v);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      // 실패하면 적던 글을 남겨 다시 저장할 수 있게 한다.
+      _editing = !ok;
+    });
+  }
+
+  void _cancel() => setState(() => _editing = false);
+
+  @override
+  Widget build(BuildContext context) {
+    if (_editing) {
+      return CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _cancel},
+        child: TextField(
+          controller: _ctl,
+          focusNode: _focus,
+          maxLength: 200,
+          enabled: !_saving,
+          style: const TextStyle(fontSize: 15),
+          decoration: const InputDecoration(
+            isDense: true,
+            counterText: '',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          ),
+          onSubmitted: (_) => _commit(),
+        ),
+      );
+    }
+    final empty = widget.value.trim().isEmpty;
+    return InkWell(
+      onTap: _start,
+      child: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                empty ? widget.hint : widget.value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: empty
+                    ? TextStyle(fontSize: 13, color: Colors.grey[500])
+                    : const TextStyle(fontSize: 15),
+              ),
+            ),
+            Icon(Icons.edit, size: 14, color: Colors.grey[400]),
+          ],
+        ),
+      ),
     );
   }
 }

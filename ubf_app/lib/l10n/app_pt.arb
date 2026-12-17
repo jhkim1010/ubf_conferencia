@@ -1564,5 +1564,9 @@
   "asnDemandDorm": "Quarto compartilhado: {people} pessoas",
   "asnCoupleRoomCount": "Quartos de casal: {count} ({beds} camas)",
   "asnFamilyRoomCount": "Quartos de família: {count} ({beds} camas)",
-  "asnMixedShort": "Faltam {beds} camas de casal/família"
+  "asnMixedShort": "Faltam {beds} camas de casal/família",
+  "colGreeter": "Recebe",
+  "colPickupBy": "Busca",
+  "colAfterLodging": "Hospedagem após o retiro",
+  "careTapToWrite": "Toque para escrever"
 }

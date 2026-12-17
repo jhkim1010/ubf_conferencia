@@ -1434,13 +1434,20 @@ class ApiClient {
   static Future<Map<String, dynamic>> updateArrivalCare(
     String programId,
     String registrationId, {
+    String? greeter,
     String? pickupBy,
     String? lodging,
+    String? afterLodging,
   }) async {
     final response = await http.patch(
       _uri('/programs/$programId/registrations/$registrationId/arrival-care'),
       headers: await _headers(),
-      body: jsonEncode({'pickupBy': ?pickupBy, 'lodging': ?lodging}),
+      body: jsonEncode({
+        'greeter': ?greeter,
+        'pickupBy': ?pickupBy,
+        'lodging': ?lodging,
+        'afterLodging': ?afterLodging,
+      }),
     );
     return _decode(response);
   }

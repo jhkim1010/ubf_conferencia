@@ -5340,4 +5340,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String asnMixedShort(int beds) {
     return 'Faltam $beds camas de casal/família';
   }
+
+  @override
+  String get colGreeter => 'Recebe';
+
+  @override
+  String get colPickupBy => 'Busca';
+
+  @override
+  String get colAfterLodging => 'Hospedagem após o retiro';
+
+  @override
+  String get careTapToWrite => 'Toque para escrever';
 }
