@@ -1,7 +1,7 @@
 // 같은 편끼리 비행 시각 채우기 — 편명 열쇠와 채울 것 정하기
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { airportKey, flightKey, planSameFlightFill } from '../src/services/same_flight_plan.js';
+import { airportKey, flightKey, planAirportCodes, planSameFlightFill } from '../src/services/same_flight_plan.js';
 
 describe('flightKey', () => {
   test('표기가 달라도 같은 편이면 같은 열쇠', () => {
@@ -106,5 +106,33 @@ describe('공항 채우기', () => {
       ['y', 'scheduled_arrival', '2027-01-20T13:55:00.000'],
       ['y', 'arrival_airport', 'EZE'],
     ]);
+  });
+});
+
+describe('출발 공항 코드로 맞추기', () => {
+  const dep = (id, a) => ({ id, departure_flight: a === undefined ? null : { departure_airport: a } });
+
+  test('긴 이름과 오타를 EZE·AEP 로 바꾼다', () => {
+    const out = planAirportCodes([
+      dep('1', 'Ministro Pistarini, Ezeiza (EZE)'),
+      dep('2', 'Aeropuerto Internacional Ministro Pistarine'),
+      dep('3', 'Ministro Pistriani International Airport'),
+      dep('4', 'Aeroparque Jorge Newbery'),
+      dep('5', 'AEP BUENOS AIRES(AR)'),
+      dep('6', 'eze Buenos Aires'),
+    ]);
+    assert.deepEqual(out.map((p) => [p.id, p.to]), [
+      ['1', 'EZE'], ['2', 'EZE'], ['3', 'EZE'], ['4', 'AEP'], ['5', 'AEP'], ['6', 'EZE'],
+    ]);
+    assert.equal(out[0].from, 'Ministro Pistarini, Ezeiza (EZE)');
+    assert.equal(out[0].field, 'departure_airport');
+  });
+
+  test('이미 코드이거나, 알아볼 수 없거나, 비었으면 그대로 둔다', () => {
+    const out = planAirportCodes([
+      dep('1', 'EZE'), dep('2', 'AEP'), dep('3', 'Buenos Aires'),
+      dep('4', ''), dep('5', null), dep('6'),
+    ]);
+    assert.deepEqual(out, []);
   });
 });

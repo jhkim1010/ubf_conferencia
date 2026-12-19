@@ -1,6 +1,6 @@
 // 같은 편끼리 비행 시각·공항 채우기 — 저장하는 쪽. 규칙은 same_flight_plan.js.
 import { sql } from '../db.js';
-import { planSameFlightFill } from './same_flight_plan.js';
+import { planAirportCodes, planSameFlightFill } from './same_flight_plan.js';
 
 /**
  * 한 수양회에서 같은 편끼리 시각을 채운다. 채운 수를 돌려준다.
@@ -15,6 +15,15 @@ export async function fillSameFlightTimes(programId) {
      WHERE program_id = ${programId} AND cancelled_at IS NULL
   `;
   let n = 0;
+  // 출발 공항을 EZE·AEP 로 맞춘다. 지금도 옛 값일 때만 바꾼다.
+  for (const p of planAirportCodes(rows)) {
+    const res = await sql`
+      UPDATE registrations
+         SET departure_flight = jsonb_set(departure_flight::jsonb, '{departure_airport}', to_jsonb(${p.to}::text))
+       WHERE id = ${p.id} AND departure_flight->>'departure_airport' = ${p.from}
+      RETURNING id`;
+    n += res.length;
+  }
   for (const p of planSameFlightFill(rows)) {
     // 칸 이름은 경로 값(text[])으로 넘긴다 — 열 이름만 갈라 쓴다. 지금도 옛 값일
     // 때만 바꾼다(그 사이 본인이 고쳤으면 그것을 둔다). 어디서 왔는지 표시를 남긴다.

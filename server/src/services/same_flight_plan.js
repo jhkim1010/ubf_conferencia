@@ -22,7 +22,8 @@ const LEGS = [
 export function airportKey(raw) {
   if (typeof raw !== 'string' || raw.trim() === '') return null;
   const s = raw.toUpperCase();
-  if (/\bEZE\b|EZEIZA|PISTARINI/.test(s)) return 'EZE';
+  // 'Pistarine' · 'Pistriani' 같은 오타도 있다.
+  if (/\bEZE\b|EZEIZA|PISTARI|PISTRIA/.test(s)) return 'EZE';
   if (/\bAEP\b|AEROPARQUE|NEWBERY/.test(s)) return 'AEP';
 
   return s.trim().replace(/\s+/g, ' ');
@@ -104,5 +105,27 @@ export function planSameFlightFill(rows) {
     }
   }
 
+  return out;
+}
+
+/**
+ * 돌아가는 편의 출발 공항을 코드로(2026-12). 'Ministro Pistarini, Ezeiza (EZE)'
+ * → 'EZE', 'Aeroparque Jorge Newbery' → 'AEP'. 두 공항 중 어디인지 알아볼 수
+ * 없는 값('Buenos Aires')이나 빈 값은 그대로 둔다.
+ *
+ * rows: [{ id, departure_flight }]
+ * 돌려주는 것: [{ id, col, field, from, to }] — planSameFlightFill 과 같은 모양.
+ */
+export function planAirportCodes(rows) {
+  const out = [];
+  for (const r of rows) {
+    const f = r.departure_flight;
+    if (!f || typeof f !== 'object') continue;
+    const raw = f.departure_airport;
+    const code = airportKey(raw);
+    if ((code === 'EZE' || code === 'AEP') && raw !== code) {
+      out.push({ id: r.id, col: 'departure_flight', field: 'departure_airport', from: raw, to: code });
+    }
+  }
   return out;
 }
