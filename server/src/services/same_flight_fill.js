@@ -15,13 +15,19 @@ export async function fillSameFlightTimes(programId) {
      WHERE program_id = ${programId} AND cancelled_at IS NULL
   `;
   let n = 0;
-  // 출발 공항을 EZE·AEP 로 맞춘다. 지금도 옛 값일 때만 바꾼다.
+  // 아르헨티나 쪽 공항(도착·출발)을 EZE·AEP 로 맞춘다. 지금도 옛 값일 때만 바꾼다.
   for (const p of planAirportCodes(rows)) {
-    const res = await sql`
-      UPDATE registrations
-         SET departure_flight = jsonb_set(departure_flight::jsonb, '{departure_airport}', to_jsonb(${p.to}::text))
-       WHERE id = ${p.id} AND departure_flight->>'departure_airport' = ${p.from}
-      RETURNING id`;
+    const res = p.col === 'arrival_flight'
+      ? await sql`
+          UPDATE registrations
+             SET arrival_flight = jsonb_set(arrival_flight::jsonb, '{arrival_airport}', to_jsonb(${p.to}::text))
+           WHERE id = ${p.id} AND arrival_flight->>'arrival_airport' = ${p.from}
+          RETURNING id`
+      : await sql`
+          UPDATE registrations
+             SET departure_flight = jsonb_set(departure_flight::jsonb, '{departure_airport}', to_jsonb(${p.to}::text))
+           WHERE id = ${p.id} AND departure_flight->>'departure_airport' = ${p.from}
+          RETURNING id`;
     n += res.length;
   }
   for (const p of planSameFlightFill(rows)) {

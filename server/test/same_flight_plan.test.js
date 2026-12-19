@@ -135,4 +135,16 @@ describe('출발 공항 코드로 맞추기', () => {
     ]);
     assert.deepEqual(out, []);
   });
+
+  test('오는 편은 도착 공항만 바꾸고, 떠나온 공항 칸은 그대로 둔다', () => {
+    const out = planAirportCodes([
+      { id: '1', arrival_flight: { departure_airport: 'Ezeiza', arrival_airport: 'Ministro Pistarini' } },
+      { id: '2', arrival_flight: { arrival_airport: 'Aeroparque' }, departure_flight: { departure_airport: 'EZEIZA' } },
+    ]);
+    assert.deepEqual(out.map((p) => [p.id, p.col, p.field, p.to]), [
+      ['1', 'arrival_flight', 'arrival_airport', 'EZE'],
+      ['2', 'arrival_flight', 'arrival_airport', 'AEP'],
+      ['2', 'departure_flight', 'departure_airport', 'EZE'],
+    ]);
+  });
 });

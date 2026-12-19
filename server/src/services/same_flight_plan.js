@@ -109,22 +109,30 @@ export function planSameFlightFill(rows) {
 }
 
 /**
- * 돌아가는 편의 출발 공항을 코드로(2026-12). 'Ministro Pistarini, Ezeiza (EZE)'
- * → 'EZE', 'Aeroparque Jorge Newbery' → 'AEP'. 두 공항 중 어디인지 알아볼 수
- * 없는 값('Buenos Aires')이나 빈 값은 그대로 둔다.
+ * 아르헨티나 쪽 공항을 코드로(2026-12) — 오는 편의 도착 공항, 돌아가는 편의
+ * 출발 공항. 'Ministro Pistarini, Ezeiza (EZE)' → 'EZE', 'Aeroparque Jorge
+ * Newbery' → 'AEP'. 두 공항 중 어디인지 알아볼 수 없는 값('Buenos Aires')이나
+ * 빈 값은 그대로 둔다.
  *
- * rows: [{ id, departure_flight }]
+ * rows: [{ id, arrival_flight, departure_flight }]
  * 돌려주는 것: [{ id, col, field, from, to }] — planSameFlightFill 과 같은 모양.
  */
+const LOCAL_AIRPORTS = [
+  { col: 'arrival_flight', field: 'arrival_airport' },
+  { col: 'departure_flight', field: 'departure_airport' },
+];
+
 export function planAirportCodes(rows) {
   const out = [];
-  for (const r of rows) {
-    const f = r.departure_flight;
-    if (!f || typeof f !== 'object') continue;
-    const raw = f.departure_airport;
-    const code = airportKey(raw);
-    if ((code === 'EZE' || code === 'AEP') && raw !== code) {
-      out.push({ id: r.id, col: 'departure_flight', field: 'departure_airport', from: raw, to: code });
+  for (const { col, field } of LOCAL_AIRPORTS) {
+    for (const r of rows) {
+      const f = r[col];
+      if (!f || typeof f !== 'object') continue;
+      const raw = f[field];
+      const code = airportKey(raw);
+      if ((code === 'EZE' || code === 'AEP') && raw !== code) {
+        out.push({ id: r.id, col, field, from: raw, to: code });
+      }
     }
   }
   return out;
