@@ -1582,5 +1582,7 @@
   "colGreeter": "맞이",
   "colPickupBy": "픽업",
   "colAfterLodging": "수양회 이후 숙소",
-  "careTapToWrite": "눌러서 적기"
+  "careTapToWrite": "눌러서 적기",
+  "colDepartureDriver": "공항까지",
+  "colDepartureNote": "특이사항"
 }

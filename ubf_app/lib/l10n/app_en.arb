@@ -3365,5 +3365,7 @@
   "colGreeter": "Welcomed by",
   "colPickupBy": "Pickup by",
   "colAfterLodging": "Lodging after retreat",
-  "careTapToWrite": "Tap to write"
+  "careTapToWrite": "Tap to write",
+  "colDepartureDriver": "To the airport",
+  "colDepartureNote": "Notes"
 }

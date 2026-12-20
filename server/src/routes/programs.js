@@ -1336,6 +1336,7 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         -- 도착 마중·숙소(086). 담당자가 도착 표에서 적는다.
         r.arrival_pickup_by, r.arrival_lodging,
         r.arrival_greeter, r.after_retreat_lodging,
+        r.departure_driver, r.departure_note,
         -- 수양회 전후 숙박(028). 담당자가 호텔에 방을 잡으려면 등급과 박수를
         -- 함께 봐야 한다.
         r.hotel_option_key, r.hotel_nights_before, r.hotel_nights_after,
@@ -1675,7 +1676,7 @@ router.patch(
 );
 
 // PATCH /programs/:id/registrations/:registrationId/arrival-care
-//   도착 표의 맞이·픽업·수양회 이후 숙소(086·087)
+//   도착 표의 맞이·픽업·수양회 이후 숙소(086·087), 출발 표의 공항까지·특이사항(088)
 //
 // 담당자끼리 나누는 준비 메모라 본인에게 메일을 보내지 않는다. 넣은 칸만
 // 바뀌고, 빈 글은 "아직 안 정함" 으로 지운다. 표에서 칸 하나씩 고치므로
@@ -1685,6 +1686,8 @@ const CARE_FIELDS = {
   pickupBy: 'arrival_pickup_by',
   lodging: 'arrival_lodging',
   afterLodging: 'after_retreat_lodging',
+  departureDriver: 'departure_driver',
+  departureNote: 'departure_note',
 };
 router.patch(
   '/:id/registrations/:registrationId/arrival-care',
@@ -1720,10 +1723,14 @@ router.patch(
           arrival_lodging = CASE WHEN ${set('lodging')} THEN ${val.lodging ?? null}::text
                                  ELSE arrival_lodging END,
           after_retreat_lodging = CASE WHEN ${set('afterLodging')} THEN ${val.afterLodging ?? null}::text
-                                       ELSE after_retreat_lodging END
+                                       ELSE after_retreat_lodging END,
+          departure_driver = CASE WHEN ${set('departureDriver')} THEN ${val.departureDriver ?? null}::text
+                                  ELSE departure_driver END,
+          departure_note = CASE WHEN ${set('departureNote')} THEN ${val.departureNote ?? null}::text
+                                ELSE departure_note END
          WHERE id = ${registrationId} AND program_id = ${programId}
         RETURNING id, arrival_greeter, arrival_pickup_by, arrival_lodging,
-                  after_retreat_lodging
+                  after_retreat_lodging, departure_driver, departure_note
       `;
       if (!row) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
       res.json(row);

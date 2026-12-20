@@ -9515,6 +9515,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to write'**
   String get careTapToWrite;
+
+  /// No description provided for @colDepartureDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'To the airport'**
+  String get colDepartureDriver;
+
+  /// No description provided for @colDepartureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get colDepartureNote;
 }
 
 class _AppLocalizationsDelegate

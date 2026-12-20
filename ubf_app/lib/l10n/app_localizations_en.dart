@@ -5338,4 +5338,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careTapToWrite => 'Tap to write';
+
+  @override
+  String get colDepartureDriver => 'To the airport';
+
+  @override
+  String get colDepartureNote => 'Notes';
 }

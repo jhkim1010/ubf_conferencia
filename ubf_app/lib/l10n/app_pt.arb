@@ -1568,5 +1568,7 @@
   "colGreeter": "Recebe",
   "colPickupBy": "Busca",
   "colAfterLodging": "Hospedagem após o retiro",
-  "careTapToWrite": "Toque para escrever"
+  "careTapToWrite": "Toque para escrever",
+  "colDepartureDriver": "Até o aeroporto",
+  "colDepartureNote": "Observações"
 }

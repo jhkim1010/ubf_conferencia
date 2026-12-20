@@ -5226,4 +5226,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get careTapToWrite => '눌러서 적기';
+
+  @override
+  String get colDepartureDriver => '공항까지';
+
+  @override
+  String get colDepartureNote => '특이사항';
 }

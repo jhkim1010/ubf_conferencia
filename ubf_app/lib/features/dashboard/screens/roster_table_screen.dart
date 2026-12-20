@@ -441,11 +441,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       },
     if (_isFlight) _genderAgeCol(l10n),
     // 인원 칸은 없앴다(2026-12). 이제 한 줄이 한 사람이라 늘 1 이다.
-    // 맞이·픽업·수양회 이후 숙소(086·087). 도착 표에만 둔다 — 담당자가
-    // 칸을 눌러 그 자리에서 적는다. 아직 안 정한 사람이 위로 모이게 빈
-    // 값을 앞에 둔다.
-    if (_view == RosterView.arrival)
-      for (final f in _careFields)
+    // 도착 표는 맞이·픽업·수양회 이후 숙소(086·087), 출발 표는 수양회 이후
+    // 숙소·공항까지·특이사항(088) — 담당자가 칸을 눌러 그 자리에서 적는다.
+    // 아직 안 정한 사람이 위로 모이게 빈 값을 앞에 둔다.
+    if (_isFlight)
+      for (final f in _careFieldsFor(_leg))
         (
           id: f.col,
           width: 170,
@@ -529,7 +529,19 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       1.2,
       1.4,
     ],
-    RosterView.departure => [0.5, 2.3, 1.3, 1.4, 1.1, 0.9, 1.6, 1.0],
+    RosterView.departure => [
+      0.5,
+      2.0,
+      1.1,
+      1.2,
+      1.0,
+      0.8,
+      1.3,
+      0.9,
+      1.4,
+      1.2,
+      1.4,
+    ],
   };
 
   /// 아직 등록을 완료하지 않은 사람의 배경색. 어두운 화면에서도 읽혀야
@@ -655,8 +667,9 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           ],
           last(data[i]),
           if (_isFlight) genderAge(data[i]),
-          if (_view == RosterView.arrival)
-            for (final f in _careFields) '${_src(data[i])[f.col] ?? ''}',
+          if (_isFlight)
+            for (final f in _careFieldsFor(_leg))
+              '${_src(data[i])[f.col] ?? ''}',
           if (_view == RosterView.all) _payCell(l10n, data[i], currency),
           if (_view == RosterView.payments) _hotelCell(l10n, data[i], currency),
         ],
@@ -688,7 +701,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     return '$bible ($legal)';
   }
 
-  /// 맞이·픽업·수양회 이후 숙소 한 칸을 저장한다(086·087).
+  /// 맞이·픽업·수양회 이후 숙소·공항까지·특이사항 한 칸을 저장한다(086~088).
   ///
   /// 표를 다시 받아 오지 않고 들고 있는 등록에 바로 적는다 — 다시 받으면
   /// 표가 처음부터 다시 그려져 다음 칸으로 넘어가던 손이 끊긴다.
@@ -707,6 +720,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         greeter: f.api == 'greeter' ? value : null,
         pickupBy: f.api == 'pickupBy' ? value : null,
         afterLodging: f.api == 'afterLodging' ? value : null,
+        departureDriver: f.api == 'departureDriver' ? value : null,
+        departureNote: f.api == 'departureNote' ? value : null,
       );
       final t = value.trim();
       setState(() => reg[f.col] = t.isEmpty ? null : t);
@@ -2413,25 +2428,45 @@ class _ArrivalSummary extends StatelessWidget {
   }
 }
 
-/// 도착 표에서 그 자리에서 적는 칸(086·087).
+/// 도착·출발 표에서 그 자리에서 적는 칸(086~088).
 typedef _CareField = ({
   String col,
   String api,
   String Function(AppLocalizations) header,
 });
 
-final List<_CareField> _careFields = [
+final _CareField _afterLodgingField = (
+  col: 'after_retreat_lodging',
+  api: 'afterLodging',
+  header: (l) => l.colAfterLodging,
+);
+
+final List<_CareField> _arrivalCareFields = [
   (col: 'arrival_greeter', api: 'greeter', header: (l) => l.colGreeter),
   (col: 'arrival_pickup_by', api: 'pickupBy', header: (l) => l.colPickupBy),
+  _afterLodgingField,
+];
+
+/// 수양회 이후 숙소는 도착 표와 같은 값이다 — 한쪽에서 적으면 양쪽에 보인다.
+final List<_CareField> _departureCareFields = [
+  _afterLodgingField,
   (
-    col: 'after_retreat_lodging',
-    api: 'afterLodging',
-    header: (l) => l.colAfterLodging,
+    col: 'departure_driver',
+    api: 'departureDriver',
+    header: (l) => l.colDepartureDriver,
+  ),
+  (
+    col: 'departure_note',
+    api: 'departureNote',
+    header: (l) => l.colDepartureNote,
   ),
 ];
 
+List<_CareField> _careFieldsFor(FlightLeg leg) =>
+    leg == FlightLeg.departure ? _departureCareFields : _arrivalCareFields;
+
 _CareField? _careOf(String colId) {
-  for (final f in _careFields) {
+  for (final f in [..._arrivalCareFields, ..._departureCareFields]) {
     if (f.col == colId) return f;
   }
   return null;

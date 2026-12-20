@@ -5352,4 +5352,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get careTapToWrite => 'Toque para escrever';
+
+  @override
+  String get colDepartureDriver => 'Até o aeroporto';
+
+  @override
+  String get colDepartureNote => 'Observações';
 }

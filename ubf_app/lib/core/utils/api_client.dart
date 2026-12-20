@@ -1438,6 +1438,8 @@ class ApiClient {
     String? pickupBy,
     String? lodging,
     String? afterLodging,
+    String? departureDriver,
+    String? departureNote,
   }) async {
     final response = await http.patch(
       _uri('/programs/$programId/registrations/$registrationId/arrival-care'),
@@ -1447,6 +1449,8 @@ class ApiClient {
         'pickupBy': ?pickupBy,
         'lodging': ?lodging,
         'afterLodging': ?afterLodging,
+        'departureDriver': ?departureDriver,
+        'departureNote': ?departureNote,
       }),
     );
     return _decode(response);
