@@ -92,9 +92,10 @@ Future<void> _open(
   WidgetTester tester,
   RosterView view, {
   List<Map<String, dynamic>>? people,
+  Size size = const Size(1600, 1200),
 }) async {
   SharedPreferences.setMockInitialValues({});
-  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -379,5 +380,59 @@ void main() {
     // Paulo 줄에 "＋ Rita" 를 붙이지 않는다 — 바로 아래 줄에 있다.
     expect(find.textContaining('＋ Rita'), findsNothing);
     expect(find.byTooltip('참석 취소'), findsNWidgets(3));
+  });
+
+  testWidgets('폰에서는 도착·출발을 한 사람 한 카드로, 모든 칸을 위아래로 보인다', (tester) async {
+    final people = [
+      {
+        ..._people[0],
+        'arrival_greeter': 'Ana',
+        'arrival_lodging': 'Hotel Sol',
+        'after_retreat_lodging': 'Casa Luz',
+        'departure_driver': 'Pedro',
+        'departure_note': 'Sale de madrugada',
+      },
+      ..._people.skip(1),
+    ];
+    await _open(
+      tester,
+      RosterView.departure,
+      people: people,
+      size: const Size(400, 900),
+    );
+    // 표가 아니라 카드다.
+    expect(find.byType(DataTable), findsNothing);
+    // Paulo · Rita · Carlos — 주최국 Hugo 는 빠진다.
+    expect(find.byType(Card), findsAtLeastNWidgets(3));
+    // 옆으로 밀지 않아도 출발 칸이 다 보인다.
+    for (final label in ['수양회 이후 숙소', '공항까지', '특이사항']) {
+      expect(find.text(label), findsWidgets);
+    }
+    expect(find.text('Casa Luz'), findsNWidgets(2));
+    expect(find.text('Pedro'), findsNWidgets(2));
+    expect(find.textContaining('LA8141'), findsWidgets);
+    expect(find.text('맞이'), findsNothing);
+    expect(find.text('Hotel Sol'), findsNothing);
+
+    // 카드에서도 그 자리에서 적는다 — 편집 창이 뜨지 않는다.
+    final cardField = find.descendant(
+      of: find.byType(Card),
+      matching: find.byType(TextField),
+    );
+    expect(cardField, findsNothing);
+    await tester.tap(find.text('Pedro').first);
+    await tester.pumpAndSettle();
+    expect(cardField, findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    // 도착으로 바꾸면 도착 칸.
+    await _tapView(tester, '도착');
+    expect(find.text('맞이'), findsWidgets);
+    expect(find.text('수양회 이전 숙소'), findsWidgets);
+    expect(find.text('Ana'), findsNWidgets(2));
+    expect(find.text('Hotel Sol'), findsNWidgets(2));
+    expect(find.text('공항까지'), findsNothing);
   });
 }

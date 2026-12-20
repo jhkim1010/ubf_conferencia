@@ -1300,8 +1300,13 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                   _leg,
                 )
               : const [];
+          // 폰에서는 도착·출발을 한 사람 한 카드로 본다(2026-12). 넓은 표를
+          // 옆으로 밀어야 맞이·픽업·숙소 칸이 보이던 것을, 카드에 위에서
+          // 아래로 다 늘어놓는다. 넓은 화면은 그대로 표다.
           final table = rows.isEmpty
               ? Center(child: Text(l10n.tblEmpty))
+              : (!wide && _isFlight)
+              ? _flightCards(l10n, theme, lines, headers, rows, currency)
               : _table(l10n, theme, lines, headers, rows, currency);
 
           // 보기마다 세는 단위. 돈과 식사는 등록마다(건), 나머지는 오는
@@ -1441,84 +1446,114 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(
-                  children: [
-                    // 이름으로 한 사람을 짚는다. 사람이 늘면 칩만으로는
-                    // 못 찾는다.
-                    SizedBox(
-                      width: 240,
-                      child: TextField(
-                        controller: _nameCtl,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          prefixIcon: const Icon(Icons.search, size: 18),
-                          hintText: l10n.tblFindName,
-                          suffixIcon: _nameQuery.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.close, size: 18),
-                                  tooltip: l10n.commonClear,
-                                  onPressed: () {
-                                    _nameCtl.clear();
-                                    setState(() => _nameQuery = '');
-                                  },
-                                ),
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (v) =>
-                            setState(() => _nameQuery = v.trim().toLowerCase()),
-                      ),
+              // 폰에서는 한 줄에 다 들어가지 않는다 — 찾기 칸과 내보내기
+              // 단추(아이콘만)를 한 줄에, 셈을 그 아래 줄에 둔다.
+              Builder(
+                builder: (context) {
+                  final searchField = TextField(
+                    controller: _nameCtl,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      hintText: l10n.tblFindName,
+                      suffixIcon: _nameQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close, size: 18),
+                              tooltip: l10n.commonClear,
+                              onPressed: () {
+                                _nameCtl.clear();
+                                setState(() => _nameQuery = '');
+                              },
+                            ),
+                      border: const OutlineInputBorder(),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
+                    onChanged: (v) =>
+                        setState(() => _nameQuery = v.trim().toLowerCase()),
+                  );
+                  final counts = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        countLine,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        note,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ],
+                  );
+                  final pdfButton = OutlinedButton.icon(
+                    onPressed: _busy || rows.isEmpty
+                        ? null
+                        : () => _export(
+                            true,
+                            programName,
+                            headers,
+                            exportRows(),
+                            summary: exportSummary(),
+                          ),
+                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: Text(l10n.tblExportPdf),
+                  );
+                  final excelButton = FilledButton.icon(
+                    onPressed: _busy || rows.isEmpty
+                        ? null
+                        : () => _export(
+                            false,
+                            programName,
+                            headers,
+                            exportRows(),
+                            summary: exportSummary(),
+                          ),
+                    icon: const Icon(Icons.table_view_outlined, size: 18),
+                    label: Text(l10n.tblExportExcel),
+                  );
+                  if (!wide) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            countLine,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          Row(
+                            children: [
+                              Expanded(child: searchField),
+                              IconButton(
+                                tooltip: l10n.tblExportPdf,
+                                icon: const Icon(Icons.picture_as_pdf_outlined),
+                                onPressed: pdfButton.onPressed,
+                              ),
+                              IconButton(
+                                tooltip: l10n.tblExportExcel,
+                                icon: const Icon(Icons.table_view_outlined),
+                                onPressed: excelButton.onPressed,
+                              ),
+                            ],
                           ),
-                          Text(
-                            note,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.grey[700],
-                            ),
-                          ),
+                          const SizedBox(height: 6),
+                          counts,
                         ],
                       ),
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 240, child: searchField),
+                        const SizedBox(width: 12),
+                        Expanded(child: counts),
+                        pdfButton,
+                        const SizedBox(width: 8),
+                        excelButton,
+                      ],
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _busy || rows.isEmpty
-                          ? null
-                          : () => _export(
-                              true,
-                              programName,
-                              headers,
-                              exportRows(),
-                              summary: exportSummary(),
-                            ),
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                      label: Text(l10n.tblExportPdf),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      onPressed: _busy || rows.isEmpty
-                          ? null
-                          : () => _export(
-                              false,
-                              programName,
-                              headers,
-                              exportRows(),
-                              summary: exportSummary(),
-                            ),
-                      icon: const Icon(Icons.table_view_outlined, size: 18),
-                      label: Text(l10n.tblExportExcel),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
               if (wide)
                 // 넓은 화면에서는 왼쪽에 셈, 오른쪽에 표. 담당자가 표를
@@ -1603,6 +1638,111 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   ///
   /// 표는 가로로 넓다. 화면 밖으로 밀리면 못 읽으므로 표만 따로 가로
   /// 스크롤한다 — 화면 전체가 옆으로 밀리면 안 된다.
+  /// 폰의 도착·출발 보기 — 한 사람 한 카드.
+  ///
+  /// 표와 같은 칸(_columns)과 같은 글(rows)을 쓴다. 칸이 하나 늘면 카드에도
+  /// 저절로 늘어난다. 맞이·픽업·숙소·특이사항은 표처럼 그 자리에서 적고,
+  /// 카드를 누르면 그 사람을 연다.
+  Widget _flightCards(
+    AppLocalizations l10n,
+    ThemeData theme,
+    List<Map<String, dynamic>> data,
+    List<String> headers,
+    List<List<String>> rows,
+    Currency currency,
+  ) {
+    final cols = _columns(l10n);
+    final nameAt = cols.indexWhere((c) => c.id == 'name');
+    final labelStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+      itemCount: rows.length,
+      itemBuilder: (context, ri) {
+        final line = data[ri];
+        final red = _ticketNoTime(line);
+        final valueStyle = TextStyle(
+          fontSize: 15,
+          color: red ? Colors.red.shade700 : null,
+        );
+        Widget info(int ci) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 110, child: Text(headers[ci], style: labelStyle)),
+              Expanded(
+                child: Text(
+                  rows[ri][ci],
+                  style: cols[ci].id == 'legTime' && red
+                      ? valueStyle.copyWith(fontWeight: FontWeight.w700)
+                      : valueStyle,
+                ),
+              ),
+            ],
+          ),
+        );
+        Widget care(int ci, _CareField f) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              SizedBox(width: 110, child: Text(headers[ci], style: labelStyle)),
+              Expanded(
+                child: _InlineCareCell(
+                  key: ValueKey('${_src(line)['id']}|${f.col}|card'),
+                  value: rows[ri][ci],
+                  hint: l10n.careTapToWrite,
+                  onSave: (v) => _saveCare(line, f, v),
+                ),
+              ),
+            ],
+          ),
+        );
+        return Card(
+          // 완료하지 않은 사람은 표처럼 크림색.
+          color: _done(line) ? null : _unfinishedColor(theme),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          child: InkWell(
+            onTap: () => _openEditor(_src(line), currency),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nameAt < 0 ? '' : rows[ri][nameAt],
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: red ? Colors.red.shade700 : null,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        tooltip: l10n.peOpen,
+                        onPressed: () => _openEditor(_src(line), currency),
+                      ),
+                    ],
+                  ),
+                  for (var ci = 0; ci < cols.length; ci++)
+                    if (cols[ci].id == 'no' || ci == nameAt)
+                      const SizedBox.shrink()
+                    else if (_careOf(cols[ci].id) case final f?)
+                      care(ci, f)
+                    else if (rows[ri][ci].isNotEmpty)
+                      info(ci),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _table(
     AppLocalizations l10n,
     ThemeData theme,
