@@ -282,20 +282,24 @@ void main() {
     expect(colorOf(find.textContaining('Paulo').first), isNot(red));
   });
 
-  testWidgets('도착 표에는 맞이·픽업·수양회 이후 숙소 칸이 있고, 그 자리에서 적는다', (tester) async {
+  testWidgets('도착 표에는 맞이·픽업·수양회 이전 숙소 칸이 있고, 그 자리에서 적는다', (tester) async {
     final people = [
       {
         ..._people[0],
         'arrival_greeter': 'Ana',
         'arrival_pickup_by': 'Juan',
-        'after_retreat_lodging': 'Hotel Sol',
+        'arrival_lodging': 'Hotel Sol',
+        'after_retreat_lodging': 'Casa Luz',
       },
       ..._people.skip(1),
     ];
     await _open(tester, RosterView.arrival, people: people);
     expect(find.text('맞이'), findsOneWidget);
     expect(find.text('픽업'), findsOneWidget);
-    expect(find.text('수양회 이후 숙소'), findsOneWidget);
+    expect(find.text('수양회 이전 숙소'), findsOneWidget);
+    // 수양회 이후 숙소는 출발 표에만 있다.
+    expect(find.text('수양회 이후 숙소'), findsNothing);
+    expect(find.text('Casa Luz'), findsNothing);
     // 동반자 Rita 의 줄도 가족의 것을 함께 보인다.
     expect(find.text('Ana'), findsNWidgets(2));
     expect(find.text('Juan'), findsNWidgets(2));
@@ -324,6 +328,8 @@ void main() {
     await _tapView(tester, '출발');
     expect(find.text('맞이'), findsNothing);
     expect(find.text('픽업'), findsNothing);
+    expect(find.text('수양회 이전 숙소'), findsNothing);
+    expect(find.text('Casa Luz'), findsNWidgets(2));
   });
 
   testWidgets('출발 표에는 수양회 이후 숙소·공항까지·특이사항 칸이 있고, 그 자리에서 적는다', (tester) async {
@@ -341,7 +347,8 @@ void main() {
     expect(find.text('공항까지'), findsOneWidget);
     expect(find.text('특이사항'), findsOneWidget);
     expect(find.text('맞이'), findsNothing);
-    // 동반자 Rita 의 줄에도 보인다. 숙소는 도착 표와 같은 값이다.
+    expect(find.text('수양회 이전 숙소'), findsNothing);
+    // 동반자 Rita 의 줄에도 보인다.
     expect(find.text('Hotel Sol'), findsNWidgets(2));
     expect(find.text('Pedro'), findsNWidgets(2));
     expect(find.text('Sale de madrugada'), findsNWidgets(2));

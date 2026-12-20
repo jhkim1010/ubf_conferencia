@@ -5232,4 +5232,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get colDepartureNote => '특이사항';
+
+  @override
+  String get colBeforeLodging => '수양회 이전 숙소';
 }

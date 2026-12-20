@@ -1570,5 +1570,6 @@
   "colAfterLodging": "Hospedagem após o retiro",
   "careTapToWrite": "Toque para escrever",
   "colDepartureDriver": "Até o aeroporto",
-  "colDepartureNote": "Observações"
+  "colDepartureNote": "Observações",
+  "colBeforeLodging": "Hospedagem antes do retiro"
 }

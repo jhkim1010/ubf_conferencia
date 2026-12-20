@@ -9527,6 +9527,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes'**
   String get colDepartureNote;
+
+  /// No description provided for @colBeforeLodging.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodging before retreat'**
+  String get colBeforeLodging;
 }
 
 class _AppLocalizationsDelegate

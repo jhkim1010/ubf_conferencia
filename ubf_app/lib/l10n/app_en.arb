@@ -3367,5 +3367,6 @@
   "colAfterLodging": "Lodging after retreat",
   "careTapToWrite": "Tap to write",
   "colDepartureDriver": "To the airport",
-  "colDepartureNote": "Notes"
+  "colDepartureNote": "Notes",
+  "colBeforeLodging": "Lodging before retreat"
 }

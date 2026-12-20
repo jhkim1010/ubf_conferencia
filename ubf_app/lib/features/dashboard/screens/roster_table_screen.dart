@@ -441,8 +441,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       },
     if (_isFlight) _genderAgeCol(l10n),
     // 인원 칸은 없앴다(2026-12). 이제 한 줄이 한 사람이라 늘 1 이다.
-    // 도착 표는 맞이·픽업·수양회 이후 숙소(086·087), 출발 표는 수양회 이후
-    // 숙소·공항까지·특이사항(088) — 담당자가 칸을 눌러 그 자리에서 적는다.
+    // 도착 표는 맞이·픽업·수양회 이전 숙소(086·087), 출발 표는 수양회 이후
+    // 숙소·공항까지·특이사항(087·088) — 담당자가 칸을 눌러 그 자리에서 적는다.
     // 아직 안 정한 사람이 위로 모이게 빈 값을 앞에 둔다.
     if (_isFlight)
       for (final f in _careFieldsFor(_leg))
@@ -719,6 +719,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         reg['id'] as String,
         greeter: f.api == 'greeter' ? value : null,
         pickupBy: f.api == 'pickupBy' ? value : null,
+        lodging: f.api == 'lodging' ? value : null,
         afterLodging: f.api == 'afterLodging' ? value : null,
         departureDriver: f.api == 'departureDriver' ? value : null,
         departureNote: f.api == 'departureNote' ? value : null,
@@ -2441,13 +2442,15 @@ final _CareField _afterLodgingField = (
   header: (l) => l.colAfterLodging,
 );
 
+/// 도착 표: 맞이·픽업·수양회 이전 숙소(수양회 전에 일찍 와서 묵는 곳 —
+/// 086 의 arrival_lodging).
 final List<_CareField> _arrivalCareFields = [
   (col: 'arrival_greeter', api: 'greeter', header: (l) => l.colGreeter),
   (col: 'arrival_pickup_by', api: 'pickupBy', header: (l) => l.colPickupBy),
-  _afterLodgingField,
+  (col: 'arrival_lodging', api: 'lodging', header: (l) => l.colBeforeLodging),
 ];
 
-/// 수양회 이후 숙소는 도착 표와 같은 값이다 — 한쪽에서 적으면 양쪽에 보인다.
+/// 출발 표: 수양회 이후 숙소·공항까지·특이사항(087·088).
 final List<_CareField> _departureCareFields = [
   _afterLodgingField,
   (

@@ -5344,4 +5344,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colDepartureNote => 'Notes';
+
+  @override
+  String get colBeforeLodging => 'Lodging before retreat';
 }

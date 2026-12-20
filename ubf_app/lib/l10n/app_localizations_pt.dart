@@ -5358,4 +5358,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get colDepartureNote => 'Observações';
+
+  @override
+  String get colBeforeLodging => 'Hospedagem antes do retiro';
 }
