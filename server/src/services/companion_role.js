@@ -187,21 +187,19 @@ export function planCompanionSave(existingIds, list) {
   return { keep, add, drop, ordered };
 }
 
-/// 이 투어에 가는 머릿수 — 본인 한 사람에 이 투어를 고른 동반자를 더한다 (080).
+/// 이 투어에 가는 머릿수 — 본인 한 사람에 함께 등록한 동반자 모두를 더한다.
+///
+/// 예전(080)에는 동반자마다 "이 투어에 가는가" 를 골랐고 tour_ids 에 든
+/// 사람만 셌다. 그런데 그 체크를 안 한 집이 많아 아기·배우자가 인원에서
+/// 빠졌다(2026-12). 이제 **동반자는 대표자가 고른 투어에 무조건 같이 센다** —
+/// tour_ids 는 보지 않는다. [optionId] 는 호출부와의 호환을 위해 남긴다.
 ///
 /// 따로 등록하는 동반자는 자기 등록에서 투어를 고르고 낸다. 여기서 또 세면
 /// 두 번이 된다.
+// eslint-disable-next-line no-unused-vars
 export function tourHeadsFor(optionId, companions = []) {
   const list = Array.isArray(companions) ? companions : [];
-  return (
-    1 +
-    list.filter(
-      (c) =>
-        countsAsPerson(c) &&
-        Array.isArray(c?.tour_ids) &&
-        c.tour_ids.includes(optionId),
-    ).length
-  );
+  return 1 + list.filter((c) => countsAsPerson(c)).length;
 }
 
 /// 고른 투어 값의 합 — 투어마다 한 사람 값 × 그 투어에 가는 머릿수 (080).

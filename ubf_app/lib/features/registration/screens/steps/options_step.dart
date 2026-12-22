@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/utils/api_client.dart';
 import '../../../../core/utils/child_fee.dart';
 import '../../../program/providers/program_provider.dart';
 import '../../../../core/constants/world_countries.dart';
@@ -150,35 +149,20 @@ class _TourCard extends ConsumerWidget {
     // 이미 선택한 항목은 언제나 해제 가능. 새로 선택하는 것만 마감/정원으로 차단.
     final locked = (isFull || isClosed) && !isSelected;
 
-    // 함께 등록한 동반자(078). 이분들에게 이 투어에 가는지 묻는다(080).
+    // 함께 등록한 동반자(078). 대표자가 고른 투어에 무조건 같이 간다(2026-12).
     final companions =
         (ref.watch(myCompanionsProvider(programId)).valueOrNull ??
                 const <Map<String, dynamic>>[])
             .where((c) => c['registers_separately'] == false)
             .toList();
-    final going = companions
-        .where((c) => companionTourIds(c).contains(optionId))
-        .toList();
+    final going = companions;
     final heads = 1 + going.length;
 
-    Future<void> toggle() async {
+    void toggle() {
       if (locked) return;
       ref
           .read(registrationFormProvider(programId).notifier)
           .toggleOption(optionId);
-      if (companions.isEmpty) return;
-      if (isSelected) {
-        // 투어를 뺐다 — 동반자도 이 투어에서 뺀다. 남겨 두면 다시 고를 때
-        // 묻지도 않고 예전 사람들이 붙는다.
-        if (going.isNotEmpty) await _saveCompanions(context, ref, const []);
-      } else {
-        await _askCompanions(
-          context,
-          ref,
-          companions,
-          firstTime: going.isEmpty,
-        );
-      }
     }
 
     return Card(
@@ -294,15 +278,6 @@ class _TourCard extends ConsumerWidget {
                             ),
                         ],
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => _askCompanions(
-                        context,
-                        ref,
-                        companions,
-                        firstTime: false,
-                      ),
-                      child: Text(l10n.tourCompanionsChange),
                     ),
                   ],
                 ),
@@ -468,92 +443,6 @@ class _TourCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  /// "함께 오시는 분도 이 투어에 가십니까?" — 사람마다 체크한다(080).
-  ///
-  /// 처음 물을 때는 모두 체크해 둔다. 함께 오는 가족은 대개 같이 가고,
-  /// 아무것도 안 해도 맞는 쪽이 기본이어야 한다. 아기는 부모가 뺀다.
-  Future<void> _askCompanions(
-    BuildContext context,
-    WidgetRef ref,
-    List<Map<String, dynamic>> companions, {
-    required bool firstTime,
-  }) async {
-    final optionId = option['id'] as String;
-    final picked = <String>{
-      for (final c in companions)
-        if (firstTime || companionTourIds(c).contains(optionId)) '${c['id']}',
-    };
-    final l10n = AppLocalizations.of(context)!;
-    final result = await showDialog<Set<String>>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(l10n.tourCompanionsQ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.tourCompanionsHint,
-                  style: const TextStyle(fontSize: 13),
-                ),
-                const SizedBox(height: 8),
-                for (final c in companions)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: picked.contains('${c['id']}'),
-                    onChanged: (v) => setLocal(() {
-                      if (v == true) {
-                        picked.add('${c['id']}');
-                      } else {
-                        picked.remove('${c['id']}');
-                      }
-                    }),
-                    title: Text('${c['real_name'] ?? ''}'),
-                    subtitle: c['age'] == null
-                        ? null
-                        : Text(l10n.tourCompanionsAge(c['age'] as int)),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n.actionCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, picked),
-              child: Text(l10n.actionSave),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == null || !context.mounted) return;
-    await _saveCompanions(context, ref, result.toList());
-  }
-
-  Future<void> _saveCompanions(
-    BuildContext context,
-    WidgetRef ref,
-    List<String> ids,
-  ) async {
-    try {
-      await ApiClient.setCompanionTours(programId, option['id'] as String, ids);
-      // 값이 바뀌었다 — 비용 막대와 이 화면이 다시 읽게 한다.
-      ref.invalidate(myCompanionsProvider(programId));
-      ref.invalidate(registrationProvider(programId));
-    } on ApiException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.red),
-        );
-      }
-    }
   }
 
   String _fmtDeadline(DateTime d) =>

@@ -77,7 +77,7 @@ test('시각: 이상한 값은 null', () => {
   assert.equal(cleanTime('7:05'), '07:05');
 });
 
-test('묶음: 같은 날 같은 편끼리, 동반자는 같은 편이라고 한 구간에서만 센다', () => {
+test('묶음: 같은 날 같은 편끼리, 동반자는 같은 편이라고 한 구간에서 모두 센다', () => {
   const out = tourMovements([
     {
       registration_id: 'a', name: 'A',
@@ -97,8 +97,8 @@ test('묶음: 같은 날 같은 편끼리, 동반자는 같은 편이라고 한 
   assert.equal(out.groups.length, 2);
   const [outbound, back] = out.groups;
   assert.equal(outbound.kind, 'tour_out');
-  // A 와 그 투어에 가는 동반자 하나, 그리고 B(동반자는 같은 편이라 안 했다)
-  assert.equal(outbound.heads, 3);
+  // A 와 동반자 둘(tour_ids 와 상관없이 같이 간다), 그리고 B(동반자는 같은 편이라 안 했다)
+  assert.equal(outbound.heads, 4);
   assert.equal(outbound.time, '08:10');
   assert.equal(back.estimated, true);
   // A 는 가는 편만 있고 돌아오는 편이 없다

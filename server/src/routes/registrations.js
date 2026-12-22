@@ -544,19 +544,17 @@ router.post('/:programId/me/submit', requireAuth, async (req, res) => {
     const selected = me.selected_options ?? [];
     if (selected.length > 0) {
       // 선택한 옵션 중 마감·정원 제약이 있는 것들 조회
-      // 정원은 **사람 수**로 센다(080) — 이 투어에 함께 가는 동반자가 있으면
-      // 그만큼 자리를 먹는다. 등록 수로 세면 4인 가족이 한 자리로 들어간다.
+      // 정원은 **사람 수**로 센다 — 함께 등록한 동반자는 대표자의 투어에
+      // 무조건 같이 가므로(2026-12) 그만큼 자리를 먹는다. 등록 수로 세면 4인 가족이 한 자리로 들어간다.
       const constrained = await sql`
         SELECT po.id, po.name, po.capacity, po.signup_deadline,
           1 + (SELECT COUNT(*) FROM companions c
                 WHERE c.registration_id = ${me.id}
-                  AND c.registers_separately = false
-                  AND po.id = ANY(c.tour_ids))::int AS my_heads,
+                  AND c.registers_separately = false)::int AS my_heads,
           (SELECT COALESCE(SUM(1 + (
                     SELECT COUNT(*) FROM companions c
                      WHERE c.registration_id = r.id
-                       AND c.registers_separately = false
-                       AND po.id = ANY(c.tour_ids))), 0)
+                       AND c.registers_separately = false)), 0)
              FROM registrations r
            WHERE r.program_id = ${req.params.programId}
              AND r.submitted = true

@@ -98,15 +98,11 @@ export function normalizeTourFlights(raw, { tourIds = [], homeFromTour = false }
 
 /// 이 구간에 함께 타는 사람 수(본인 포함).
 ///
-/// 동반자는 "같은 편" 이라고 한 구간에서만 센다. 투어가 정해진 구간이면
-/// 그 투어에 가는 동반자만(080) — 이과수에는 아이까지 가고 시내 투어에는
-/// 부모만 가는 집이 있다.
+/// 동반자는 "같은 편" 이라고 한 구간에서만 센다. 함께 등록한 동반자는
+/// 대표자의 투어에 무조건 같이 간다(2026-12) — 투어별 tour_ids 는 보지 않는다.
 function headsFor(leg, companions) {
   if (!leg.with_companions) return 1;
-  const going = companions.filter((c) =>
-    leg.tour_id ? (c.tour_ids ?? []).includes(leg.tour_id) : true,
-  );
-  return 1 + going.length;
+  return 1 + companions.length;
 }
 
 function departureDay(flight) {

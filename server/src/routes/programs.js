@@ -364,8 +364,14 @@ router.get('/:id', requireAuth, async (req, res) => {
             'brochureUrl', po.brochure_url,
             'planDocs', COALESCE(po.plan_docs, '[]'::jsonb),
             'videoUrl', po.video_url,
+            -- 사람 수 — 함께 등록한 동반자도 센다(2026-12). 예전에는 대표자만
+            -- 세어 참가자 카드는 23명, 담당자 화면은 25명이었다.
             'signupCount', (
-              SELECT COUNT(*) FROM registrations r
+              SELECT COALESCE(SUM(1 + (
+                       SELECT COUNT(*) FROM companions c
+                        WHERE c.registration_id = r.id
+                          AND c.registers_separately = false)), 0)
+              FROM registrations r
               WHERE r.program_id = p.id
                 AND r.submitted = true
                 AND r.cancelled_at IS NULL
@@ -1052,17 +1058,11 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
         -- 죽은 id 를 가리키는 선택이 남았는데, 그것까지 세는 바람에 카드는
         -- 4명인데 투어 화면에는 2명이었다.
         --
-        -- 투어에 함께 가는 동반자도 한 사람으로 센다(080) — 대표자도 고른
-        -- 살아 있는 투어를 하나라도 가진 사람이다.
+        -- 함께 등록한 동반자는 대표자의 투어에 무조건 같이 센다(2026-12).
         COALESCE(SUM(1 + (
           SELECT COUNT(*) FROM companions c
            WHERE c.registration_id = r.id
              AND c.registers_separately = false
-             AND EXISTS (
-               SELECT 1 FROM program_options po2
-                WHERE po2.program_id = p.id AND po2.is_active
-                  AND po2.id = ANY(r.selected_options)
-                  AND po2.id = ANY(c.tour_ids))
         )) FILTER (WHERE EXISTS (
           SELECT 1 FROM program_options po
           WHERE po.program_id = p.id AND po.is_active
@@ -1177,13 +1177,12 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
       // 투어는 사람이 아니라 투어별 줄을 보여 준다 — 담당자가 먼저 보는 것이
       // "어느 투어가 찼나" 이기 때문이다. 신청자가 없는 투어도 남긴다.
       sql`
-        -- 사람 수로 센다 — 이 투어에 함께 가는 동반자도 한 자리다(080).
+        -- 사람 수로 센다 — 함께 등록한 동반자는 무조건 한 자리씩이다(2026-12).
         SELECT o.name, o.capacity,
                COALESCE(SUM(1 + (
                  SELECT COUNT(*) FROM companions c
                   WHERE c.registration_id = r.id
-                    AND c.registers_separately = false
-                    AND o.id = ANY(c.tour_ids))) FILTER (WHERE r.id IS NOT NULL), 0)::int
+                    AND c.registers_separately = false)) FILTER (WHERE r.id IS NOT NULL), 0)::int
                  AS signup_count
         FROM program_options o
         LEFT JOIN registrations r
@@ -2527,6 +2526,22 @@ router.get('/:id/option-signups', requireAuth, async (req, res) => {
          AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
        ORDER BY r.country NULLS LAST, r.real_name
     `;
+    // 함께 등록한 동반자도 한 사람이다(2026-12) — 대표자의 투어에 무조건
+    // 같이 간다. 빼면 "신청한 사람 (n)" 이 담당자 화면보다 적게 나온다.
+    // 이름 옆에 누구와 오는지만 붙인다. 나이 등은 주지 않는다.
+    const companions = await sql`
+      SELECT o.id AS option_id, c.real_name,
+             display_name(r.bible_name, r.real_name) AS primary_name,
+             r.country, r.branch
+        FROM program_options o
+        JOIN registrations r
+          ON r.program_id = ${programId} AND o.id = ANY(r.selected_options)
+        JOIN companions c
+          ON c.registration_id = r.id AND c.registers_separately = false
+       WHERE o.program_id = ${programId} AND o.is_active = true
+         AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
+       ORDER BY c.created_at
+    `;
 
     const byOption = {};
     for (const p of rows) {
@@ -2535,6 +2550,14 @@ router.get('/:id/option-signups', requireAuth, async (req, res) => {
         bibleName: p.bible_name,
         country: p.country,
         branch: p.branch,
+      });
+    }
+    for (const c of companions) {
+      (byOption[c.option_id] ??= []).push({
+        realName: `${c.real_name} (${c.primary_name})`,
+        bibleName: null,
+        country: c.country,
+        branch: c.branch,
       });
     }
     res.json(byOption);
@@ -2649,7 +2672,7 @@ router.get(
         JOIN companions c ON c.registration_id = r.id
         WHERE o.program_id = ${programId} AND o.is_active = true
           AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
-          AND c.registers_separately = false AND o.id = ANY(c.tour_ids)
+          AND c.registers_separately = false
         ORDER BY c.created_at
       `;
       for (const c of companions) {

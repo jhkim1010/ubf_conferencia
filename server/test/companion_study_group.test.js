@@ -83,30 +83,31 @@ test('자동 배정: same 은 대표자와 같은 조, other 는 따로 센다',
   assert.equal(assignments.length, 4);
 });
 
-// 투어마다 함께 가는 동반자 (080)
-test('tourHeadsFor: 이 투어를 고른, 함께 등록한 동반자만 더한다', async () => {
+// 함께 등록한 동반자는 대표자의 투어에 무조건 같이 센다 (2026-12)
+test('tourHeadsFor: 함께 등록한 동반자는 tour_ids 와 상관없이 모두 더한다', async () => {
   const { tourHeadsFor } = await import('../src/services/companion_role.js');
   const cs = [
     { registers_separately: false, tour_ids: ['t1', 't2'] },
-    { registers_separately: false, tour_ids: ['t2'] },
+    { registers_separately: false, tour_ids: [] },
     { registers_separately: true, tour_ids: ['t1'] },
     { registers_separately: false },
   ];
-  assert.equal(tourHeadsFor('t1', cs), 2);
-  assert.equal(tourHeadsFor('t2', cs), 3);
-  assert.equal(tourHeadsFor('t3', cs), 1);
+  // 따로 등록하는 사람만 빠진다 — 그 사람은 자기 등록에서 센다.
+  assert.equal(tourHeadsFor('t1', cs), 4);
+  assert.equal(tourHeadsFor('t3', cs), 4);
+  assert.equal(tourHeadsFor('t1', []), 1);
 });
 
 test('toursCostOf: 투어마다 값 × 머릿수, 그것을 다 더한다', async () => {
   const { toursCostOf } = await import('../src/services/companion_role.js');
   const companions = [
     { registers_separately: false, tour_ids: ['iguazu'] },
-    { registers_separately: false, tour_ids: ['iguazu'] },
+    { registers_separately: false, tour_ids: [] },
   ];
-  // 이과수 250 × 3 + 시내 40 × 1
+  // 동반자는 체크와 상관없이 같이 간다: 이과수 250 × 3 + 시내 40 × 3
   assert.equal(
     toursCostOf({ options: [{ id: 'iguazu', cost: 250 }, { id: 'city', cost: '40' }], companions }),
-    790,
+    870,
   );
   assert.equal(toursCostOf({ options: [], companions }), 0);
 });

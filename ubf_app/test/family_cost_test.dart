@@ -101,7 +101,7 @@ void main() {
     expect(cost.due, 320);
   });
 
-  test('투어마다 그 투어에 가는 사람 수만큼 곱한다 — 서버와 같다 (080)', () {
+  test('함께 등록한 동반자는 투어마다 무조건 같이 센다 — 서버와 같다 (2026-12)', () {
     final program = {
       ..._program,
       'program_options': [
@@ -114,6 +114,7 @@ void main() {
       companions: [
         {
           ..._c(age: 40),
+          // 시내 투어를 안 골랐어도 같이 센다.
           'tourIds': ['iguazu'],
         },
         {
@@ -132,15 +133,13 @@ void main() {
       hotelNightsBefore: 0,
       hotelNightsAfter: 0,
     );
-    // 이과수 250 × 3 + 시내 40 × 2
-    expect(cost.optionsTotal, 830);
-    // 서버 줄(tour_ids)도 읽는다.
+    // 이과수 250 × 3 + 시내 40 × 3
+    expect(cost.optionsTotal, 870);
+    // 서버 줄(registers_separately)도 읽고, tour_ids 는 보지 않는다.
     expect(
       tourHeadsFor('city', [
-        {
-          'registers_separately': false,
-          'tour_ids': ['city'],
-        },
+        {'registers_separately': false, 'tour_ids': <String>[]},
+        {'registers_separately': true},
       ]),
       2,
     );

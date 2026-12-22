@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/api_client.dart';
-import '../../../core/utils/child_fee.dart';
 import '../../../core/utils/i18n_text.dart';
 import '../../../core/utils/money.dart';
 import '../../program/providers/program_provider.dart';
@@ -607,9 +606,8 @@ class _ToursTabState extends State<_ToursTab> {
       '$id',
   };
 
-  /// 함께 등록한 동반자들과, 사람마다 가는 투어.
+  /// 함께 등록한 동반자들. 대표자의 투어에 모두 같이 간다(2026-12).
   List<Map<String, dynamic>> _companions = [];
-  final Map<String, Set<String>> _goes = {};
   bool _loading = true;
   bool _saving = false;
 
@@ -638,9 +636,6 @@ class _ToursTabState extends State<_ToursTab> {
             .map((m) => Map<String, dynamic>.from(m))
             .where((c) => c['registers_separately'] == false)
             .toList();
-        for (final c in _companions) {
-          _goes['${c['id']}'] = companionTourIds(c).toSet();
-        }
         _loading = false;
       });
     } catch (e) {
@@ -658,10 +653,7 @@ class _ToursTabState extends State<_ToursTab> {
         selectedOptions: _picked.toList(),
         companionTours: {
           for (final t in _picked)
-            t: [
-              for (final e in _goes.entries)
-                if (e.value.contains(t)) e.key,
-            ],
+            t: [for (final c in _companions) '${c['id']}'],
         },
       );
       widget.onSaved({
@@ -701,7 +693,8 @@ class _ToursTabState extends State<_ToursTab> {
       final id = '${t['id']}';
       final on = _picked.contains(id);
       final cost = (Money.parse(t['cost']) ?? 0).toDouble();
-      final heads = 1 + _goes.values.where((s) => on && s.contains(id)).length;
+      // 함께 등록한 동반자는 대표자의 투어에 무조건 같이 간다(2026-12).
+      final heads = on ? 1 + _companions.length : 1;
       if (on) total += cost * heads;
       cards.add(
         Card(
@@ -727,7 +720,7 @@ class _ToursTabState extends State<_ToursTab> {
                   secondary: Text(widget.currency.format(cost)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
-                // 대표자가 가는 투어에만 동반자를 넣는다 — 서버도 그렇다.
+                // 대표자가 가는 투어에는 동반자가 모두 같이 간다 — 서버도 그렇다.
                 if (on && _companions.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 56),
@@ -742,24 +735,11 @@ class _ToursTabState extends State<_ToursTab> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final c in _companions)
-                              FilterChip(
-                                label: Text('${c['real_name'] ?? ''}'),
-                                selected:
-                                    _goes['${c['id']}']?.contains(id) ?? false,
-                                onSelected: (v) => setState(() {
-                                  final s = _goes.putIfAbsent(
-                                    '${c['id']}',
-                                    () => <String>{},
-                                  );
-                                  v ? s.add(id) : s.remove(id);
-                                }),
-                              ),
-                          ],
+                        Text(
+                          _companions
+                              .map((c) => '${c['real_name'] ?? ''}')
+                              .join(', '),
+                          style: const TextStyle(fontSize: 13),
                         ),
                         if (heads > 1 && cost > 0) ...[
                           const SizedBox(height: 6),
