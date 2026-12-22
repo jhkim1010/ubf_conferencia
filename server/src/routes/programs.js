@@ -337,6 +337,9 @@ router.get('/for-my-chapter', requireAuth, async (req, res) => {
 // GET /programs/:id - 단일 프로그램 + 옵션 조회 (참가자용)
 router.get('/:id', requireAuth, async (req, res) => {
   try {
+    // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기 등록으로
+    // 이미 셌다(companion_cover.js). 안 빼면 투어 인원이 두 번 든다.
+    const coveredIds = [...(await coveredCompanionIds(req.params.id))];
     const [program] = await sql`
       SELECT p.*,
         json_agg(
@@ -370,7 +373,8 @@ router.get('/:id', requireAuth, async (req, res) => {
               SELECT COALESCE(SUM(1 + (
                        SELECT COUNT(*) FROM companions c
                         WHERE c.registration_id = r.id
-                          AND c.registers_separately = false)), 0)
+                          AND c.registers_separately = false
+                          AND NOT (c.id = ANY(${coveredIds}::uuid[])))), 0)
               FROM registrations r
               WHERE r.program_id = p.id
                 AND r.submitted = true
@@ -1031,6 +1035,9 @@ router.delete('/:id', requireAuth, requireLeader, async (req, res) => {
 // GET /programs/:id/stats - 대시보드 통계 (리더 전용)
 router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPES), async (req, res) => {
   try {
+    // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기 등록으로
+    // 이미 셌다(companion_cover.js). 안 빼면 투어 인원이 두 번 든다.
+    const coveredIds = [...(await coveredCompanionIds(req.params.id))];
     // 권한은 requireProgramAdmin 이 이미 봤다(만든 사람 · 공동 관리자 ·
     // director). 여기서 leader_id 로 다시 좁히면 공동 관리자가 막힌다.
     const [program] = await sql`
@@ -1063,6 +1070,7 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
           SELECT COUNT(*) FROM companions c
            WHERE c.registration_id = r.id
              AND c.registers_separately = false
+             AND NOT (c.id = ANY(${coveredIds}::uuid[]))
         )) FILTER (WHERE EXISTS (
           SELECT 1 FROM program_options po
           WHERE po.program_id = p.id AND po.is_active
@@ -1182,7 +1190,8 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
                COALESCE(SUM(1 + (
                  SELECT COUNT(*) FROM companions c
                   WHERE c.registration_id = r.id
-                    AND c.registers_separately = false)) FILTER (WHERE r.id IS NOT NULL), 0)::int
+                    AND c.registers_separately = false
+                    AND NOT (c.id = ANY(${coveredIds}::uuid[])))) FILTER (WHERE r.id IS NOT NULL), 0)::int
                  AS signup_count
         FROM program_options o
         LEFT JOIN registrations r
@@ -2529,6 +2538,9 @@ router.get('/:id/option-signups', requireAuth, async (req, res) => {
     // 함께 등록한 동반자도 한 사람이다(2026-12) — 대표자의 투어에 무조건
     // 같이 간다. 빼면 "신청한 사람 (n)" 이 담당자 화면보다 적게 나온다.
     // 이름 옆에 누구와 오는지만 붙인다. 나이 등은 주지 않는다.
+    // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기 등록으로
+    // 이미 셌다(companion_cover.js). 안 빼면 투어 인원이 두 번 든다.
+    const coveredIds = [...(await coveredCompanionIds(req.params.id))];
     const companions = await sql`
       SELECT o.id AS option_id, c.real_name,
              display_name(r.bible_name, r.real_name) AS primary_name,
@@ -2538,6 +2550,7 @@ router.get('/:id/option-signups', requireAuth, async (req, res) => {
           ON r.program_id = ${programId} AND o.id = ANY(r.selected_options)
         JOIN companions c
           ON c.registration_id = r.id AND c.registers_separately = false
+         AND NOT (c.id = ANY(${coveredIds}::uuid[]))
        WHERE o.program_id = ${programId} AND o.is_active = true
          AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
        ORDER BY c.created_at
@@ -2580,6 +2593,9 @@ router.get(
   async (req, res) => {
     const programId = req.params.id;
     try {
+      // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기 등록으로
+      // 이미 셌다(companion_cover.js). 안 빼면 투어 인원이 두 번 든다.
+      const coveredIds = [...(await coveredCompanionIds(req.params.id))];
       const tours = await sql`
         SELECT id, name, name_i18n, start_date, end_date
           FROM program_options
@@ -2595,6 +2611,7 @@ router.get(
                  SELECT json_agg(json_build_object('tour_ids', c.tour_ids))
                    FROM companions c
                   WHERE c.registration_id = r.id AND c.registers_separately = false
+                    AND NOT (c.id = ANY(${coveredIds}::uuid[]))
                ), '[]'::json) AS companions
           FROM registrations r
          WHERE r.program_id = ${programId}
@@ -2660,8 +2677,11 @@ router.get(
           AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
         ORDER BY r.country NULLS LAST, r.real_name
       `;
-      // 함께 가는 동반자(080). 대표자도 고른 투어 중 그 사람이 고른 것마다 —
+      // 함께 등록한 동반자 — 대표자의 투어에 무조건 같이 간다(2026-12).
       // 버스 좌석·입장권은 사람 수로 잡는다.
+      // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기 등록으로
+      // 이미 셌다(companion_cover.js). 안 빼면 투어 인원이 두 번 든다.
+      const coveredIds = [...(await coveredCompanionIds(req.params.id))];
       const companions = await sql`
         SELECT o.id AS option_id, r.id AS registration_id,
                c.real_name, display_name(r.bible_name, r.real_name) AS primary_name,
@@ -2673,6 +2693,7 @@ router.get(
         WHERE o.program_id = ${programId} AND o.is_active = true
           AND counts_as_participant(r.real_name, r.submitted, r.cancelled_at)
           AND c.registers_separately = false
+          AND NOT (c.id = ANY(${coveredIds}::uuid[]))
         ORDER BY c.created_at
       `;
       for (const c of companions) {

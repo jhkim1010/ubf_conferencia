@@ -9,7 +9,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { notifyProgramAdmins } from '../services/telegram.js';
 import { cancelRegistration, logCancelEvent } from '../services/registration_cancel.js';
 import { normalizeCancelReason, normalizeCancelReasonCode } from '../services/cancel_reason.js';
-import { coverOf } from '../services/companion_cover.js';
+import { coverOf, coveredCompanionIds } from '../services/companion_cover.js';
 import { normalizeTourFlights } from '../services/tour_flights.js';
 import { fillSameFlightLater } from '../services/same_flight_fill.js';
 
@@ -546,15 +546,20 @@ router.post('/:programId/me/submit', requireAuth, async (req, res) => {
       // 선택한 옵션 중 마감·정원 제약이 있는 것들 조회
       // 정원은 **사람 수**로 센다 — 함께 등록한 동반자는 대표자의 투어에
       // 무조건 같이 가므로(2026-12) 그만큼 자리를 먹는다. 등록 수로 세면 4인 가족이 한 자리로 들어간다.
+      // 자기 계정으로도 등록한 동반자 줄은 빼고 센다 — 그 사람은 자기
+      // 등록으로 이미 셌다(companion_cover.js).
+      const coveredIds = [...(await coveredCompanionIds(req.params.programId))];
       const constrained = await sql`
         SELECT po.id, po.name, po.capacity, po.signup_deadline,
           1 + (SELECT COUNT(*) FROM companions c
                 WHERE c.registration_id = ${me.id}
-                  AND c.registers_separately = false)::int AS my_heads,
+                  AND c.registers_separately = false
+                  AND NOT (c.id = ANY(${coveredIds}::uuid[])))::int AS my_heads,
           (SELECT COALESCE(SUM(1 + (
                     SELECT COUNT(*) FROM companions c
                      WHERE c.registration_id = r.id
-                       AND c.registers_separately = false)), 0)
+                       AND c.registers_separately = false
+                       AND NOT (c.id = ANY(${coveredIds}::uuid[])))), 0)
              FROM registrations r
            WHERE r.program_id = ${req.params.programId}
              AND r.submitted = true
