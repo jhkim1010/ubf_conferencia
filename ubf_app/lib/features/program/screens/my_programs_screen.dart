@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/constants/world_countries.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/headcount.dart';
 import '../../../core/utils/api_client.dart';
+import '../../../core/utils/join_link.dart';
 import '../providers/program_provider.dart';
 
 // 내 프로그램 관리
@@ -225,6 +227,22 @@ class _ProgramCard extends ConsumerWidget {
                   onPressed: () async {
                     await context.push('/leader/program/$id/edit');
                     ref.invalidate(leaderProgramsProvider);
+                  },
+                ),
+                // 참가자 초대 링크(2026-12). 예전에는 수양회를 만든 직후
+                // 화면에만 있어, 그 뒤로는 다시 얻을 길이 없었다.
+                TextButton.icon(
+                  icon: const Icon(Icons.link, size: 18),
+                  label: Text(l10n.pcCopyLink),
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: joinLinkFor(id)),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.pcLinkCopied)),
+                      );
+                    }
                   },
                 ),
                 TextButton.icon(
