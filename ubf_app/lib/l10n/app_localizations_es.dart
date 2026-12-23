@@ -5359,4 +5359,36 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get colBeforeLodging => 'Alojamiento antes del retiro';
+
+  @override
+  String asnRosterTitle(int count) {
+    return '$count participantes';
+  }
+
+  @override
+  String get asnRosterSearch => 'Buscar por nombre, capítulo, país o idioma';
+
+  @override
+  String get asnFilterAll => 'Todos';
+
+  @override
+  String get asnFilterAssigned => 'Asignados';
+
+  @override
+  String get asnRosterDragHint =>
+      'Arrastra un nombre a un grupo o tócalo para elegir uno';
+
+  @override
+  String get asnRosterNoMatch => 'Nadie coincide';
+
+  @override
+  String asnMovedTo(String name, String group) {
+    return '$name → $group';
+  }
+
+  @override
+  String get asnRemoveFromGroup => 'Quitar del grupo';
+
+  @override
+  String get colStudyLang => 'Idioma de estudio';
 }

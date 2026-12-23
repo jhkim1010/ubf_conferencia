@@ -316,6 +316,11 @@ router.get('/:programId/groups', requireAuth, requireProgramAdmin, requireScope(
              COALESCE(reg.gender, comp.gender) AS gender,
              COALESCE(reg.age, comp.age) AS age,
              comp.id IS NOT NULL AS "isCompanion",
+             -- 왼쪽 참석자 명단(2026-12)이 조원에게도 언어·지부·나라를
+             -- 보여 준다. 동반자는 대표자의 것을 쓴다.
+             COALESCE(reg.study_languages, owner.study_languages) AS "studyLanguages",
+             COALESCE(reg.branch, owner.branch) AS branch,
+             COALESCE(reg.country, owner.country) AS country,
              COALESCE(reg.real_name, comp.real_name) AS sort_name
         FROM group_members gm
         JOIN groups g ON g.id = gm.group_id
@@ -334,6 +339,9 @@ router.get('/:programId/groups', requireAuth, requireProgramAdmin, requireScope(
         gender: m.gender,
         age: m.age,
         isCompanion: m.isCompanion,
+        studyLanguages: m.studyLanguages,
+        branch: m.branch,
+        country: m.country,
       });
     }
     for (const g of groups) g.members = byGroup.get(g.id) ?? [];
@@ -343,7 +351,7 @@ router.get('/:programId/groups', requireAuth, requireProgramAdmin, requireScope(
     const unassignedRegs = await sql`
       SELECT id AS "registrationId",
              display_name(bible_name, real_name) AS name, gender, age,
-             study_languages AS "studyLanguages"
+             study_languages AS "studyLanguages", branch, country
       FROM registrations
       WHERE program_id = ${programId} AND counts_as_participant(real_name, submitted, cancelled_at)
         AND id NOT IN (SELECT registration_id FROM group_members
@@ -364,6 +372,8 @@ router.get('/:programId/groups', requireAuth, requireProgramAdmin, requireScope(
         gender: c.gender,
         age: c.age,
         studyLanguages: c.study_languages,
+        branch: c.branch,
+        country: c.country,
         isCompanion: true,
       }))
       .filter((c) => !placed.has(c.registrationId));

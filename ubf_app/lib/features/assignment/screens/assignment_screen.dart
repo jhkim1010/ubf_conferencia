@@ -3,6 +3,7 @@ import '../../program/providers/program_provider.dart';
 import '../../../core/constants/admin_scopes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/api_client.dart';
+import '../../../core/utils/study_language.dart';
 import '../providers/assignment_provider.dart';
 import 'service_assign_tab.dart';
 import '../widgets/split_board.dart';
@@ -76,24 +77,6 @@ class AssignmentScreen extends ConsumerWidget {
 Color _genderColor(String? g) => g == 'M'
     ? const Color(0xFF3B6FB0)
     : (g == 'F' ? const Color(0xFFB0547E) : Colors.grey);
-
-/// 말씀공부 언어(025·034)의 이름.
-///
-/// 언어 이름은 그 언어로 적는다 — 등록 화면과 같다. "Korean" 이라고 옮기면
-/// 정작 그 조에 들어갈 사람이 못 알아본다.
-String _languageLabel(String? code) => switch (code) {
-  'ko' => '한국어',
-  'en' => 'English',
-  'es' => 'Español',
-  'pt' => 'Português',
-  _ => '',
-};
-
-/// 여럿 고른 경우. 첫 번째가 주 언어이므로 순서를 지킨다.
-String _languagesLabel(dynamic codes) => ((codes as List?) ?? const [])
-    .map((c) => _languageLabel('$c'))
-    .where((s) => s.isNotEmpty)
-    .join(' · ');
 
 /// 배정된 사람 한 명.
 ///
@@ -513,23 +496,64 @@ class _GroupsAssignTab extends ConsumerWidget {
         if (groups.isEmpty) {
           return _emptyHint(Icons.groups_outlined, l10n.asnNoGroups);
         }
+        // 왼쪽은 **참석자 전체**다(2026-12). 예전에는 미배정자만 있어,
+        // 이미 조에 든 사람을 옮기려면 오른쪽 카드를 하나씩 뒤져야 했고
+        // 누가 어느 조인지 한눈에 볼 길이 없었다.
+        final seats =
+            <_Seat>[
+              for (final g in groups)
+                for (final m
+                    in (g['members'] as List).cast<Map<String, dynamic>>())
+                  (person: m, group: g),
+              for (final p in unassigned) (person: p, group: null),
+            ]..sort(
+              (a, b) => '${a.person['name']}'.toLowerCase().compareTo(
+                '${b.person['name']}'.toLowerCase(),
+              ),
+            );
+        // 끌어 놓기는 좌우로 나뉜 넓은 화면에서만 — 폰에서는 명단과 조
+        // 카드가 위아래로 쌓여 끌어 갈 곳이 화면 밖에 있다.
+        final wide = MediaQuery.sizeOf(context).width >= SplitBoard.breakpoint;
+
+        Future<void> move(Map<String, dynamic> person, String? groupId) =>
+            _move(context, person, groups, groupId, refresh);
+
         return SplitBoard(
           onRefresh: () async => refresh(),
+          leftWidth: 340,
           action: FilledButton.icon(
             onPressed: auto,
             icon: const Icon(Icons.auto_awesome),
             label: Text(l10n.asnAutoAssign),
           ),
-          left: _UnassignedCard(
-            people: unassigned,
-            onTap: (p) => _pickGroup(context, ref, groups, p, refresh),
-            // 어느 조로 보낼지는 언어로 갈린다. 이름만 있으면 한 명씩
-            // 열어 봐야 한다.
-            languageOf: (p) => _languagesLabel(p['studyLanguages']),
+          left: _GroupRoster(
+            seats: seats,
+            draggable: wide,
+            // 폰에서는 전체 명단이 조 카드를 한참 아래로 밀어낸다. 남은
+            // 사람부터 보여 준다.
+            startUnassigned: !wide && unassigned.isNotEmpty,
+            onTap: (seat) async {
+              final picked = await _pickGroup(
+                context,
+                groups,
+                current: seat.group?['id'] as String?,
+              );
+              if (picked == null) return;
+              await move(seat.person, picked.isEmpty ? null : picked);
+            },
           ),
           right: [
             for (final group in groups)
-              _groupCard(context, ref, group, refresh),
+              DragTarget<Map<String, dynamic>>(
+                onAcceptWithDetails: (d) => move(d.data, group['id'] as String),
+                builder: (context, candidates, _) => _groupCard(
+                  context,
+                  ref,
+                  group,
+                  refresh,
+                  highlight: candidates.isNotEmpty,
+                ),
+              ),
           ],
           rightWeights: [
             for (final group in groups)
@@ -544,16 +568,25 @@ class _GroupsAssignTab extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Map<String, dynamic> group,
-    VoidCallback refresh,
-  ) {
+    VoidCallback refresh, {
+    bool highlight = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final members = (group['members'] as List).cast<Map<String, dynamic>>();
     final male = members.where((m) => m['gender'] == 'M').length;
     final female = members.where((m) => m['gender'] == 'F').length;
     final leader = group['leader_name'] as String?;
-    final lang = _languageLabel(group['studyLanguage'] as String?);
+    final lang = studyLanguageLabel(group['studyLanguage'] as String?);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
+      // 이름을 끌어 이 카드 위에 올리면 놓을 자리임을 보여 준다.
+      color: highlight ? const Color(0xFFFFF4DC) : null,
+      shape: highlight
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFC98A16), width: 2),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -639,43 +672,110 @@ class _GroupsAssignTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickGroup(
+  /// 조를 고른다. 이미 조가 있는 사람이면 그 조에 표시를 하고, 맨 아래에
+  /// "조에서 빼기" 를 둔다. 돌려주는 값: 조 id, 빼기는 빈 문자열, 닫으면 null.
+  Future<String?> _pickGroup(
     BuildContext context,
-    WidgetRef ref,
-    List<Map<String, dynamic>> groups,
+    List<Map<String, dynamic>> groups, {
+    String? current,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.asnPickGroup),
+        children: [
+          for (final group in groups)
+            SimpleDialogOption(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, group['id'] as String),
+              child: Row(
+                children: [
+                  Icon(
+                    group['id'] == current ? Icons.check_circle : Icons.groups,
+                    size: 18,
+                    color: const Color(0xFFC98A16),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      [
+                        group['name'] as String,
+                        studyLanguageLabel(group['studyLanguage'] as String?),
+                      ].where((t) => t.isNotEmpty).join(' · '),
+                      style: TextStyle(
+                        fontWeight: group['id'] == current
+                            ? FontWeight.w700
+                            : null,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${(group['members'] as List).length}',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ),
+          if (current != null) ...[
+            const Divider(),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, ''),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.remove_circle_outline,
+                    size: 18,
+                    color: Colors.red[400],
+                  ),
+                  const SizedBox(width: 10),
+                  Text(l10n.asnRemoveFromGroup),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 사람을 조에 넣거나([groupId] 가 null 이면) 뺀다.
+  ///
+  /// 넣을 때는 함께 가는 사람도 같이 옮긴다(057) — 한 명만 옮기면 자동
+  /// 배정이 지켜 준 짝이 손으로 깨진다. 이미 조에 든 사람은 짝 정보가 없어
+  /// 그 사람만 옮겨진다.
+  Future<void> _move(
+    BuildContext context,
     Map<String, dynamic> person,
+    List<Map<String, dynamic>> groups,
+    String? groupId,
     VoidCallback refresh,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final groupId = await showDialog<String>(
-      context: context,
-      builder: (_) => SimpleDialog(
-        title: Text(l10n.asnPickGroup),
-        children: groups.map((group) {
-          final n = (group['members'] as List).length;
-          return SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, group['id'] as String),
-            child: Row(
-              children: [
-                const Icon(Icons.groups, size: 18, color: Color(0xFFC98A16)),
-                const SizedBox(width: 10),
-                Expanded(child: Text(group['name'] as String)),
-                Text(
-                  '$n',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-    if (groupId == null) return;
+    final id = person['registrationId'] as String;
     try {
-      for (final id in _movesWith(person)) {
-        await ApiClient.assignToGroup(programId, groupId, id);
+      if (groupId == null) {
+        await ApiClient.unassignFromGroup(programId, id);
+      } else {
+        for (final m in _movesWith(person)) {
+          await ApiClient.assignToGroup(programId, groupId, m);
+        }
       }
       refresh();
+      if (groupId != null && context.mounted) {
+        final group = groups.firstWhere(
+          (g) => g['id'] == groupId,
+          orElse: () => const {},
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              l10n.asnMovedTo('${person['name']}', '${group['name'] ?? ''}'),
+            ),
+          ),
+        );
+      }
     } on ApiException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -683,6 +783,250 @@ class _GroupsAssignTab extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+// ── 말씀조 참석자 명단 ────────────────────────────────────────
+/// 명단의 한 줄 — 사람과, 그 사람이 든 조(없으면 null).
+typedef _Seat = ({Map<String, dynamic> person, Map<String, dynamic>? group});
+
+enum _RosterFilter { all, unassigned, assigned }
+
+/// 말씀조 탭 왼쪽의 참석자 전체 명단(2026-12).
+///
+/// 조를 짜는 사람이 맞춰 보는 것은 언어·지부·나라·성별이다. 그래서 한 줄에
+/// 그것을 모두 적고, 오른쪽 끝에 지금 든 조를 적는다. 찾기는 이 전부를 본다 —
+/// "멘도사" 를 치면 그 지부 사람이, "한국어" 를 치면 한국어로 공부할 사람이
+/// 나온다.
+class _GroupRoster extends StatefulWidget {
+  final List<_Seat> seats;
+  final void Function(_Seat) onTap;
+
+  /// 이름을 조 카드로 끌어다 놓을 수 있는가. 넓은 화면에서만.
+  final bool draggable;
+
+  /// 미배정 거르기로 시작할지.
+  final bool startUnassigned;
+
+  const _GroupRoster({
+    required this.seats,
+    required this.onTap,
+    required this.draggable,
+    required this.startUnassigned,
+  });
+
+  @override
+  State<_GroupRoster> createState() => _GroupRosterState();
+}
+
+class _GroupRosterState extends State<_GroupRoster> {
+  late _RosterFilter _filter = widget.startUnassigned
+      ? _RosterFilter.unassigned
+      : _RosterFilter.all;
+  String _query = '';
+
+  static String _sub(Map<String, dynamic> p) => [
+    studyLanguagesLabel(p['studyLanguages']),
+    '${p['branch'] ?? ''}'.trim(),
+    '${p['country'] ?? ''}'.trim(),
+  ].where((t) => t.isNotEmpty).join(' · ');
+
+  bool _matches(_Seat s) {
+    if (_query.isEmpty) return true;
+    final hay = [
+      '${s.person['name']}',
+      _sub(s.person),
+      '${s.group?['name'] ?? ''}',
+    ].join(' ').toLowerCase();
+    return hay.contains(_query);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final all = widget.seats;
+    final unassigned = all.where((s) => s.group == null).length;
+    final shown = all.where((s) {
+      final keep = switch (_filter) {
+        _RosterFilter.all => true,
+        _RosterFilter.unassigned => s.group == null,
+        _RosterFilter.assigned => s.group != null,
+      };
+      return keep && _matches(s);
+    }).toList();
+
+    Widget filterChip(_RosterFilter f, String label) => ChoiceChip(
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      selected: _filter == f,
+      onSelected: (_) => setState(() => _filter = f),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.asnRosterTitle(all.length),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          decoration: InputDecoration(
+            isDense: true,
+            prefixIcon: const Icon(Icons.search, size: 18),
+            hintText: l10n.asnRosterSearch,
+            hintStyle: const TextStyle(fontSize: 12),
+            border: const OutlineInputBorder(),
+          ),
+          style: const TextStyle(fontSize: 13),
+          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            filterChip(_RosterFilter.all, '${l10n.asnFilterAll} ${all.length}'),
+            filterChip(
+              _RosterFilter.unassigned,
+              '${l10n.asnUnassigned} $unassigned',
+            ),
+            filterChip(
+              _RosterFilter.assigned,
+              '${l10n.asnFilterAssigned} ${all.length - unassigned}',
+            ),
+          ],
+        ),
+        if (widget.draggable) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.asnRosterDragHint,
+            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+          ),
+        ],
+        const SizedBox(height: 6),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              _filter == _RosterFilter.unassigned && _query.isEmpty
+                  ? l10n.asnAllAssigned
+                  : l10n.asnRosterNoMatch,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+          )
+        else
+          for (final s in shown) _row(context, s),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, _Seat seat) {
+    final l10n = AppLocalizations.of(context)!;
+    final p = seat.person;
+    final name = '${p['name'] ?? ''}';
+    final age = p['age'];
+    final sub = _sub(p);
+    final paired = ((p['withIds'] as List?) ?? const []).isNotEmpty;
+    final group = seat.group;
+
+    final row = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => widget.onTap(seat),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: _genderColor(p['gender'] as String?),
+                child: Text(
+                  name.isNotEmpty ? name.characters.first : '?',
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            age == null ? name : '$name ($age)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                        // 함께 옮겨 가는 짝이 있다(057).
+                        if (paired) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.link,
+                            size: 14,
+                            color: Colors.indigo.shade300,
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (sub.isNotEmpty)
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                constraints: const BoxConstraints(maxWidth: 96),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: group == null
+                      ? Colors.amber[100]
+                      : const Color(0xFFC98A16).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  group == null ? l10n.asnUnassigned : '${group['name']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: group == null ? Colors.amber[900] : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!widget.draggable) return row;
+    return Draggable<Map<String, dynamic>>(
+      data: p,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(name, style: const TextStyle(fontSize: 13)),
+        ),
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: row),
+      child: row,
+    );
   }
 }
 
@@ -755,15 +1099,7 @@ class _UnassignedCard extends StatelessWidget {
   final List<Map<String, dynamic>> people;
   final void Function(Map<String, dynamic>) onTap;
 
-  /// 이름 옆에 덧붙일 한마디. 말씀조에서는 그 사람이 할 수 있는 언어다 —
-  /// 어느 조로 보낼지가 그것으로 갈린다. 숙소에서는 쓰지 않는다.
-  final String Function(Map<String, dynamic>)? languageOf;
-
-  const _UnassignedCard({
-    required this.people,
-    required this.onTap,
-    this.languageOf,
-  });
+  const _UnassignedCard({required this.people, required this.onTap});
 
   /// 함께 옮겨 가는 사람들을 **한 줄**로 묶는다 — "누구 + 누구".
   ///
@@ -793,8 +1129,7 @@ class _UnassignedCard extends StatelessWidget {
   /// 한 사람과, 그 사람과 한 방에 드는 함께 등록한 동반자(069).
   /// 동반자에게는 나이를 붙인다 — 아기인지 아이인지에 따라 침대가 다르다.
   String _label(Map<String, dynamic> p) {
-    final lang = languageOf?.call(p) ?? '';
-    final name = lang.isEmpty ? '${p['name']}' : '${p['name']} · $lang';
+    final name = '${p['name']}';
     final cs = ((p['companions'] as List?) ?? const []).map((c) {
       final m = c as Map;
       return m['age'] == null ? '${m['name']}' : '${m['name']} (${m['age']})';

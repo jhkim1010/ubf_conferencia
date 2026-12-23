@@ -9533,6 +9533,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lodging before retreat'**
   String get colBeforeLodging;
+
+  /// No description provided for @asnRosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attendees'**
+  String asnRosterTitle(int count);
+
+  /// No description provided for @asnRosterSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, chapter, country, language'**
+  String get asnRosterSearch;
+
+  /// No description provided for @asnFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get asnFilterAll;
+
+  /// No description provided for @asnFilterAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get asnFilterAssigned;
+
+  /// No description provided for @asnRosterDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a name onto a group, or tap it to choose one'**
+  String get asnRosterDragHint;
+
+  /// No description provided for @asnRosterNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches'**
+  String get asnRosterNoMatch;
+
+  /// No description provided for @asnMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} → {group}'**
+  String asnMovedTo(String name, String group);
+
+  /// No description provided for @asnRemoveFromGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get asnRemoveFromGroup;
+
+  /// No description provided for @colStudyLang.
+  ///
+  /// In en, this message translates to:
+  /// **'Study language'**
+  String get colStudyLang;
 }
 
 class _AppLocalizationsDelegate

@@ -18,6 +18,7 @@ Map<String, dynamic> _p(
   List<Map<String, dynamic>> companions = const [],
   String? food,
   int age = 40,
+  List<String>? langs,
 }) => {
   'id': id,
   'real_name': name,
@@ -33,6 +34,7 @@ Map<String, dynamic> _p(
   'departure_confirmed': dep != null,
   'companions': companions,
   'food_requirements': ?food,
+  'study_languages': ?langs,
 };
 
 final _people = [
@@ -53,6 +55,7 @@ final _people = [
     companions: [
       {'name': 'Rita', 'gender': 'F', 'registersSeparately': false},
     ],
+    langs: ['pt', 'es'],
   ),
   _p(
     'r2',
@@ -181,6 +184,17 @@ void main() {
     expect(find.textContaining('↳ Rita'), findsOneWidget);
     expect(find.textContaining('주최국(Argentina) 1건'), findsOneWidget);
     expect(find.text('Hugo'), findsNothing);
+  });
+
+  testWidgets('전체 명단에 공부 언어 칸 — 주 언어가 앞, 동반자는 대표자의 것', (tester) async {
+    await _open(tester, RosterView.all);
+    expect(find.text('공부 언어'), findsOneWidget);
+    // Paulo 와, 그 줄을 물려받는 Rita.
+    expect(find.text('Português · Español'), findsNWidgets(2));
+
+    // 다른 보기에는 없다 — 각자 볼 것이 따로 있다.
+    await _tapView(tester, '출발');
+    expect(find.text('공부 언어'), findsNothing);
   });
 
   testWidgets('식사 보기는 서버가 고른 사람을 같은 명단에서 보여 준다', (tester) async {

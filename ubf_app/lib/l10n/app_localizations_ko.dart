@@ -5235,4 +5235,35 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get colBeforeLodging => '수양회 이전 숙소';
+
+  @override
+  String asnRosterTitle(int count) {
+    return '참석자 $count명';
+  }
+
+  @override
+  String get asnRosterSearch => '이름·지부·나라·언어로 찾기';
+
+  @override
+  String get asnFilterAll => '전체';
+
+  @override
+  String get asnFilterAssigned => '배정됨';
+
+  @override
+  String get asnRosterDragHint => '이름을 조 카드로 끌어다 놓거나, 눌러서 조를 고르세요';
+
+  @override
+  String get asnRosterNoMatch => '찾는 사람이 없습니다';
+
+  @override
+  String asnMovedTo(String name, String group) {
+    return '$name → $group';
+  }
+
+  @override
+  String get asnRemoveFromGroup => '조에서 빼기';
+
+  @override
+  String get colStudyLang => '공부 언어';
 }

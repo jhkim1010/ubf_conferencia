@@ -3368,5 +3368,16 @@
   "careTapToWrite": "Tap to write",
   "colDepartureDriver": "To the airport",
   "colDepartureNote": "Notes",
-  "colBeforeLodging": "Lodging before retreat"
+  "colBeforeLodging": "Lodging before retreat",
+  "asnRosterTitle": "{count} attendees",
+  "asnRosterSearch": "Search name, chapter, country, language",
+  "asnFilterAll": "All",
+  "asnFilterAssigned": "Assigned",
+  "asnRosterDragHint": "Drag a name onto a group, or tap it to choose one",
+  "asnRosterNoMatch": "No one matches",
+  "asnMovedTo": "{name} → {group}",
+  "asnRemoveFromGroup": "Remove from group",
+  "@asnRosterTitle": {"placeholders": {"count": {"type": "int"}}},
+  "@asnMovedTo": {"placeholders": {"name": {"type": "String"}, "group": {"type": "String"}}},
+  "colStudyLang": "Study language"
 }

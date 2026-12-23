@@ -1585,5 +1585,14 @@
   "careTapToWrite": "Toque para escribir",
   "colDepartureDriver": "Al aeropuerto",
   "colDepartureNote": "Observaciones",
-  "colBeforeLodging": "Alojamiento antes del retiro"
+  "colBeforeLodging": "Alojamiento antes del retiro",
+  "asnRosterTitle": "{count} participantes",
+  "asnRosterSearch": "Buscar por nombre, capítulo, país o idioma",
+  "asnFilterAll": "Todos",
+  "asnFilterAssigned": "Asignados",
+  "asnRosterDragHint": "Arrastra un nombre a un grupo o tócalo para elegir uno",
+  "asnRosterNoMatch": "Nadie coincide",
+  "asnMovedTo": "{name} → {group}",
+  "asnRemoveFromGroup": "Quitar del grupo",
+  "colStudyLang": "Idioma de estudio"
 }

@@ -25,6 +25,10 @@ class SplitBoard extends StatelessWidget {
 
   final Future<void> Function() onRefresh;
 
+  /// 넓은 화면에서 왼쪽 폭. 없으면 216·256. 말씀조의 참석자 명단처럼
+  /// 한 줄에 이름·언어·조를 함께 적어야 하는 판은 더 넓게 준다.
+  final double? leftWidth;
+
   /// 좌우로 나누기 시작하는 너비.
   static const double breakpoint = 900;
 
@@ -35,6 +39,7 @@ class SplitBoard extends StatelessWidget {
     required this.onRefresh,
     this.action,
     this.rightWeights,
+    this.leftWidth,
   });
 
   @override
@@ -63,7 +68,7 @@ class SplitBoard extends StatelessWidget {
             // 절반이 비어 버린다.
             SizedBox(
               // 예전 폭(320·380)의 2/3 로 줄였다(2026-12).
-              width: box.maxWidth < 1200 ? 216 : 256,
+              width: leftWidth ?? (box.maxWidth < 1200 ? 216 : 256),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 24),
                 children: [left],

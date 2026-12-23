@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/constants/admin_scopes.dart';
 import '../../../core/constants/world_countries.dart';
+import '../../../core/utils/study_language.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/arrival_tally.dart';
 import '../../../core/utils/column_widths.dart';
@@ -391,6 +392,15 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     // 다른 보기는 각자 볼 것이 따로 있고, 칸을 늘리면 그것이 좁아진다.
     if (_view == RosterView.all)
       (id: 'phone', width: 170, header: l10n.regPhone, sortKey: rosterPhoneKey),
+    // 말씀 공부 언어(2026-12). 분반을 짤 때 가장 먼저 맞춰 보는 것이다.
+    // 여럿 고른 사람은 주 언어가 앞이고, 정렬도 주 언어로 한다.
+    if (_view == RosterView.all)
+      (
+        id: 'studyLang',
+        width: 160,
+        header: l10n.colStudyLang,
+        sortKey: (r) => studyLanguagesLabel(r['study_languages']).toLowerCase(),
+      ),
     // 도착·출발 표의 항공편은 날짜 · 시각 · 편명 세 칸으로 나눈다(2026-12).
     // 한 칸에 몰아 두면 날짜끼리, 시각끼리 훑어 내려갈 수가 없다.
     if (_isFlight) ...[
@@ -514,7 +524,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
 
   List<double> get _flex => switch (_view) {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
-    RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.1, 1.8],
+    RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.2, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
     RosterView.arrival => [
       0.5,
@@ -652,6 +662,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           // 칸 순서는 _columns 와 같아야 한다 — 도착·출발 표는 항공편이 먼저다.
           if (!_isFlight) genderAge(data[i]),
           if (_view == RosterView.all) '${data[i]['phone'] ?? ''}',
+          if (_view == RosterView.all)
+            studyLanguagesLabel(data[i]['study_languages']),
           if (_isFlight) ...[
             () {
               final w = _legWhen(data[i]);

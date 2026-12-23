@@ -1305,6 +1305,8 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
       SELECT
         r.id, r.program_id, r.user_id, r.country, r.branch,
         r.real_name, r.bible_name, r.gender, r.age, r.phone,
+        -- 말씀 공부 언어(034). 첫째가 주 언어다. 명단의 "공부 언어" 칸(2026-12).
+        r.study_languages,
         -- 동반자(069). 명단에서 참가자 이름 옆에 붙인다 — 누가 혼자 오고
         -- 누가 가족과 오는지가 표를 훑으면서 보여야 한다.
         --
