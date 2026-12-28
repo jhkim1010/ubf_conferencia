@@ -56,4 +56,18 @@ void main() {
     }, withOptions: true);
     expect(some[at], 300);
   });
+
+  test('스스로 해결하는 밤은 숫자 대신 그렇다고 적는다', () {
+    final headers = ExportService.headersForTest(l10n, withOptions: false);
+    final row = ExportService.rowForTest(l10n, {
+      'hotel_nights_before': 2,
+      'hotel_before_self': true,
+      'hotel_nights_after': 3,
+    }, withOptions: false);
+    expect(
+      row[headers.indexOf(l10n.hotelNightsBefore)],
+      l10n.rosterHotelBeforeSelf(2),
+    );
+    expect(row[headers.indexOf(l10n.hotelNightsAfter)], 3);
+  });
 }

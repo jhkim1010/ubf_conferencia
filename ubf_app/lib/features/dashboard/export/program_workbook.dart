@@ -378,6 +378,19 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
           l10n.xlsColTime,
           l10n.xlsColTicket,
           l10n.regPhone,
+          // 담당자가 도착·출발 표에 적는 칸(086~088). 표에만 보이고 이
+          // 시트에는 없었다 — 공항에 누가 나가는지, 수양회 전까지 어느 집에
+          // 묵는지가 파일에 하나도 안 나왔다(2026-12). 뒤에 붙여 앞 칸의
+          // 자리는 그대로 둔다.
+          if (arrival) ...[
+            l10n.colGreeter,
+            l10n.colPickupBy,
+            l10n.colBeforeLodging,
+          ] else ...[
+            l10n.colAfterLodging,
+            l10n.colDepartureDriver,
+            l10n.colDepartureNote,
+          ],
         ],
         [
           for (final r in rows)
@@ -407,6 +420,19 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
                 ),
                 confirmed ? l10n.arrSumConfirmed : l10n.arrSumEstimated,
                 r['phone'] ?? '',
+                for (final col
+                    in arrival
+                        ? const [
+                            'arrival_greeter',
+                            'arrival_pickup_by',
+                            'arrival_lodging',
+                          ]
+                        : const [
+                            'after_retreat_lodging',
+                            'departure_driver',
+                            'departure_note',
+                          ])
+                  r[col] ?? '',
               ];
             }(),
         ],

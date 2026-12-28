@@ -32,6 +32,19 @@ final _regs = <Map<String, dynamic>>[
       'scheduled_arrival': '2027-01-20T09:30',
     },
     'arrival_confirmed': true,
+    'departure_flight': {
+      'flight_no': 'LA8141',
+      'departure_airport': 'EZE',
+      'scheduled_departure': '2027-01-26T22:00',
+    },
+    'departure_confirmed': true,
+    'study_languages': ['pt', 'es'],
+    'arrival_greeter': 'Marcos',
+    'arrival_pickup_by': 'Juan (van)',
+    'arrival_lodging': 'Casa de Pedro',
+    'after_retreat_lodging': 'Hotel Bauen',
+    'departure_driver': 'Luis',
+    'departure_note': 'Silla de ruedas',
     'companions': [
       {'name': 'Rita', 'gender': 'F', 'age': 38, 'registersSeparately': false},
       {'name': 'Ana', 'registersSeparately': true},
@@ -150,6 +163,35 @@ void main() {
     expect(_col(s, '공항 (적은 그대로)'), ['ezeiza']);
     expect(_col(s, '인원'), ['2']);
     expect(_col(s, '시각'), ['2027-01-20 09:30']);
+  });
+
+  // 담당자가 도착·출발 표에 적는 칸(086~088)이 파일에 하나도 안 나왔다
+  // (2026-12). 공항에서 누가 맞이하는지, 수양회 전까지 어디서 묵는지.
+  test('도착·출발 시트에 맞이·픽업·숙소·공항까지·특이사항이 나온다', () {
+    final arr = buildSheets(l10n, _data, [WorkbookSheet.arrival]).single;
+    expect(_col(arr, l10n.colGreeter), ['Marcos']);
+    expect(_col(arr, l10n.colPickupBy), ['Juan (van)']);
+    expect(_col(arr, l10n.colBeforeLodging), ['Casa de Pedro']);
+    final dep = buildSheets(l10n, _data, [WorkbookSheet.departure]).single;
+    expect(_col(dep, l10n.colAfterLodging), ['Hotel Bauen']);
+    expect(_col(dep, l10n.colDepartureDriver), ['Luis']);
+    expect(_col(dep, l10n.colDepartureNote), ['Silla de ruedas']);
+  });
+
+  test('참가자 명단 시트에 공부 언어와 담당자가 적은 칸이 모두 나온다', () {
+    final s = buildSheets(l10n, _data, [WorkbookSheet.roster]).single;
+    // 국가순: Hugo(AR) 가 먼저, Paulo(BR) 가 다음.
+    String paulo(String h) => _col(s, h)[1];
+    expect(paulo(l10n.colStudyLang), 'Português · Español');
+    expect(paulo(l10n.colGreeter), 'Marcos');
+    expect(paulo(l10n.colPickupBy), 'Juan (van)');
+    expect(paulo(l10n.colBeforeLodging), 'Casa de Pedro');
+    expect(paulo(l10n.colAfterLodging), 'Hotel Bauen');
+    expect(paulo(l10n.colDepartureDriver), 'Luis');
+    expect(paulo(l10n.colDepartureNote), 'Silla de ruedas');
+    for (final r in s.rows) {
+      expect(r.length, s.headers.length);
+    }
   });
 
   test('입금·동반자·투어·봉사·취소 시트의 값', () {
