@@ -24,6 +24,7 @@ import sosRouter from './routes/sos.js';
 import roomsRouter from './routes/rooms.js';
 import groupsRouter from './routes/groups.js';
 import buddyRequestsRouter from './routes/buddy_requests.js';
+import changeRequestsRouter from './routes/change_requests.js';
 import companionsRouter from './routes/companions.js';
 import assignmentsRouter from './routes/assignments.js';
 import transportRouter from './routes/transport.js';
@@ -275,6 +276,8 @@ app.use('/sos', sosRouter);
 app.use('/rooms', roomsRouter);
 app.use('/groups', groupsRouter);
 app.use('/buddy-requests', buddyRequestsRouter);
+// 조·숙소 변경 요구(090) — 참가자가 담당자에게.
+app.use('/change-requests', changeRequestsRouter);
 app.use('/companions', companionsRouter);
 app.use('/assignments', assignmentsRouter);
 app.use('/transport', transportRouter);

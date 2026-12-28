@@ -9192,6 +9192,246 @@ abstract class AppLocalizations {
   /// **'Not yet'**
   String get rtNotYet;
 
+  /// No description provided for @rtRoommates.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing the room'**
+  String get rtRoommates;
+
+  /// No description provided for @rtRoomAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one else is in this room yet'**
+  String get rtRoomAlone;
+
+  /// No description provided for @rtRoomFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor {floor}'**
+  String rtRoomFloor(String floor);
+
+  /// No description provided for @rtGroupMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Group members'**
+  String get rtGroupMembers;
+
+  /// No description provided for @rtGroupAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one else is in this group yet'**
+  String get rtGroupAlone;
+
+  /// No description provided for @rtGroupLeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Leader'**
+  String get rtGroupLeader;
+
+  /// No description provided for @rtGroupPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get rtGroupPlace;
+
+  /// No description provided for @crqButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a change'**
+  String get crqButton;
+
+  /// No description provided for @crqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to change?'**
+  String get crqTitle;
+
+  /// No description provided for @crqPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the organizers see this. The person you name is not told.'**
+  String get crqPrivacyNote;
+
+  /// No description provided for @crqSectionGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible study'**
+  String get crqSectionGroup;
+
+  /// No description provided for @crqSectionRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodging'**
+  String get crqSectionRoom;
+
+  /// No description provided for @crqLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'d like to change my language'**
+  String get crqLanguage;
+
+  /// No description provided for @crqWith.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'d like to be with someone'**
+  String get crqWith;
+
+  /// No description provided for @crqLanguagePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the language you want to study in'**
+  String get crqLanguagePick;
+
+  /// No description provided for @crqWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the person'**
+  String get crqWithName;
+
+  /// No description provided for @crqNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Message (optional)'**
+  String get crqNote;
+
+  /// No description provided for @crqSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get crqSend;
+
+  /// No description provided for @crqSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the organizers'**
+  String get crqSent;
+
+  /// No description provided for @crqMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get crqMine;
+
+  /// No description provided for @crqStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reviewed yet'**
+  String get crqStatusOpen;
+
+  /// No description provided for @crqStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get crqStatusDone;
+
+  /// No description provided for @crqStatusDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applied'**
+  String get crqStatusDismissed;
+
+  /// No description provided for @crqWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get crqWithdraw;
+
+  /// No description provided for @crqSummaryLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible study language → {languages}'**
+  String crqSummaryLanguage(String languages);
+
+  /// No description provided for @crqSummaryWithGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible study group: with {name}'**
+  String crqSummaryWithGroup(String name);
+
+  /// No description provided for @crqSummaryWithRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodging: with {name}'**
+  String crqSummaryWithRoom(String name);
+
+  /// No description provided for @crqNeedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one language'**
+  String get crqNeedLanguage;
+
+  /// No description provided for @crqNeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write a name'**
+  String get crqNeedName;
+
+  /// No description provided for @asnPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get asnPublish;
+
+  /// No description provided for @asnPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get asnPublished;
+
+  /// No description provided for @asnUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish'**
+  String get asnUnpublish;
+
+  /// No description provided for @asnPublishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show groups and rooms to attendees?'**
+  String get asnPublishTitle;
+
+  /// No description provided for @asnPublishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendees will see their group, group members, room and roommates on their home screen right away, even before the two days before the retreat.'**
+  String get asnPublishBody;
+
+  /// No description provided for @asnUnpublishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish?'**
+  String get asnUnpublishTitle;
+
+  /// No description provided for @asnUnpublishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and rooms will be hidden from attendees\' home screen again.'**
+  String get asnUnpublishBody;
+
+  /// No description provided for @asnRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change requests'**
+  String get asnRequestsTitle;
+
+  /// No description provided for @asnRequestsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests left by attendees. The person named is not told. You only see requests for your area (groups or rooms).'**
+  String get asnRequestsHint;
+
+  /// No description provided for @asnRequestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet'**
+  String get asnRequestsEmpty;
+
+  /// No description provided for @asnMultiLangPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Several languages — please choose'**
+  String get asnMultiLangPick;
+
   /// No description provided for @rtArrivalMissingTitle.
   ///
   /// In en, this message translates to:

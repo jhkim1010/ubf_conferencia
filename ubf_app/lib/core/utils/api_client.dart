@@ -1788,6 +1788,100 @@ class ApiClient {
     return _decode(response);
   }
 
+  // ── 조·숙소 변경 요구 (090) ─────────────────────────────────
+  // 담당자에게 남기는 부탁. 이름을 적은 상대에게는 보이지 않는다.
+
+  static Future<List<dynamic>> getMyChangeRequests(String programId) async {
+    final response = await http.get(
+      _uri('/change-requests/$programId/mine'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
+  }
+
+  /// [kind] 'language' 면 [languages], 'with' 면 [aboutGroup]·[aboutRoom] 중
+  /// 하나와 [targetName].
+  static Future<Map<String, dynamic>> createChangeRequest(
+    String programId, {
+    required String kind,
+    List<String> languages = const [],
+    bool aboutGroup = false,
+    bool aboutRoom = false,
+    String? targetName,
+    String? note,
+  }) async {
+    final response = await http.post(
+      _uri('/change-requests/$programId'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'kind': kind,
+        'languages': languages,
+        'aboutGroup': aboutGroup,
+        'aboutRoom': aboutRoom,
+        'targetName': ?targetName,
+        'note': ?note,
+      }),
+    );
+    return _decode(response);
+  }
+
+  /// 담당자: 맡은 쪽(조·숙소)의 요구 전부. 서버가 분야로 거른다.
+  static Future<List<dynamic>> getProgramChangeRequests(
+    String programId,
+  ) async {
+    final response = await http.get(
+      _uri('/change-requests/$programId'),
+      headers: await _headers(),
+    );
+    return _decodeList(response);
+  }
+
+  /// 담당자: open | done | dismissed.
+  static Future<void> setChangeRequestStatus(
+    String programId,
+    String id,
+    String status,
+  ) async {
+    final response = await http.patch(
+      _uri('/change-requests/$programId/$id'),
+      headers: await _headers(),
+      body: jsonEncode({'status': status}),
+    );
+    _decode(response);
+  }
+
+  // ── 조·숙소 공개 (091) ────────────────────────────────────
+  // { publishedAt } — null 이면 공개 전.
+  static Future<Map<String, dynamic>> getAssignmentsPublish(
+    String programId,
+  ) async {
+    final response = await http.get(
+      _uri('/assignments/$programId/publish'),
+      headers: await _headers(),
+    );
+    return _decode(response);
+  }
+
+  static Future<Map<String, dynamic>> setAssignmentsPublished(
+    String programId,
+    bool published,
+  ) async {
+    final response = await http.put(
+      _uri('/assignments/$programId/publish'),
+      headers: await _headers(),
+      body: jsonEncode({'published': published}),
+    );
+    return _decode(response);
+  }
+
+  static Future<void> withdrawChangeRequest(String programId, String id) async {
+    final response = await http.delete(
+      _uri('/change-requests/$programId/$id'),
+      headers: await _headers(),
+    );
+    _decode(response);
+  }
+
   // { needsPickup, arrival, departure }
   static Future<Map<String, dynamic>> getMyTransport(String programId) async {
     final response = await http.get(

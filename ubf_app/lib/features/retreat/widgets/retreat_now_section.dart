@@ -11,6 +11,8 @@ import '../../../core/utils/service_role_label.dart';
 import '../../program/providers/program_provider.dart';
 import '../providers/retreat_provider.dart';
 import '../retreat_phase.dart';
+import 'change_request_section.dart';
+import 'my_people_card.dart';
 import 'travel_day_card.dart';
 
 const _brand = Color(0xFF2F4A7A);
@@ -58,23 +60,117 @@ class RetreatNowSection extends ConsumerWidget {
         win = w;
       }
     }
-    if (pick == null || win == null) return const SizedBox.shrink();
+    // 담당자가 조·숙소를 공개한 수양회(091) — 이틀 전이 아니어도 보인다.
+    // 끝난 수양회는 빼고, 곧 시작하는 것 하나.
+    final today = DateTime(now.year, now.month, now.day);
+    Map<String, dynamic>? published;
+    for (final r in rows.whereType<Map>()) {
+      if (r['cancelled_at'] != null || r['submitted'] != true) continue;
+      if (r['assignments_published'] != true) continue;
+      final end = dayOf(r['end_date']) ?? dayOf(r['start_date']);
+      if (end == null || end.isBefore(today)) continue;
+      final start = dayOf(r['start_date']);
+      final best = published == null ? null : dayOf(published['start_date']);
+      if (best == null || (start != null && start.isBefore(best))) {
+        published = Map<String, dynamic>.from(r);
+      }
+    }
+    // 준비·진행 화면이 이미 그 수양회의 조·숙소를 보여 주면 겹쳐 그리지 않는다.
+    final inWindow =
+        win != null &&
+        (win.phase == RetreatPhase.prep || win.phase == RetreatPhase.live);
+    if (published != null &&
+        inWindow &&
+        pick?['program_id'] == published['program_id']) {
+      published = null;
+    }
+    if ((pick == null || win == null) && published == null) {
+      return const SizedBox.shrink();
+    }
 
-    final programId = pick['program_id'] as String;
-    final name = (pick['program_name'] as String?) ?? '';
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 오늘이 내 비행 날이면 그것이 맨 위다.
-          TravelDayCard(programId: programId),
-          if (win.phase == RetreatPhase.prep)
-            _PrepView(programId: programId, name: name, win: win),
-          if (win.phase == RetreatPhase.live)
-            _LiveView(programId: programId, name: name, win: win),
+          if (pick != null && win != null) ...[
+            // 오늘이 내 비행 날이면 그것이 맨 위다.
+            TravelDayCard(programId: pick['program_id'] as String),
+            if (win.phase == RetreatPhase.prep)
+              _PrepView(
+                programId: pick['program_id'] as String,
+                name: (pick['program_name'] as String?) ?? '',
+                win: win,
+              ),
+            if (win.phase == RetreatPhase.live)
+              _LiveView(
+                programId: pick['program_id'] as String,
+                name: (pick['program_name'] as String?) ?? '',
+                win: win,
+              ),
+          ],
+          if (published != null)
+            _PublishedView(
+              programId: published['program_id'] as String,
+              name: (published['program_name'] as String?) ?? '',
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// 내 방·내 조와 그 밑의 「변경을 요구합니다」. 담당자가 공개한 뒤에만
+/// 그린다(091) — 서버도 공개 전에는 방·조를 보내지 않는다.
+class _AssignmentBlock extends StatelessWidget {
+  const _AssignmentBlock({required this.programId, required this.mine});
+
+  final String programId;
+  final Map<String, dynamic>? mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = mine;
+    if (m == null || m['published'] != true) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        MyPeopleCard(mine: m),
+        const SizedBox(height: 8),
+        ChangeRequestSection(programId: programId),
+      ],
+    );
+  }
+}
+
+/// 이틀 전보다 이르지만 담당자가 조·숙소를 공개한 수양회(091).
+class _PublishedView extends ConsumerWidget {
+  const _PublishedView({required this.programId, required this.name});
+
+  final String programId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(myAssignmentProvider(programId)).valueOrNull;
+    if (mine == null || mine['published'] != true) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          name,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: _muted,
+          ),
+        ),
+        _AssignmentBlock(programId: programId, mine: mine),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
@@ -194,6 +290,8 @@ class _PrepView extends ConsumerWidget {
             ),
           ),
         ],
+        // 같은 방·같은 조에 누가 있는지(2026-12). 공개 뒤에만(091).
+        _AssignmentBlock(programId: programId, mine: mine),
         const SizedBox(height: 12),
         _Shortcuts(programId: programId, withTransport: true),
       ],
@@ -473,6 +571,10 @@ class _LiveViewState extends ConsumerState<_LiveView> {
                     ),
                   ],
                 ),
+        ),
+        _AssignmentBlock(
+          programId: widget.programId,
+          mine: ref.watch(myAssignmentProvider(widget.programId)).valueOrNull,
         ),
         const SizedBox(height: 12),
         _Shortcuts(programId: widget.programId, withTransport: false),

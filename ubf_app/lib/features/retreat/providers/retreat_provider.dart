@@ -13,3 +13,9 @@ final retreatSchedulesProvider = FutureProvider.autoDispose
     .family<List<dynamic>, String>(
       (_, programId) => ApiClient.getSchedules(programId),
     );
+
+/// 내가 남긴 조·숙소 변경 요구(090).
+final myChangeRequestsProvider = FutureProvider.autoDispose
+    .family<List<dynamic>, String>(
+      (_, programId) => ApiClient.getMyChangeRequests(programId),
+    );

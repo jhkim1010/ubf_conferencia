@@ -278,6 +278,27 @@ export function ageBandOf(age) {
   return typeof age === 'number' && age < ADULT_MIN_AGE ? 'junior' : 'adulto';
 }
 
+/// 어린이 조(092)에 들 수 있는 사람인가 — 나이가 적혀 있고 어느 조의 상한 이하.
+export function fitsChildGroup(groups, person) {
+  const a = person?.age;
+  return typeof a === 'number' && groups.some((g) => typeof g.maxAge === 'number' && a <= g.maxAge);
+}
+
+/// 언어 규칙으로 못 정한 사람(여러 언어 등) 가운데 어린이는 되살린다 —
+/// 어린이는 언어와 관계없이 어린이 조로 간다(2026-12-28 결정).
+/// 반환: { people: 엔진에 넘길 사람, undetermined: 그래도 못 정한 사람 }
+export function withChildrenRescued(groups, everyone, placeable, undetermined) {
+  const byId = new Map(everyone.map((p) => [p.id, p]));
+  const kids = undetermined
+    .map((u) => byId.get(u.registrationId))
+    .filter((p) => p && fitsChildGroup(groups, p));
+  const kidIds = new Set(kids.map((p) => p.id));
+  return {
+    people: [...placeable, ...kids.map((p) => ({ ...p, studyLanguage: null }))],
+    undetermined: undetermined.filter((u) => !kidIds.has(u.registrationId)),
+  };
+}
+
 // ── 말씀조 자동 배정 ──────────────────────────────────────────
 //
 // 조는 **언어로 먼저 갈리고, 그 안에서 연령대로** 나뉜다. 말이 통하지 않으면
@@ -294,17 +315,24 @@ export function ageBandOf(age) {
 // 조용히 옮기지 않고 무엇을 왜 옮겼는지 notes 로 돌려준다. 자동으로 처리하고
 // 말면 관리자는 "왜 스페인어 아이가 한국어 조에 있지"를 영영 알 수 없다.
 //
-// groups: [{id, studyLanguage?, ageBand?}]  — 둘 다 없으면 아무나 받는 조
+// groups: [{id, studyLanguage?, ageBand?, maxAge?}]  — 언어·연령대 둘 다 없으면 아무나 받는 조
+//   maxAge: 이 나이 이하로 적힌 사람만 받는다(092, 어린이 조). 나이를 모르면 안 받는다.
 // people: [{id, gender, age, studyLanguage?}]
 // groupEdges: [fromId,toId][] (수락된 것만)
 // policy: 'absorb' | 'merge' | 'keep'   minTeamSize: number
+// existing: [{groupId, person: {id, gender, country, branch}}] — 이미 조에 든 사람
 // 반환: { assignments, unplaced: [{registrationId, reason}], notes: [{cohort, action, count}] }
+//
+// **이미 조에 든 사람은 옮기지 않는다(2026-12).** 담당자가 손으로 짠 조를
+// 자동 배정이 통째로 다시 짜면 그 일이 사라진다. assignments 에는 새로 넣은
+// 사람만 담긴다. 이미 든 사람은 조의 크기·성별·출신을 셀 때만 쓴다.
 export function assignGroups({
   groups,
   people,
   groupEdges,
   policy = 'keep',
   minTeamSize = 5,
+  existing = [],
 }) {
   const assignments = [];
   const unplaced = [];
@@ -312,14 +340,51 @@ export function assignGroups({
   if (groups.length === 0) return { assignments, unplaced, notes };
 
   const byId = new Map(people.map((p) => [p.id, p]));
-  const ids = people.map((p) => p.id);
-  const units = connectedComponents(ids, groupEdges);
+
+  // **어린이는 언제나 어린이 조로(2026-12-28 결정).** 나이 상한이 있는 조
+  // (092, Niños 만 12세)에 들 수 있는 새 사람 — 나이가 적혀 있고 상한 이하 —
+  // 은 고른 언어·조 인원·짝과 관계없이 그 조로 간다. 그래서 묶음을 만들기
+  // 전에 빼 둔다(부모와 "같은 분반" 짝이어도 아이는 어린이 조다).
+  // 나이를 모르거나 상한을 넘으면 어린이가 아니다.
+  const alreadyIn = new Set(
+    (Array.isArray(existing) ? existing : []).map((e) => e?.person?.id).filter(Boolean),
+  );
+  const childGroups = groups.filter((g) => typeof g.maxAge === 'number');
+  const childGroupsFor = (p) =>
+    typeof p.age === 'number' ? childGroups.filter((g) => p.age <= g.maxAge) : [];
+  const children = new Set(
+    people.filter((p) => !alreadyIn.has(p.id) && childGroupsFor(p).length > 0).map((p) => p.id),
+  );
+  const ids = people.map((p) => p.id).filter((id) => !children.has(id));
+  const units = connectedComponents(
+    ids,
+    groupEdges.filter(([a, b]) => !children.has(a) && !children.has(b)),
+  );
+
+  // 이미 조에 든 사람. 묶음(수락한 지목, "같은 분반" 동반자) 중 누가 이미
+  // 조에 있으면 나머지는 그 조로 따라간다 — 짝을 깨지 않는다.
+  const placedAt = new Map();
+  for (const e of Array.isArray(existing) ? existing : []) {
+    if (e?.person?.id && e.groupId) placedAt.set(e.person.id, e.groupId);
+  }
+  const freshUnits = [];
+  const joiners = [];
+  for (const u of units) {
+    const placed = u.filter((id) => placedAt.has(id));
+    if (placed.length === 0) freshUnits.push(u);
+    else if (placed.length < u.length) {
+      joiners.push({
+        groupId: placedAt.get(placed[0]),
+        rest: u.filter((id) => !placedAt.has(id)),
+      });
+    }
+  }
 
   // 묶음 하나가 어느 칸에 속하는가.
   //
   // 언어는 최빈값. 연령대는 한 명이라도 성인이면 adulto 다 — 부모와 자녀가
   // 같이 공부하겠다고 지목했으면 junior 조가 아니라 adulto 조로 간다.
-  const unitInfo = units.map((u) => {
+  const unitInfo = freshUnits.map((u) => {
     const members = u.map((id) => byId.get(id)).filter(Boolean);
     const ages = members.map((p) => p.age).filter((a) => typeof a === 'number');
     const avgAge = ages.length ? ages.reduce((s, a) => s + a, 0) / ages.length : 999;
@@ -367,6 +432,7 @@ export function assignGroups({
     id: g.id,
     language: g.studyLanguage ?? null,
     band: g.ageBand ?? null,
+    maxAge: typeof g.maxAge === 'number' ? g.maxAge : null,
     // 정원(051). 안 정했으면 null 이고, 그때는 예전처럼 고르게 나눈다.
     capacity:
       typeof g.capacity === 'number' && g.capacity > 0 ? g.capacity : null,
@@ -378,6 +444,60 @@ export function assignGroups({
     countries: new Map(),
     branches: new Map(),
   }));
+
+  // 이미 든 사람을 먼저 센다 — 새 사람을 작은 조로 보내려면 지금 크기를
+  // 알아야 한다.
+  const stateById = new Map(state.map((s) => [s.id, s]));
+  const count = (s, p) => {
+    s.size += 1;
+    if (p.gender === 'M') s.male += 1;
+    else if (p.gender === 'F') s.female += 1;
+    const c = (p.country ?? '').trim();
+    const b = (p.branch ?? '').trim();
+    if (c !== '') s.countries.set(c, (s.countries.get(c) ?? 0) + 1);
+    if (b !== '') s.branches.set(b, (s.branches.get(b) ?? 0) + 1);
+  };
+  for (const e of Array.isArray(existing) ? existing : []) {
+    const s = stateById.get(e?.groupId);
+    if (s && e.person) count(s, e.person);
+  }
+  for (const j of joiners) {
+    const s = stateById.get(j.groupId);
+    for (const id of j.rest) {
+      // 짝을 따라가도 나이 상한(092)은 지킨다 — 어린이 조에 있는 아이의
+      // 부모가 새로 등록해도 어린이 조에 넣지 않는다. 담당자가 정한다.
+      const age = byId.get(id)?.age;
+      const tooOld = s && s.maxAge !== null && !(typeof age === 'number' && age <= s.maxAge);
+      if (!s || tooOld) {
+        unplaced.push({ registrationId: id, reason: 'no_matching_group' });
+        continue;
+      }
+      count(s, byId.get(id) ?? {});
+      assignments.push({ groupId: s.id, registrationId: id });
+    }
+  }
+
+  // 어린이를 먼저 넣는다. 어린이 조가 여럿이면 같은 언어인 조, 그다음 작은 조.
+  // 비어 있는 어린이 조여도 넣는다 — 갈 곳이 정해진 사람이다.
+  for (const id of children) {
+    const p = byId.get(id);
+    const options = childGroupsFor(p)
+      .map((g) => stateById.get(g.id))
+      .filter(Boolean)
+      .sort(
+        (a, b) =>
+          Number(b.language === (p.studyLanguage ?? null)) -
+            Number(a.language === (p.studyLanguage ?? null)) || a.size - b.size,
+      );
+    count(options[0], p);
+    assignments.push({ groupId: options[0].id, registrationId: id });
+  }
+
+  // **빈 조는 받지 않는다(2026-12 결정).** 이미 사람이 있는 조에만 새 사람을
+  // 넣는다 — 담당자가 비워 둔 조(합친 뒤의 10조 등)에 새 사람이 혼자 들어가면
+  // 안 된다. 다만 아직 아무도 조에 없으면(처음 돌리는 자동 배정) 모든 조를 쓴다.
+  const occupied = state.filter((s) => s.size > 0);
+  const eligible = new Set(occupied.length > 0 ? occupied : state);
 
   /// 이 조에 이 묶음을 넣으면 출신이 얼마나 겹치는가. 지부를 더 무겁게 본다.
   const originClash = (s, unit) => {
@@ -391,11 +511,18 @@ export function assignGroups({
     }
     return cost;
   };
-  const openGroups = state.filter((s) => s.language === null && s.band === null);
+  const usable = state.filter((s) => eligible.has(s));
+  const openGroups = usable.filter((s) => s.language === null && s.band === null);
 
   const groupsFor = (language, band) => {
-    const exact = state.filter((s) => s.language === language && s.band === band);
-    return exact.length ? exact : openGroups;
+    const exact = usable.filter((s) => s.language === language && s.band === band);
+    if (exact.length) return exact;
+    // 언어만 정하고 연령대는 안 정한 조(2026-12). 화면에 연령대를 고르는
+    // 칸이 없어 운영의 조는 모두 이 모양이었고, 정확히 맞는 조만 찾던 때는
+    // 아무도 넣지 못한 채 기존 명단만 지웠다. 연령대를 안 정했으면 그
+    // 언어의 어느 연령대든 받는다.
+    const anyBand = usable.filter((s) => s.language === language && s.band === null);
+    return anyBand.length ? anyBand : openGroups;
   };
 
   // 방침에 따라 이 칸을 어디로 보낼지 정한다. 옮겼으면 notes 에 남긴다.
@@ -408,13 +535,14 @@ export function assignGroups({
 
     if (!big && policy === 'absorb' && cohort.band === 'junior') {
       const up = groupsFor(cohort.language, 'adulto');
-      if (up.length && up !== own) {
+      // 같은 조들이면 옮긴 것이 아니다 — 연령대 없는 조는 둘 다에서 나온다.
+      if (up.length && up.some((g) => !own.includes(g))) {
         notes.push({ cohort: label, action: 'absorbed', count: cohort.size });
         return up;
       }
     }
     if (!big && policy === 'merge') {
-      const peers = state.filter((s) => s.band === cohort.band && s.language !== cohort.language);
+      const peers = usable.filter((s) => s.band === cohort.band && s.language !== cohort.language);
       if (peers.length) {
         notes.push({ cohort: label, action: 'merged', count: cohort.size });
         return peers;
@@ -443,13 +571,28 @@ export function assignGroups({
     const ordered = [...cohort.units].sort((a, b) => a.avgAge - b.avgAge);
     for (const unit of ordered) {
       const dominant = unit.male >= unit.female ? 'male' : 'female';
+      // 나이 상한이 있는 조(092)는 묶음의 모두가 그 나이 이하로 적혀 있을
+      // 때만 후보다. 나이를 모르는 사람은 넣지 않는다.
+      const fits = (s) =>
+        s.maxAge === null ||
+        unit.members.every((id) => {
+          const a = byId.get(id)?.age;
+          return typeof a === 'number' && a <= s.maxAge;
+        });
+      const allowed = targets.filter(fits);
+      if (allowed.length === 0) {
+        for (const id of unit.members) {
+          unplaced.push({ registrationId: id, reason: 'no_matching_group' });
+        }
+        continue;
+      }
       // 정원이 남은 조를 먼저 본다(051). **다 찼다고 사람을 빼지는
       // 않는다** — 조가 없는 참가자를 만드는 것이 정원을 한 명 넘기는
       // 것보다 나쁘다. 그런 경우는 넘겼다고 적어 둔다.
-      const roomy = targets.filter(
+      const roomy = allowed.filter(
         (s) => s.capacity === null || s.size + unit.size <= s.capacity,
       );
-      const pool = roomy.length > 0 ? roomy : targets;
+      const pool = roomy.length > 0 ? roomy : allowed;
       // **작은 조가 먼저다.** 출신을 흩겠다고 한 조에 몰아 넣으면 조 크기가
       // 무너지고, 그러면 흩은 보람도 없다. 크기가 비슷한 조들(가장 작은 조
       // ±1) 안에서만 출신을 본다.

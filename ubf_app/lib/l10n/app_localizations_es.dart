@@ -5156,6 +5156,139 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rtNotYet => 'Aún no';
 
   @override
+  String get rtRoommates => 'Comparten la habitación';
+
+  @override
+  String get rtRoomAlone => 'Todavía no hay nadie más en esta habitación';
+
+  @override
+  String rtRoomFloor(String floor) {
+    return 'Piso $floor';
+  }
+
+  @override
+  String get rtGroupMembers => 'Miembros del grupo';
+
+  @override
+  String get rtGroupAlone => 'Todavía no hay nadie más en este grupo';
+
+  @override
+  String get rtGroupLeader => 'Líder';
+
+  @override
+  String get rtGroupPlace => 'Lugar';
+
+  @override
+  String get crqButton => 'Solicitar un cambio';
+
+  @override
+  String get crqTitle => '¿Qué le gustaría cambiar?';
+
+  @override
+  String get crqPrivacyNote =>
+      'Solo lo ven los organizadores. No se le avisa a la persona que nombre.';
+
+  @override
+  String get crqSectionGroup => 'Estudio bíblico';
+
+  @override
+  String get crqSectionRoom => 'Alojamiento';
+
+  @override
+  String get crqLanguage => 'Quiero cambiar de idioma';
+
+  @override
+  String get crqWith => 'Quiero estar con alguien';
+
+  @override
+  String get crqLanguagePick => 'Elija el idioma en que quiere estudiar';
+
+  @override
+  String get crqWithName => 'Nombre de la persona';
+
+  @override
+  String get crqNote => 'Mensaje (opcional)';
+
+  @override
+  String get crqSend => 'Enviar';
+
+  @override
+  String get crqSent => 'Enviado a los organizadores';
+
+  @override
+  String get crqMine => 'Sus solicitudes';
+
+  @override
+  String get crqStatusOpen => 'Aún sin revisar';
+
+  @override
+  String get crqStatusDone => 'Hecho';
+
+  @override
+  String get crqStatusDismissed => 'No se aplicó';
+
+  @override
+  String get crqWithdraw => 'Retirar';
+
+  @override
+  String crqSummaryLanguage(String languages) {
+    return 'Idioma del estudio → $languages';
+  }
+
+  @override
+  String crqSummaryWithGroup(String name) {
+    return 'Grupo de estudio: con $name';
+  }
+
+  @override
+  String crqSummaryWithRoom(String name) {
+    return 'Alojamiento: con $name';
+  }
+
+  @override
+  String get crqNeedLanguage => 'Elija al menos un idioma';
+
+  @override
+  String get crqNeedName => 'Escriba un nombre';
+
+  @override
+  String get asnPublish => 'Publicar';
+
+  @override
+  String get asnPublished => 'Publicado';
+
+  @override
+  String get asnUnpublish => 'Despublicar';
+
+  @override
+  String get asnPublishTitle =>
+      '¿Mostrar grupos y habitaciones a los participantes?';
+
+  @override
+  String get asnPublishBody =>
+      'Los participantes verán enseguida en su inicio su grupo, sus compañeros de grupo, su habitación y con quién la comparten, aunque falten más de dos días para el retiro.';
+
+  @override
+  String get asnUnpublishTitle => '¿Despublicar?';
+
+  @override
+  String get asnUnpublishBody =>
+      'Los grupos y habitaciones dejarán de verse en el inicio de los participantes.';
+
+  @override
+  String get asnRequestsTitle => 'Solicitudes de cambio';
+
+  @override
+  String get asnRequestsHint =>
+      'Pedidos que dejaron los participantes. No se le avisa a la persona nombrada. Solo ve las solicitudes de su área (grupos o habitaciones).';
+
+  @override
+  String get asnRequestsEmpty => 'Todavía no hay solicitudes';
+
+  @override
+  String get asnMultiLangPick => 'Varios idiomas — elija usted';
+
+  @override
   String get rtArrivalMissingTitle => 'Falta tu hora de llegada';
 
   @override

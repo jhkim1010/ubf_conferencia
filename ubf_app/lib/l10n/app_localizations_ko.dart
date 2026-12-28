@@ -5033,6 +5033,136 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rtNotYet => '아직 전';
 
   @override
+  String get rtRoommates => '같은 방을 쓰는 분';
+
+  @override
+  String get rtRoomAlone => '아직 같은 방에 배정된 분이 없습니다';
+
+  @override
+  String rtRoomFloor(String floor) {
+    return '$floor층';
+  }
+
+  @override
+  String get rtGroupMembers => '조원';
+
+  @override
+  String get rtGroupAlone => '아직 같은 조에 배정된 분이 없습니다';
+
+  @override
+  String get rtGroupLeader => '리더';
+
+  @override
+  String get rtGroupPlace => '장소';
+
+  @override
+  String get crqButton => '변경을 요구합니다';
+
+  @override
+  String get crqTitle => '무엇을 바꾸고 싶으세요?';
+
+  @override
+  String get crqPrivacyNote => '담당자에게만 갑니다. 이름을 적은 분에게는 알리지 않습니다.';
+
+  @override
+  String get crqSectionGroup => '말씀 공부';
+
+  @override
+  String get crqSectionRoom => '숙소';
+
+  @override
+  String get crqLanguage => '언어를 바꾸고 싶습니다';
+
+  @override
+  String get crqWith => '누구와 같이 있고 싶습니다';
+
+  @override
+  String get crqLanguagePick => '공부하고 싶은 언어를 고르세요';
+
+  @override
+  String get crqWithName => '같이 있고 싶은 분의 이름';
+
+  @override
+  String get crqNote => '남기실 말 (선택)';
+
+  @override
+  String get crqSend => '보내기';
+
+  @override
+  String get crqSent => '담당자에게 보냈습니다';
+
+  @override
+  String get crqMine => '보낸 요구';
+
+  @override
+  String get crqStatusOpen => '담당자 확인 전';
+
+  @override
+  String get crqStatusDone => '반영됨';
+
+  @override
+  String get crqStatusDismissed => '반영하지 않음';
+
+  @override
+  String get crqWithdraw => '거두기';
+
+  @override
+  String crqSummaryLanguage(String languages) {
+    return '말씀 공부 언어 → $languages';
+  }
+
+  @override
+  String crqSummaryWithGroup(String name) {
+    return '말씀 공부 조: $name 님과 같이';
+  }
+
+  @override
+  String crqSummaryWithRoom(String name) {
+    return '숙소: $name 님과 같이';
+  }
+
+  @override
+  String get crqNeedLanguage => '언어를 하나 이상 고르세요';
+
+  @override
+  String get crqNeedName => '이름을 적어 주세요';
+
+  @override
+  String get asnPublish => '공개';
+
+  @override
+  String get asnPublished => '공개됨';
+
+  @override
+  String get asnUnpublish => '공개 거두기';
+
+  @override
+  String get asnPublishTitle => '조와 숙소를 참석자에게 공개할까요?';
+
+  @override
+  String get asnPublishBody =>
+      '누르면 참석자 홈에 자기 조·조원과 방·같은 방 사람이 바로 보입니다. 수양회 이틀 전이 아니어도 보입니다.';
+
+  @override
+  String get asnUnpublishTitle => '공개를 거둘까요?';
+
+  @override
+  String get asnUnpublishBody => '참석자 홈에서 조와 숙소가 다시 보이지 않게 됩니다.';
+
+  @override
+  String get asnRequestsTitle => '변경 요구';
+
+  @override
+  String get asnRequestsHint =>
+      '참석자가 남긴 부탁입니다. 이름이 적힌 분에게는 알리지 않습니다. 맡으신 쪽(조·숙소)의 요구만 보입니다.';
+
+  @override
+  String get asnRequestsEmpty => '아직 요구가 없습니다';
+
+  @override
+  String get asnMultiLangPick => '여러 언어 — 직접 정해 주세요';
+
+  @override
   String get rtArrivalMissingTitle => '도착 시각이 비어 있습니다';
 
   @override

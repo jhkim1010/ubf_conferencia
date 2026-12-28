@@ -6,6 +6,7 @@ import '../../../core/utils/api_client.dart';
 import '../../../core/utils/study_language.dart';
 import '../providers/assignment_provider.dart';
 import 'service_assign_tab.dart';
+import '../widgets/assignment_admin_actions.dart';
 import '../widgets/split_board.dart';
 import 'package:mana/l10n/app_localizations.dart';
 
@@ -64,6 +65,14 @@ class AssignmentScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.asnTitle),
+          // 조·숙소 담당만(2026-12): 변경 요구 목록(090), 참석자에게 공개(091).
+          actions: [
+            if (canSee(mine, 'groups') || canSee(mine, 'rooms')) ...[
+              ChangeRequestsButton(programId: programId),
+              PublishAssignmentsButton(programId: programId),
+              const SizedBox(width: 8),
+            ],
+          ],
           bottom: TabBar(
             tabs: [for (final t in tabs) Tab(icon: Icon(t.icon), text: t.text)],
           ),
@@ -468,11 +477,15 @@ class _GroupsAssignTab extends ConsumerWidget {
       try {
         final r = await ApiClient.autoAssignGroups(programId);
         refresh();
+        // 이미 조에 든 사람은 그대로 두고 새 사람만 넣는다(2026-12). 여러
+        // 언어를 고른 분처럼 규칙으로 못 정한 사람은 남는다 — 명단에 표시된다.
+        final unplaced = (r['unplaced'] as List?)?.length ?? 0;
+        final done = l10n.asnAutoGroupsDone((r['assigned'] as num).toInt());
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                l10n.asnAutoGroupsDone((r['assigned'] as num).toInt()),
+                unplaced > 0 ? '$done · ${l10n.asnUnplaced(unplaced)}' : done,
               ),
             ),
           );
@@ -932,6 +945,10 @@ class _GroupRosterState extends State<_GroupRoster> {
     final sub = _sub(p);
     final paired = ((p['withIds'] as List?) ?? const []).isNotEmpty;
     final group = seat.group;
+    // 여러 언어를 고른 분은 자동 배정이 넣지 않는다(2026-12 결정) —
+    // 담당자가 직접 정하도록 표시한다.
+    final multiLang =
+        group == null && ((p['studyLanguages'] as List?)?.length ?? 0) > 1;
 
     final row = Material(
       type: MaterialType.transparency,
@@ -982,6 +999,17 @@ class _GroupRosterState extends State<_GroupRoster> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      ),
+                    if (multiLang)
+                      Text(
+                        l10n.asnMultiLangPick,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.deepOrange[700],
+                        ),
                       ),
                   ],
                 ),

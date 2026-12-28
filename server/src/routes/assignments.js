@@ -9,6 +9,7 @@ import {
   assignRooms,
   assignGroups,
   connectedComponents,
+  withChildrenRescued,
 } from '../services/assignment_engine.js';
 import {
   companionOccupantId,
@@ -20,6 +21,8 @@ import {
 import { loadCoverMap } from '../services/companion_cover.js';
 import { roomDemand } from '../services/room_demand.js';
 import { rolesOf } from '../services/service_roles.js';
+import { applyGroupLanguageRule } from '../services/study_language_rule.js';
+import { peopleExcept } from '../services/my_assignment.js';
 
 const router = Router();
 
@@ -27,6 +30,10 @@ const router = Router();
 async function loadPeople(programId) {
   return sql`
     SELECT r.id, r.gender, r.age, r.study_language AS "studyLanguage",
+           -- 말씀조 규칙(study_language_rule.js)이 본다 — 고른 언어 전부와
+           -- 담당자가 채운 값인지(089).
+           r.study_languages AS "studyLanguages",
+           r.study_language_auto AS "languageAuto",
            r.country, r.branch,
            -- 이 사람이 방에서 차지하는 자리 수(069). 본인 한 자리에, 등록할
            -- 수 없는 동반자 중 **침대를 쓰는** 사람을 더한다.
@@ -65,7 +72,8 @@ async function loadSeparateCompanions(programId) {
 async function loadGroupCompanions(programId) {
   return sql`
     SELECT c.id, c.registration_id, c.study_group, c.real_name, c.gender, c.age,
-           r.study_language, r.study_languages, r.country, r.branch,
+           r.study_language, r.study_languages, r.study_language_auto,
+           r.country, r.branch,
            display_name(r.bible_name, r.real_name) AS primary_name
       FROM companions c
       JOIN registrations r ON r.id = c.registration_id
@@ -479,7 +487,7 @@ router.post('/:programId/groups/auto', requireAuth, requireProgramAdmin, require
   try {
     const [groups, allRegistrants, acceptedEdges, companions, [program], groupCovered] = await Promise.all([
       sql`SELECT id, study_language AS "studyLanguage", age_band AS "ageBand",
-                 capacity
+                 capacity, max_age AS "maxAge"
             FROM groups WHERE program_id = ${programId} ORDER BY sort_order`,
       loadPeople(programId),
       loadAcceptedEdges(programId, 'group'),
@@ -487,41 +495,81 @@ router.post('/:programId/groups/auto', requireAuth, requireProgramAdmin, require
       sql`SELECT small_cohort_policy, min_team_size FROM programs WHERE id = ${programId}`,
       groupCoveredIds(programId),
     ]);
+    // 지금 조에 든 사람(2026-12). 자동 배정은 이들을 옮기지 않는다.
+    const current = await sql`
+      SELECT gm.group_id, gm.registration_id, gm.companion_id
+        FROM group_members gm
+        JOIN groups g ON g.id = gm.group_id
+       WHERE g.program_id = ${programId}
+    `;
     const registrants = allRegistrants.filter((p) => !groupCovered.has(p.id));
     // 함께 등록한 동반자도 한 사람으로 넣는다(078). "같은 분반" 은 대표자와
     // 짝으로 묶여 한 조로 간다.
     const fromCompanions = companionGroupPeople(companions);
-    const people = [...registrants, ...fromCompanions.people];
+    // 말씀조 언어는 규칙으로 정한다(2026-12): 본인이 고른 언어 → 나라.
+    // 규칙으로 못 정한 사람(여러 언어, 그 밖의 나라)은 조에 넣지 않고
+    // 미배정으로 돌려준다 — 담당자가 손으로 넣는다.
+    const everyone = [...registrants, ...fromCompanions.people];
+    const ruled = applyGroupLanguageRule(everyone);
+    // 어린이는 언어를 못 정했어도 어린이 조로 간다(092, 2026-12-28).
+    const { people, undetermined } = withChildrenRescued(
+      groups, everyone, ruled.placeable, ruled.undetermined,
+    );
     const groupEdges = [...acceptedEdges, ...fromCompanions.edges];
 
-    const { assignments, unplaced, notes } = assignGroups({
+    // 이미 조에 든 사람은 그대로 둔다(2026-12) — 담당자가 손으로 짠 조를
+    // 자동 배정이 다시 짜지 않는다. 새로 넣을 사람을 고를 때 조의 크기·성별·
+    // 출신을 세는 데만 쓴다.
+    const byId = new Map(everyone.map((p) => [p.id, p]));
+    const placedIds = new Set();
+    const existing = [];
+    for (const m of current) {
+      const id = m.companion_id ? companionOccupantId(m.companion_id) : m.registration_id;
+      placedIds.add(id);
+      existing.push({ groupId: m.group_id, person: byId.get(id) ?? { id } });
+    }
+
+    const result = assignGroups({
       groups,
       people,
       groupEdges,
       policy: program?.small_cohort_policy ?? 'keep',
       minTeamSize: program?.min_team_size ?? 5,
+      existing,
     });
+    const { assignments, notes } = result;
+    // 규칙으로 못 정했어도 이미 조에 있으면 미배정이 아니다.
+    const unplaced = [
+      ...result.unplaced,
+      ...undetermined.filter((u) => !placedIds.has(u.registrationId)),
+    ];
 
+    // 지우지 않고 새 사람만 넣는다. 읽은 뒤 담당자가 손으로 넣었을 수 있으니
+    // 이미 어느 조에든 있으면 넣지 않는다.
+    let inserted = 0;
     await sql.transaction(async (client) => {
-      await client.query(
-        `DELETE FROM group_members
-         WHERE group_id IN (SELECT id FROM groups WHERE program_id = $1)`,
-        [programId],
-      );
       for (const a of assignments) {
         const who = parseOccupant(a.registrationId);
         if (!who) continue;
-        await client.query(
+        const r = await client.query(
           `INSERT INTO group_members (group_id, registration_id, companion_id)
-           VALUES ($1, $2, $3)`,
-          [a.groupId, who.registrationId ?? null, who.companionId ?? null],
+           SELECT $1, $2::uuid, $3::uuid
+            WHERE NOT EXISTS (
+              SELECT 1 FROM group_members gm
+                JOIN groups g ON g.id = gm.group_id
+               WHERE g.program_id = $4
+                 AND ((gm.registration_id = $2::uuid AND gm.companion_id IS NULL AND $3::uuid IS NULL)
+                   OR (gm.companion_id = $3::uuid))
+            )`,
+          [a.groupId, who.registrationId ?? null, who.companionId ?? null, programId],
         );
+        inserted += r.rowCount;
       }
     });
 
     // notes 는 "왜 이렇게 됐는지"다. 조용히 옮기고 말면 관리자는 스페인어 아이가
     // 왜 한국어 조에 있는지 영영 알 수 없다.
-    res.json({ assigned: assignments.length, unplaced, notes });
+    res.json({ assigned: inserted, kept: current.length, unplaced, notes });
   } catch (err) {
     console.error('말씀조 자동 배정 오류:', err);
     res.status(500).json({ error: '서버 오류' });
@@ -742,10 +790,123 @@ router.delete('/:programId/groups/:registrationId', requireAuth, requireProgramA
 //
 // 봉사는 확정된 것만 준다. 신청만 한 것을 "내 봉사"로 보이면 담당자가
 // 다른 사람을 정했을 때 본인만 모른다.
+// ── 조·숙소 공개 (091) ─────────────────────────────────────
+// 「공개」를 누르기 전에는 참석자 홈에 조·숙소가 안 보인다. 조와 숙소를 한
+// 번에 공개한다 — 조나 숙소 중 하나를 맡은 담당자가 누를 수 있다.
+router.get('/:programId/publish', requireAuth, requireProgramAdmin, requireScope('groups', 'rooms'), async (req, res) => {
+  try {
+    const [p] = await sql`
+      SELECT assignments_published_at FROM programs WHERE id = ${req.params.programId}
+    `;
+    res.json({ publishedAt: p?.assignments_published_at ?? null });
+  } catch (err) {
+    console.error('공개 상태 조회 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// PUT { published: true | false } — 공개하거나 거둔다.
+router.put('/:programId/publish', requireAuth, requireProgramAdmin, requireScope('groups', 'rooms'), async (req, res) => {
+  if (typeof req.body?.published !== 'boolean') {
+    return res.status(400).json({ error: '값이 올바르지 않습니다' });
+  }
+  try {
+    const [p] = await sql`
+      UPDATE programs
+         SET assignments_published_at = CASE WHEN ${req.body.published}
+               THEN COALESCE(assignments_published_at, NOW()) ELSE NULL END
+       WHERE id = ${req.params.programId}
+       RETURNING assignments_published_at
+    `;
+    res.json({ publishedAt: p?.assignments_published_at ?? null });
+  } catch (err) {
+    console.error('공개 상태 변경 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// 내 방·같은 방 사람·내 조·조원(2026-12). /mine 이 공개된 뒤에만 부른다.
+async function myRoomAndGroup(programId, regId) {
+  // 대표자가 나를 동반자로 함께 등록했으면(companion_cover.js) 방·조에서는
+  // 그 동반자 줄이 나다. 내 등록으로만 찾으면 "아직 전" 으로 보인다.
+  const cover = (await loadCoverMap(programId)).get(regId) ?? null;
+  const selfKeys = [`r:${regId}`, cover ? `c:${cover.companionId}` : null];
+
+  // ── 방 ──
+  // 동반자 줄이 나면: 대표자와 같은 방이면 대표자의 방, 아니면 그 줄의 방.
+  // sql 태그는 조각을 끼워 넣지 못하므로, 어느 줄로 찾을지는 값으로 고른다.
+  let roomByReg = regId;
+  let roomByCompanion = null;
+  if (cover) {
+    const [c] = await sql`SELECT shares_room FROM companions WHERE id = ${cover.companionId}`;
+    if (c?.shares_room === false) {
+      roomByReg = null;
+      roomByCompanion = cover.companionId;
+    } else {
+      roomByReg = cover.primaryId;
+    }
+  }
+  const [room] = await sql`
+    SELECT rm.id, rm.name, rm.floor
+    FROM room_assignments ra
+    JOIN rooms rm ON rm.id = ra.room_id
+    WHERE (${roomByReg}::uuid IS NOT NULL AND ra.registration_id = ${roomByReg}::uuid)
+       OR (${roomByCompanion}::uuid IS NOT NULL AND ra.companion_id = ${roomByCompanion}::uuid)
+    LIMIT 1
+  `;
+  // 같은 방을 쓰는 사람: 방에 배정된 등록, 그 등록과 같은 방을 쓰는 동반자
+  // (077 — 따로 줄이 없다), 따로 배정된 동반자.
+  const roommates = room
+    ? peopleExcept(await sql`
+        SELECT 'r:' || r.id AS key, display_name(r.bible_name, r.real_name) AS name
+          FROM room_assignments ra JOIN registrations r ON r.id = ra.registration_id
+         WHERE ra.room_id = ${room.id}
+        UNION ALL
+        SELECT 'c:' || c.id, c.real_name
+          FROM room_assignments ra JOIN companions c ON c.registration_id = ra.registration_id
+         WHERE ra.room_id = ${room.id}
+           AND c.registers_separately = false AND c.shares_room = true
+        UNION ALL
+        SELECT 'c:' || c.id, c.real_name
+          FROM room_assignments ra JOIN companions c ON c.id = ra.companion_id
+         WHERE ra.room_id = ${room.id}
+      `, selfKeys)
+    : [];
+
+  // ── 조 ──
+  // 동반자 줄이 조에 들면(same·other) 그 줄이 나다(groupCoveredIds 와 같다).
+  const viaCompanion = cover && (cover.studyGroup === 'same' || cover.studyGroup === 'other');
+  const groupByReg = viaCompanion ? null : regId;
+  const groupByCompanion = viaCompanion ? cover.companionId : null;
+  const [group] = await sql`
+    SELECT g.id, g.name, g.location, g.passage,
+           COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader
+    FROM group_members gm
+    JOIN groups g ON g.id = gm.group_id
+    LEFT JOIN registrations lr ON lr.id = g.leader_registration_id
+    WHERE (${groupByReg}::uuid IS NOT NULL AND gm.registration_id = ${groupByReg}::uuid)
+       OR (${groupByCompanion}::uuid IS NOT NULL AND gm.companion_id = ${groupByCompanion}::uuid)
+    LIMIT 1
+  `;
+  const groupMembers = group
+    ? peopleExcept(await sql`
+        SELECT CASE WHEN gm.companion_id IS NULL THEN 'r:' || gm.registration_id
+                    ELSE 'c:' || gm.companion_id END AS key,
+               COALESCE(c.real_name, display_name(r.bible_name, r.real_name)) AS name
+          FROM group_members gm
+          LEFT JOIN registrations r ON r.id = gm.registration_id
+          LEFT JOIN companions c ON c.id = gm.companion_id
+         WHERE gm.group_id = ${group.id}
+      `, selfKeys)
+    : [];
+  return { room, roommates, group, groupMembers };
+}
+
 router.get('/:programId/mine', requireAuth, async (req, res) => {
   try {
     const [me] = await sql`
-      SELECT r.id, r.arrival_flight, r.departure_flight, p.service_options
+      SELECT r.id, r.arrival_flight, r.departure_flight, p.service_options,
+             (p.assignments_published_at IS NOT NULL) AS published
       FROM registrations r
       JOIN programs p ON p.id = r.program_id
       WHERE r.program_id = ${req.params.programId}
@@ -753,20 +914,12 @@ router.get('/:programId/mine', requireAuth, async (req, res) => {
     `;
     if (!me) return res.json({});
 
-    const [room] = await sql`
-      SELECT rm.name, rm.floor
-      FROM room_assignments ra
-      JOIN rooms rm ON rm.id = ra.room_id
-      WHERE ra.registration_id = ${me.id}
-    `;
-    const [group] = await sql`
-      SELECT g.name, g.location, g.passage,
-             COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader
-      FROM group_members gm
-      JOIN groups g ON g.id = gm.group_id
-      LEFT JOIN registrations lr ON lr.id = g.leader_registration_id
-      WHERE gm.registration_id = ${me.id}
-    `;
+    // 담당자가 「공개」를 누르기 전에는 방·조를 아예 찾지 않는다(091) —
+    // 손으로 고치는 중간 상태가 참석자에게 새어 나가지 않게.
+    const { room, roommates, group, groupMembers } = me.published
+      ? await myRoomAndGroup(req.params.programId, me.id)
+      : { room: null, roommates: [], group: null, groupMembers: [] };
+
     const signups = await sql`
       SELECT service_key FROM service_signups
       WHERE registration_id = ${me.id} AND status = 'confirmed'
@@ -777,9 +930,19 @@ router.get('/:programId/mine', requireAuth, async (req, res) => {
       return { key: s.service_key, label: role?.label ?? null };
     });
 
+    // id 는 안 보낸다 — 화면에 쓸 일이 없다.
     res.json({
-      room: room ?? null,
-      group: group ?? null,
+      room: room ? { name: room.name, floor: room.floor, roommates } : null,
+      group: group
+        ? {
+          name: group.name,
+          location: group.location,
+          passage: group.passage,
+          leader: group.leader,
+          members: groupMembers,
+        }
+        : null,
+      published: me.published === true,
       services,
       arrival_flight: me.arrival_flight,
       departure_flight: me.departure_flight,

@@ -5144,6 +5144,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rtNotYet => 'Not yet';
 
   @override
+  String get rtRoommates => 'Sharing the room';
+
+  @override
+  String get rtRoomAlone => 'No one else is in this room yet';
+
+  @override
+  String rtRoomFloor(String floor) {
+    return 'Floor $floor';
+  }
+
+  @override
+  String get rtGroupMembers => 'Group members';
+
+  @override
+  String get rtGroupAlone => 'No one else is in this group yet';
+
+  @override
+  String get rtGroupLeader => 'Leader';
+
+  @override
+  String get rtGroupPlace => 'Place';
+
+  @override
+  String get crqButton => 'Request a change';
+
+  @override
+  String get crqTitle => 'What would you like to change?';
+
+  @override
+  String get crqPrivacyNote =>
+      'Only the organizers see this. The person you name is not told.';
+
+  @override
+  String get crqSectionGroup => 'Bible study';
+
+  @override
+  String get crqSectionRoom => 'Lodging';
+
+  @override
+  String get crqLanguage => 'I\'d like to change my language';
+
+  @override
+  String get crqWith => 'I\'d like to be with someone';
+
+  @override
+  String get crqLanguagePick => 'Choose the language you want to study in';
+
+  @override
+  String get crqWithName => 'Name of the person';
+
+  @override
+  String get crqNote => 'Message (optional)';
+
+  @override
+  String get crqSend => 'Send';
+
+  @override
+  String get crqSent => 'Sent to the organizers';
+
+  @override
+  String get crqMine => 'Your requests';
+
+  @override
+  String get crqStatusOpen => 'Not reviewed yet';
+
+  @override
+  String get crqStatusDone => 'Done';
+
+  @override
+  String get crqStatusDismissed => 'Not applied';
+
+  @override
+  String get crqWithdraw => 'Withdraw';
+
+  @override
+  String crqSummaryLanguage(String languages) {
+    return 'Bible study language → $languages';
+  }
+
+  @override
+  String crqSummaryWithGroup(String name) {
+    return 'Bible study group: with $name';
+  }
+
+  @override
+  String crqSummaryWithRoom(String name) {
+    return 'Lodging: with $name';
+  }
+
+  @override
+  String get crqNeedLanguage => 'Choose at least one language';
+
+  @override
+  String get crqNeedName => 'Please write a name';
+
+  @override
+  String get asnPublish => 'Publish';
+
+  @override
+  String get asnPublished => 'Published';
+
+  @override
+  String get asnUnpublish => 'Unpublish';
+
+  @override
+  String get asnPublishTitle => 'Show groups and rooms to attendees?';
+
+  @override
+  String get asnPublishBody =>
+      'Attendees will see their group, group members, room and roommates on their home screen right away, even before the two days before the retreat.';
+
+  @override
+  String get asnUnpublishTitle => 'Unpublish?';
+
+  @override
+  String get asnUnpublishBody =>
+      'Groups and rooms will be hidden from attendees\' home screen again.';
+
+  @override
+  String get asnRequestsTitle => 'Change requests';
+
+  @override
+  String get asnRequestsHint =>
+      'Requests left by attendees. The person named is not told. You only see requests for your area (groups or rooms).';
+
+  @override
+  String get asnRequestsEmpty => 'No requests yet';
+
+  @override
+  String get asnMultiLangPick => 'Several languages — please choose';
+
+  @override
   String get rtArrivalMissingTitle => 'Your arrival time is missing';
 
   @override

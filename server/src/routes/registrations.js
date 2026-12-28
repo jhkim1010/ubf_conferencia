@@ -26,6 +26,8 @@ router.get('/mine', requireAuth, async (req, res) => {
       SELECT r.id AS registration_id, r.program_id,
              p.name AS program_name,
              p.location, p.start_date, p.end_date, p.currency,
+             -- 조·숙소를 공개했는가(091). 공개됐으면 이틀 전이 아니어도 홈에 보인다.
+             (p.assignments_published_at IS NOT NULL) AS assignments_published,
              r.submitted, r.total_cost,
              1 + (SELECT COUNT(*) FROM companions c
                    WHERE c.registration_id = r.id
@@ -441,6 +443,14 @@ router.put('/:programId/me', requireAuth, async (req, res) => {
         -- 골라 둔 언어를 날려 버리면 배정이 통째로 어긋난다.
         study_languages = CASE WHEN ${langList !== null}
           THEN EXCLUDED.study_languages ELSE registrations.study_languages END,
+        -- 담당자가 채운 언어(089)를 참가자가 **바꿨을 때만** 본인 선택으로
+        -- 돌린다. 앱은 저장할 때 지금 값을 그대로 다시 보내므로, 같은 값이
+        -- 오는 것만으로는 본인이 골랐다고 볼 수 없다. (SET 안의
+        -- registrations.* 는 고치기 전 값이다.)
+        study_language_auto = CASE
+          WHEN ${langList !== null}
+               AND EXCLUDED.study_languages IS DISTINCT FROM registrations.study_languages
+          THEN false ELSE registrations.study_language_auto END,
         hotel_option_key = CASE WHEN ${sentHotel}
           THEN EXCLUDED.hotel_option_key ELSE registrations.hotel_option_key END,
         -- 박수는 사람이 적는 것이 아니라 비행 일정에서 나온다(060).

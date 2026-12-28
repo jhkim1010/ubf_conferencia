@@ -69,3 +69,15 @@ final announcementAudiencesProvider = FutureProvider.autoDispose
 final myAnnouncementsProvider = FutureProvider.autoDispose<List<dynamic>>(
   (_) => ApiClient.getMyAnnouncements(),
 );
+
+/// 조·숙소 공개 상태(091). { publishedAt } — null 이면 공개 전.
+final assignmentsPublishProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, String>(
+      (_, programId) => ApiClient.getAssignmentsPublish(programId),
+    );
+
+/// 담당자가 보는 조·숙소 변경 요구(090). 맡은 쪽만 온다.
+final programChangeRequestsProvider = FutureProvider.autoDispose
+    .family<List<dynamic>, String>(
+      (_, programId) => ApiClient.getProgramChangeRequests(programId),
+    );

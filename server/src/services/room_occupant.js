@@ -58,6 +58,9 @@ export function companionGroupPeople(rows) {
       gender: c.gender ?? null,
       age: typeof c.age === 'number' ? c.age : null,
       studyLanguage: c.study_language ?? null,
+      // 말씀조 규칙(study_language_rule.js)이 본다. 동반자는 대표자의 것을 쓴다.
+      studyLanguages: c.study_languages ?? null,
+      languageAuto: c.study_language_auto === true,
       country: c.country ?? null,
       branch: c.branch ?? null,
     });
