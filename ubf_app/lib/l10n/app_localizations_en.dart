@@ -1689,7 +1689,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mtrHostCountryDesc =>
-      'You are attending from the host country, so you are not on the airport pickup list. Flying in? Add your flight to your registration and you will be included.';
+      'You are attending from the host country, so you are not on the airport pickup list.';
 
   @override
   String get rdyTitle => 'Readiness';
@@ -3142,6 +3142,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashOpenService => 'Open the service board →';
+
+  @override
+  String dashStatRooms(int count) {
+    return 'Rooms · $count rooms';
+  }
+
+  @override
+  String get dashOpenRooms => 'Open room assignment →';
+
+  @override
+  String dashStatGroups(int count) {
+    return 'Groups · $count groups';
+  }
+
+  @override
+  String get dashOpenGroups => 'Open group assignment →';
 
   @override
   String svcOffered(int count) {

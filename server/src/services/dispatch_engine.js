@@ -3,35 +3,22 @@
 // 매칭 원칙: 같은 공항 → 도착 시각순 → 대기 허용폭(windowMin) 안에서 → 밴 정원까지.
 
 // ── 픽업 대상 제외 판정 ──────────────────────────────────────
-// 국제 수양회의 **개최국 참가자는 공항 픽업 명단에 넣지 않는다.** 현지에서
-// 오가므로 마중 나갈 일이 없는데, 항공편이 없다는 이유로 미배차 칸에 계속
-// 쌓여 정작 마중이 필요한 사람이 묻힌다.
+// 국제 수양회의 **개최국 참가자는 픽업 명단에 넣지 않는다.** 현지에서
+// 오가므로 마중 나갈 일이 없는데, 명단에 섞이면 정작 마중이 필요한 해외
+// 참가자가 묻힌다.
+//
+// 항공편(국내선)을 적었거나 태울 곳을 적어 냈어도 뺀다(2026-12-30 결정).
+// 예전에는 그런 사람을 남겼더니 개최국 사람이 배차판에 그대로 올라와
+// 담당자가 하나하나 골라내야 했다. 개최국 사람의 이동은 현지에서 따로 챙긴다.
+// hasFlight·pickupFrom 은 부르는 쪽 호환을 위해 받기만 한다.
 //
 // 지역 수양회(local)에는 적용하지 않는다. 참가자가 모두 같은 나라 사람이라
 // 적용하면 명단이 통째로 비어 버린다.
 //
-// 다만 국토가 넓은 나라에서는 개최국 사람도 국내선을 타고 온다. 등록 화면이
-// 그런 사람을 위해 항공편 스텝을 되살릴 수 있게 해 두었으므로
-// (registration_flow_screen.dart 의 _domesticWantsFlight),
-// **항공편을 실제로 적어 낸 사람은 명단에 남긴다.** 그러지 않으면 비행기로
-// 오는 사람이 조용히 사라져 아무도 공항에 나가지 않는다.
-//
-// **태워 달라고 적어 낸 사람은 빼지 않는다**(035). 개최국 사람도 버스터미널·
-// 지부 앞에서 태워야 할 수 있다. 예전에는 물어본 적이 없어서 그 사실이 어디에도
-// 남지 않았고, 항공편이 없다는 이유만으로 전부 명단에서 빠졌다.
-//
 // country 를 모르면 제외하지 않는다 — 잘못 빼는 쪽이 잘못 남기는 쪽보다 나쁘다.
-export function isPickupExempt({
-  programType,
-  hostCountry,
-  country,
-  hasFlight,
-  pickupFrom,
-}) {
-  if (typeof pickupFrom === 'string' && pickupFrom.trim() !== '') return false;
+export function isPickupExempt({ programType, hostCountry, country }) {
   if (programType !== 'international') return false;
-  if (!hostCountry || !country || country !== hostCountry) return false;
-  return !hasFlight;
+  return !!hostCountry && !!country && country === hostCountry;
 }
 
 // ── 자동 배차 ────────────────────────────────────────────────

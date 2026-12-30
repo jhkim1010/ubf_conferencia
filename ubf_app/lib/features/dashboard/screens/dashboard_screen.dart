@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/study_language.dart';
 import '../../../core/constants/admin_scopes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -507,6 +508,158 @@ class _StatsGrid extends StatelessWidget {
       builder: (context, box) {
         const gap = 12.0;
         const cardHeight = 214.0;
+        final cards = <Widget>[
+          if (sees('registration'))
+            _StatCard(
+              // 함께 등록한 동반자는 등록 수에 섞지 않고 따로 적는다.
+              // 방·식사·버스는 동반자까지 세어야 하고, 등록·입금은
+              // 등록 수로 본다 — 둘 다 보여야 한다.
+              //
+              // 큰 숫자는 **오는 사람 수**다(2026-11) — 방·식사·버스를
+              // 잡을 때 보는 숫자. 등록 수는 아래 작은 글씨로 나눠 적는다.
+              label: n('companion_count') > 0
+                  ? l10n.dashStatTotalInclCompanions(
+                      n('total_registrations'),
+                      n('companion_count'),
+                    )
+                  : l10n.dashStatTotal,
+              total: n('total_registrations'),
+              preview: rows('recent'),
+              value: withForeignCount(
+                l10n,
+                l10n.unitPeople(
+                  n('total_registrations') + n('companion_count'),
+                ),
+                stats!['foreign_registrations'] == null
+                    ? null
+                    : n('foreign_registrations') + n('foreign_companion_count'),
+              ),
+              icon: Icons.people,
+              color: Colors.blue,
+              onOpen: () => _openTable(context, programId, RosterView.all),
+            ),
+          // "등록 완료" 카드가 있던 자리. 완료 여부는 참가자 표 안에서 한
+          // 사람씩 노란 줄로 보이므로 카드 하나를 통째로 쓸 일이 아니었고,
+          // 담당자가 급히 알아야 하는 것은 어느 투어가 얼마나 찼는가였다.
+          if (sees('registration'))
+            _StatCard(
+              label: l10n.dashStatTours,
+              tourPreview: rows('tours'),
+              value: l10n.unitPeople(n('tour_signup_count')),
+              icon: Icons.tour,
+              color: Colors.green,
+              onOpen: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TourSignupsScreen(programId: programId),
+                ),
+              ),
+            ),
+          if (sees('registration'))
+            _StatCard(
+              label: l10n.dashStatFoodRestriction,
+              total: n('food_restriction_count'),
+              preview: rows('meals'),
+              value: l10n.unitPeople(n('food_restriction_count')),
+              icon: Icons.restaurant,
+              color: Colors.orange,
+              onOpen: () => _openTable(context, programId, RosterView.meals),
+            ),
+          // 입금 카드는 두지 않는다. 입금은 이제 참가자 표 안에서
+          // 사람마다 적고 고치므로(053), 같은 것을 카드로 한 번 더
+          // 보여 주면 어느 쪽이 최신인지 헷갈릴 뿐이다.
+          // 봉사. 큰 숫자는 **자원자 수** 다 — 등록할 때 "할 수 있다" 고
+          // 적어 낸 사람. 역할을 맡은 것은 아니고, 누구에게 맡길지는
+          // 담당자가 정한다. 미리보기에는 역할별 확정/필요를 보여 준다.
+          if (sees('service'))
+            _StatCard(
+              label: l10n.dashStatVolunteers,
+              total: n('volunteer_count'),
+              preview: serviceRows(),
+              value: l10n.unitPeople(n('volunteer_count')),
+              openLabel: l10n.dashOpenService,
+              icon: Icons.volunteer_activism_outlined,
+              color: Colors.pink,
+              onOpen: () =>
+                  context.push('/leader/program/$programId/assign?tab=2'),
+            ),
+          // 숙소·말씀조(2026-12-30). 큰 숫자는 방·조에 든 사람 수, 줄은
+          // 자리가 가장 많이 빈 곳부터다.
+          if (sees('rooms'))
+            _StatCard(
+              label: l10n.dashStatRooms(n('room_count')),
+              preview: [
+                for (final r in rows('rooms'))
+                  () {
+                    final occ = ((r['occupants'] ?? 0) as num).toInt();
+                    return {
+                      'name': r['name'],
+                      'country': null,
+                      'detail': l10n.dashRoleFilled(
+                        occ,
+                        ((r['capacity'] ?? 0) as num).toInt(),
+                      ),
+                      'submitted': occ > 0,
+                    };
+                  }(),
+              ],
+              value: l10n.unitPeople(n('room_people')),
+              openLabel: l10n.dashOpenRooms,
+              icon: Icons.bed_outlined,
+              color: Colors.brown,
+              onOpen: () =>
+                  context.push('/leader/program/$programId/assign?tab=0'),
+            ),
+          if (sees('groups'))
+            _StatCard(
+              label: l10n.dashStatGroups(n('group_count')),
+              preview: [
+                for (final g in rows('groups'))
+                  () {
+                    final m = ((g['members'] ?? 0) as num).toInt();
+                    return {
+                      'name': g['name'],
+                      'country': null,
+                      'detail':
+                          '${studyLanguageLabel(g['language'] as String?)}'
+                                  '  ${l10n.dashUnitPeopleShort(m)}'
+                              .trim(),
+                      'submitted': m > 0,
+                    };
+                  }(),
+              ],
+              value: l10n.unitPeople(n('group_people')),
+              openLabel: l10n.dashOpenGroups,
+              icon: Icons.menu_book_outlined,
+              color: Colors.teal,
+              onOpen: () =>
+                  context.push('/leader/program/$programId/assign?tab=1'),
+            ),
+          if (sees('transport'))
+            _StatCard(
+              label: l10n.dashStatArrival,
+              total: n('arrival_flight_count'),
+              preview: rows('arrival'),
+              value: l10n.unitPeople(n('arrival_flight_count')),
+              icon: Icons.flight_land,
+              color: Colors.purple,
+              onOpen: () => _openTable(context, programId, RosterView.arrival),
+            ),
+          // 출발 비행(2026-11). 공항에 바래다 줄 차를 잡는다 — 도착과 같은
+          // 규칙으로 주최국 사람은 빠진다. 참가자 화면의 "출발" 보기로 연다.
+          if (sees('transport'))
+            _StatCard(
+              label: l10n.xlsSheetDeparture,
+              total: n('departure_flight_count'),
+              preview: rows('departure'),
+              value: l10n.unitPeople(n('departure_flight_count')),
+              icon: Icons.flight_takeoff,
+              color: Colors.indigo,
+              onOpen: () =>
+                  _openTable(context, programId, RosterView.departure),
+            ),
+        ];
+        // 넓은 화면에서 한 줄에 넷. 숙소·말씀조 카드가 들어와(2026-12-30)
+        // 여덟 개가 넷씩 두 줄로 꽉 찬다.
         final columns = (box.maxWidth / 300).floor().clamp(1, 4);
         final cardWidth = (box.maxWidth - (columns - 1) * gap) / columns;
 
@@ -517,106 +670,7 @@ class _StatsGrid extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           childAspectRatio: cardWidth / cardHeight,
-          children: [
-            if (sees('registration'))
-              _StatCard(
-                // 함께 등록한 동반자는 등록 수에 섞지 않고 따로 적는다.
-                // 방·식사·버스는 동반자까지 세어야 하고, 등록·입금은
-                // 등록 수로 본다 — 둘 다 보여야 한다.
-                //
-                // 큰 숫자는 **오는 사람 수**다(2026-11) — 방·식사·버스를
-                // 잡을 때 보는 숫자. 등록 수는 아래 작은 글씨로 나눠 적는다.
-                label: n('companion_count') > 0
-                    ? l10n.dashStatTotalInclCompanions(
-                        n('total_registrations'),
-                        n('companion_count'),
-                      )
-                    : l10n.dashStatTotal,
-                total: n('total_registrations'),
-                preview: rows('recent'),
-                value: withForeignCount(
-                  l10n,
-                  l10n.unitPeople(
-                    n('total_registrations') + n('companion_count'),
-                  ),
-                  stats!['foreign_registrations'] == null
-                      ? null
-                      : n('foreign_registrations') +
-                            n('foreign_companion_count'),
-                ),
-                icon: Icons.people,
-                color: Colors.blue,
-                onOpen: () => _openTable(context, programId, RosterView.all),
-              ),
-            // "등록 완료" 카드가 있던 자리. 완료 여부는 참가자 표 안에서 한
-            // 사람씩 노란 줄로 보이므로 카드 하나를 통째로 쓸 일이 아니었고,
-            // 담당자가 급히 알아야 하는 것은 어느 투어가 얼마나 찼는가였다.
-            if (sees('registration'))
-              _StatCard(
-                label: l10n.dashStatTours,
-                tourPreview: rows('tours'),
-                value: l10n.unitPeople(n('tour_signup_count')),
-                icon: Icons.tour,
-                color: Colors.green,
-                onOpen: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TourSignupsScreen(programId: programId),
-                  ),
-                ),
-              ),
-            if (sees('registration'))
-              _StatCard(
-                label: l10n.dashStatFoodRestriction,
-                total: n('food_restriction_count'),
-                preview: rows('meals'),
-                value: l10n.unitPeople(n('food_restriction_count')),
-                icon: Icons.restaurant,
-                color: Colors.orange,
-                onOpen: () => _openTable(context, programId, RosterView.meals),
-              ),
-            // 입금 카드는 두지 않는다. 입금은 이제 참가자 표 안에서
-            // 사람마다 적고 고치므로(053), 같은 것을 카드로 한 번 더
-            // 보여 주면 어느 쪽이 최신인지 헷갈릴 뿐이다.
-            // 봉사. 큰 숫자는 **자원자 수** 다 — 등록할 때 "할 수 있다" 고
-            // 적어 낸 사람. 역할을 맡은 것은 아니고, 누구에게 맡길지는
-            // 담당자가 정한다. 미리보기에는 역할별 확정/필요를 보여 준다.
-            if (sees('service'))
-              _StatCard(
-                label: l10n.dashStatVolunteers,
-                total: n('volunteer_count'),
-                preview: serviceRows(),
-                value: l10n.unitPeople(n('volunteer_count')),
-                openLabel: l10n.dashOpenService,
-                icon: Icons.volunteer_activism_outlined,
-                color: Colors.pink,
-                onOpen: () =>
-                    context.push('/leader/program/$programId/assign?tab=2'),
-              ),
-            if (sees('transport'))
-              _StatCard(
-                label: l10n.dashStatArrival,
-                total: n('arrival_flight_count'),
-                preview: rows('arrival'),
-                value: l10n.unitPeople(n('arrival_flight_count')),
-                icon: Icons.flight_land,
-                color: Colors.purple,
-                onOpen: () =>
-                    _openTable(context, programId, RosterView.arrival),
-              ),
-            // 출발 비행(2026-11). 공항에 바래다 줄 차를 잡는다 — 도착과 같은
-            // 규칙으로 주최국 사람은 빠진다. 참가자 화면의 "출발" 보기로 연다.
-            if (sees('transport'))
-              _StatCard(
-                label: l10n.xlsSheetDeparture,
-                total: n('departure_flight_count'),
-                preview: rows('departure'),
-                value: l10n.unitPeople(n('departure_flight_count')),
-                icon: Icons.flight_takeoff,
-                color: Colors.indigo,
-                onOpen: () =>
-                    _openTable(context, programId, RosterView.departure),
-              ),
-          ],
+          children: cards,
         );
       },
     );

@@ -1177,6 +1177,45 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
       LIMIT ${LIMIT}
     `;
 
+    // 숙소·말씀조 카드(2026-12-30). 방·조마다 든 사람 수를 세어, 자리가 가장
+    // 많이 빈 곳부터 몇 줄 보여 준다 — 담당자가 손댈 곳이 먼저 보이게.
+    // 방은 배정 화면과 같은 방식으로 센다: 배정된 사람 + 같은 방을 쓰는
+    // 함께 등록한 동반자. 다른 방을 쓰는 동반자는 자기 줄(companion_id)로 든다.
+    const [roomRows, groupRows] = await Promise.all([
+      sql`
+        SELECT TRIM(CONCAT_WS(' ', r.floor, r.name)) AS name,
+               (COALESCE(r.capacity, 0) + COALESCE(r.extra_capacity, 0))::int AS capacity,
+               (
+                 (SELECT COUNT(*) FROM room_assignments ra WHERE ra.room_id = r.id)
+                 + (SELECT COUNT(*) FROM room_assignments ra
+                      JOIN companions c ON c.registration_id = ra.registration_id
+                     WHERE ra.room_id = r.id
+                       AND c.registers_separately = false
+                       AND c.shares_room = true)
+               )::int AS occupants
+        FROM rooms r
+        WHERE r.program_id = ${id}
+        ORDER BY r.floor NULLS FIRST, r.name
+      `,
+      sql`
+        SELECT g.name, g.study_language AS language,
+               (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id)::int AS members
+        FROM groups g
+        WHERE g.program_id = ${id}
+        ORDER BY g.sort_order, g.created_at
+      `,
+    ]);
+    stats.room_count = roomRows.length;
+    stats.room_people = roomRows.reduce((a, r) => a + r.occupants, 0);
+    stats.group_count = groupRows.length;
+    stats.group_people = groupRows.reduce((a, g) => a + g.members, 0);
+    const roomPreview = [...roomRows]
+      .sort((a, b) => (b.capacity - b.occupants) - (a.capacity - a.occupants))
+      .slice(0, LIMIT);
+    const groupPreview = [...groupRows]
+      .sort((a, b) => a.members - b.members)
+      .slice(0, LIMIT);
+
     const [recent, tours, meals, arrival, departure, payments] = await Promise.all([
       sql`
         SELECT display_name(r.bible_name, r.real_name) AS name, r.country, r.submitted
@@ -1277,6 +1316,8 @@ router.get('/:id/stats', requireAuth, requireProgramAdmin, requireScope(...SCOPE
         payments,
         services: serviceRoles,
         volunteers,
+        rooms: roomPreview,
+        groups: groupPreview,
       },
     });
   } catch (err) {

@@ -1654,8 +1654,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mtrHostCountryTitle => '공항 픽업 대상이 아닙니다';
 
   @override
-  String get mtrHostCountryDesc =>
-      '개최국에서 참석하시므로 공항 픽업 명단에 들어가지 않습니다. 비행기로 오신다면 등록 화면에서 항공편을 입력해 주십시오. 그러면 명단에 들어갑니다.';
+  String get mtrHostCountryDesc => '개최국에서 참석하시므로 공항 픽업 명단에 들어가지 않습니다.';
 
   @override
   String get rdyTitle => '준비 현황';
@@ -3074,6 +3073,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dashOpenService => '봉사 배정 열기 →';
+
+  @override
+  String dashStatRooms(int count) {
+    return '숙소 · 방 $count개';
+  }
+
+  @override
+  String get dashOpenRooms => '숙소 배정 열기 →';
+
+  @override
+  String dashStatGroups(int count) {
+    return '말씀조 · $count개 조';
+  }
+
+  @override
+  String get dashOpenGroups => '말씀조 배정 열기 →';
 
   @override
   String svcOffered(int count) {

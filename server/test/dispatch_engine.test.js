@@ -217,13 +217,13 @@ describe('departureDeadline', () => {
 describe('isPickupExempt — 국제 수양회 개최국 참가자', () => {
   const intl = { programType: 'international', hostCountry: 'AR' };
 
-  test('개최국 참가자는 항공편이 없으면 명단에서 빠진다', () => {
+  test('개최국 참가자는 명단에서 빠진다', () => {
     assert.equal(isPickupExempt({ ...intl, country: 'AR', hasFlight: false }), true);
   });
 
-  test('항공편을 적어 냈으면 개최국 참가자라도 남는다', () => {
-    // 국토가 넓은 나라의 국내선. 빼면 아무도 공항에 나가지 않는다.
-    assert.equal(isPickupExempt({ ...intl, country: 'AR', hasFlight: true }), false);
+  test('항공편을 적어 냈어도 개최국 참가자는 빠진다', () => {
+    // 2026-12-30 결정 — 개최국 사람의 이동은 현지에서 따로 챙긴다.
+    assert.equal(isPickupExempt({ ...intl, country: 'AR', hasFlight: true }), true);
   });
 
   test('해외 참가자는 항공편이 없어도 남는다', () => {
@@ -253,16 +253,15 @@ describe('isPickupExempt — 국제 수양회 개최국 참가자', () => {
     }
   });
 
-  test('태워 달라고 적어 냈으면 빼지 않는다', () => {
-    // 개최국 사람도 버스터미널·지부 앞에서 태워야 할 수 있다(035).
-    // 예전에는 물어본 적이 없어서 그 사실이 어디에도 남지 않았다.
+  test('태울 곳을 적어 냈어도 개최국 참가자는 빠진다', () => {
+    // 2026-12-30 결정 — 예전(035)에는 남겼으나 배차판에서 빼기로 했다.
     assert.equal(
       isPickupExempt({ ...intl, country: 'AR', hasFlight: false, pickupFrom: 'Retiro 터미널' }),
-      false,
+      true,
     );
   });
 
-  test('빈 문자열이나 공백만 적었으면 적지 않은 것이다', () => {
+  test('태울 곳 칸이 비어 있어도 개최국 참가자는 빠진다', () => {
     for (const v of ['', '   ', null, undefined]) {
       assert.equal(
         isPickupExempt({ ...intl, country: 'AR', hasFlight: false, pickupFrom: v }),

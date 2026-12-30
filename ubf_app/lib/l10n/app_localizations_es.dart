@@ -1697,7 +1697,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mtrHostCountryDesc =>
-      'Asistes desde el país anfitrión, así que no figuras en la lista de recogida del aeropuerto. ¿Llegas en avión? Agrega tu vuelo en la inscripción y te incluiremos.';
+      'Asistes desde el país anfitrión, así que no figuras en la lista de recogida del aeropuerto.';
 
   @override
   String get rdyTitle => 'Estado de preparación';
@@ -3153,6 +3153,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dashOpenService => 'Abrir el panel de servicio →';
+
+  @override
+  String dashStatRooms(int count) {
+    return 'Alojamiento · $count habitaciones';
+  }
+
+  @override
+  String get dashOpenRooms => 'Abrir asignación de habitaciones →';
+
+  @override
+  String dashStatGroups(int count) {
+    return 'Grupos · $count grupos';
+  }
+
+  @override
+  String get dashOpenGroups => 'Abrir asignación de grupos →';
 
   @override
   String svcOffered(int count) {

@@ -3147,7 +3147,7 @@ abstract class AppLocalizations {
   /// No description provided for @mtrHostCountryDesc.
   ///
   /// In en, this message translates to:
-  /// **'You are attending from the host country, so you are not on the airport pickup list. Flying in? Add your flight to your registration and you will be included.'**
+  /// **'You are attending from the host country, so you are not on the airport pickup list.'**
   String get mtrHostCountryDesc;
 
   /// A003 readiness screen
@@ -5723,6 +5723,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the service board →'**
   String get dashOpenService;
+
+  /// No description provided for @dashStatRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms · {count} rooms'**
+  String dashStatRooms(int count);
+
+  /// No description provided for @dashOpenRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Open room assignment →'**
+  String get dashOpenRooms;
+
+  /// No description provided for @dashStatGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups · {count} groups'**
+  String dashStatGroups(int count);
+
+  /// No description provided for @dashOpenGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group assignment →'**
+  String get dashOpenGroups;
 
   /// No description provided for @svcOffered.
   ///

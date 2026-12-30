@@ -979,7 +979,7 @@
   "@mtrHostCountryTitle": {
     "description": "Shown when the attendee lives in the host country of an international conference and is therefore left off the pickup list"
   },
-  "mtrHostCountryDesc": "You are attending from the host country, so you are not on the airport pickup list. Flying in? Add your flight to your registration and you will be included.",
+  "mtrHostCountryDesc": "You are attending from the host country, so you are not on the airport pickup list.",
   "rdyTitle": "Readiness",
   "@rdyTitle": {
     "description": "A003 readiness screen"
@@ -1951,6 +1951,12 @@
     }
   },
   "dashOpenService": "Open the service board →",
+  "dashStatRooms": "Rooms · {count} rooms",
+  "@dashStatRooms": {"placeholders": {"count": {"type": "int"}}},
+  "dashOpenRooms": "Open room assignment →",
+  "dashStatGroups": "Groups · {count} groups",
+  "@dashStatGroups": {"placeholders": {"count": {"type": "int"}}},
+  "dashOpenGroups": "Open group assignment →",
   "svcOffered": "Offered to help ({count})",
   "@svcOffered": {
     "placeholders": {
