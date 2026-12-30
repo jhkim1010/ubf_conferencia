@@ -5524,4 +5524,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get colStudyLang => 'Idioma de estudio';
+
+  @override
+  String get colStudyGroup => 'Grupo de estudio';
+
+  @override
+  String get colRoom => 'Habitación';
 }

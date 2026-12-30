@@ -89,7 +89,8 @@ void main() {
 
   Future<void> open(WidgetTester tester) async {
     // 고치기 칸이 맨 앞에 붙어 표가 넓어졌다 — 맨 끝 머리글까지 보이게.
-    tester.view.physicalSize = const Size(1900, 1000);
+    // 분반·숙소 칸(2026-12)으로 더 넓어졌다.
+    tester.view.physicalSize = const Size(2200, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_harness());

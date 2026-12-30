@@ -7,7 +7,9 @@ import {
   coveredCompanionIds,
   jointCompanionForeign,
   jointCompanionHeadcount,
+  loadCoverMap,
 } from '../services/companion_cover.js';
+import { attachPlacements } from '../services/roster_placement.js';
 import { fillSameFlightLater } from '../services/same_flight_fill.js';
 import { noteAdminEdit } from '../services/edit_mail.js';
 import { planTravelEdit } from '../services/travel_edit.js';
@@ -1321,6 +1323,8 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
                    'gender', c.gender,
                    'registersSeparately', c.registers_separately,
                    'occupiesBed', c.occupies_bed,
+                   -- 대표자와 같은 방을 쓰는가. 명단의 숙소 칸이 어느 방을 적을지 본다.
+                   'sharesRoom', c.shares_room,
                    -- 도착·출발 표에서 동반자 줄을 펼 때 같은 편인지 본다.
                    'sameFlightAsPrimary', c.same_flight_as_primary)
                  ORDER BY c.registers_separately DESC, c.age NULLS LAST)
@@ -1400,7 +1404,8 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
     // 함께 등록했는데 자기 계정으로도 등록한 동반자(companion_cover.js).
     // 그 사람은 자기 줄로 이미 세므로, 앱이 동반자까지 셀 때 빼도록
     // 표시한다. 표시가 없으면 같은 사람이 두 번 세어진다.
-    const covered = await coveredCompanionIds(req.params.id);
+    const coverByReg = await loadCoverMap(req.params.id);
+    const covered = new Set([...coverByReg.values()].map((v) => v.companionId));
     if (covered.size > 0) {
       for (const r of registrations) {
         for (const c of r.companions ?? []) {
@@ -1408,6 +1413,22 @@ router.get('/:id/registrations', requireAuth, requireProgramAdmin,
         }
       }
     }
+
+    // 분반(말씀조)·숙소 이름(2026-12). 명단에서 누가 몇 조, 몇 호인지 본다.
+    // 찾는 규칙은 참가자의 "내 방·내 조" 와 같다(roster_placement.js).
+    const [groupRows, roomRows] = await Promise.all([
+      sql`
+        SELECT gm.registration_id, gm.companion_id, g.name
+          FROM group_members gm JOIN groups g ON g.id = gm.group_id
+         WHERE g.program_id = ${req.params.id}
+      `,
+      sql`
+        SELECT ra.registration_id, ra.companion_id, rm.name
+          FROM room_assignments ra JOIN rooms rm ON rm.id = ra.room_id
+         WHERE rm.program_id = ${req.params.id}
+      `,
+    ]);
+    attachPlacements(registrations, groupRows, roomRows, coverByReg);
 
     res.json(registrations);
   } catch (err) {

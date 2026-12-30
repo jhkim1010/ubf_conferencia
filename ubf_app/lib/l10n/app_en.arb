@@ -3423,5 +3423,7 @@
   "asnRemoveFromGroup": "Remove from group",
   "@asnRosterTitle": {"placeholders": {"count": {"type": "int"}}},
   "@asnMovedTo": {"placeholders": {"name": {"type": "String"}, "group": {"type": "String"}}},
-  "colStudyLang": "Study language"
+  "colStudyLang": "Study language",
+  "colStudyGroup": "Study group",
+  "colRoom": "Room"
 }

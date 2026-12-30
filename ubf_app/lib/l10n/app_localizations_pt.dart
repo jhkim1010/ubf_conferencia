@@ -5525,4 +5525,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get colStudyLang => 'Idioma de estudo';
+
+  @override
+  String get colStudyGroup => 'Grupo de estudo';
+
+  @override
+  String get colRoom => 'Quarto';
 }

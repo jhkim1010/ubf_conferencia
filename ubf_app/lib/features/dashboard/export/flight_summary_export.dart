@@ -93,6 +93,7 @@ List<ExportSheet> flightSummarySheets(
           String time,
           String airport,
           Set<String> flights,
+          Set<String> greeters,
           List<String> people,
           int heads,
           int estimated,
@@ -113,17 +114,23 @@ List<ExportSheet> flightSummarySheets(
           time: t,
           airport: a,
           flights: <String>{},
+          greeters: <String>{},
           people: <String>[],
           heads: 0,
           estimated: 0,
         );
     if (f.isNotEmpty && !est) cur.flights.add(f);
+    // 누가 공항에서 맞이하는지(2026-12). 도착 표에서 담당자가 적은 값을
+    // 그 시각 묶음에 모은다. 같은 분이 여럿을 맞으면 한 번만.
+    final g = '${r['arrival_greeter'] ?? ''}'.trim();
+    if (leg == FlightLeg.arrival && g.isNotEmpty) cur.greeters.add(g);
     cur.people.add(n > 1 ? '${_shownName(r)} +${n - 1}' : _shownName(r));
     slots[key] = (
       day: cur.day,
       time: cur.time,
       airport: cur.airport,
       flights: cur.flights,
+      greeters: cur.greeters,
       people: cur.people,
       heads: cur.heads + n,
       estimated: cur.estimated + (est ? n : 0),
@@ -148,6 +155,7 @@ List<ExportSheet> flightSummarySheets(
       l10n.xlsColFlight,
       l10n.xlsColHeads,
       l10n.arrSumEstimated,
+      if (leg == FlightLeg.arrival) l10n.colGreeter,
       l10n.flxColPeople,
     ],
     [
@@ -159,6 +167,7 @@ List<ExportSheet> flightSummarySheets(
           (s.flights.toList()..sort()).join(', '),
           s.heads,
           s.estimated == 0 ? null : s.estimated,
+          if (leg == FlightLeg.arrival) s.greeters.join(', '),
           s.people.join(', '),
         ],
     ],

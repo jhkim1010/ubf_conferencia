@@ -5396,4 +5396,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get colStudyLang => '공부 언어';
+
+  @override
+  String get colStudyGroup => '분반';
+
+  @override
+  String get colRoom => '숙소';
 }

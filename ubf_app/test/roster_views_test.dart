@@ -197,6 +197,38 @@ void main() {
     expect(find.text('공부 언어'), findsNothing);
   });
 
+  testWidgets('전체 명단에 분반·숙소 칸 — 동반자는 자기 것', (tester) async {
+    final people = [
+      {
+        ..._people[0],
+        'study_group_name': '3조',
+        'room_name': '302호',
+        'companions': [
+          {
+            'id': 'c1',
+            'name': 'Rita',
+            'gender': 'F',
+            'registersSeparately': false,
+            'studyGroupName': 'Niños',
+            'roomName': '302호',
+          },
+        ],
+      },
+      _people[1],
+      _people[2],
+    ];
+    await _open(tester, RosterView.all, people: people);
+    expect(find.text('분반'), findsOneWidget);
+    expect(find.text('숙소'), findsOneWidget);
+    expect(find.text('3조'), findsOneWidget);
+    // Rita 는 대표자의 조가 아니라 자기 조, 방은 같은 방.
+    expect(find.text('Niños'), findsOneWidget);
+    expect(find.text('302호'), findsNWidgets(2));
+
+    await _tapView(tester, '출발');
+    expect(find.text('분반'), findsNothing);
+  });
+
   testWidgets('식사 보기는 서버가 고른 사람을 같은 명단에서 보여 준다', (tester) async {
     await _open(tester, RosterView.meals);
     expect(find.text('1건'), findsOneWidget);

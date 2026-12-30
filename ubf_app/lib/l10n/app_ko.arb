@@ -1634,5 +1634,7 @@
   "asnRosterNoMatch": "찾는 사람이 없습니다",
   "asnMovedTo": "{name} → {group}",
   "asnRemoveFromGroup": "조에서 빼기",
-  "colStudyLang": "공부 언어"
+  "colStudyLang": "공부 언어",
+  "colStudyGroup": "분반",
+  "colRoom": "숙소"
 }

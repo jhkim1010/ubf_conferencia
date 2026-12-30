@@ -96,6 +96,26 @@ void main() {
     expect(_col(slot, '예상 (미예매)'), ['', '', '1', '1']);
   });
 
+  test('날짜·시각별: 도착은 맞이하는 분을 묶음마다 적는다', () {
+    final rows = [
+      {..._rows[0], 'arrival_greeter': '김목자'},
+      {..._rows[1], 'arrival_greeter': ' 김목자 '},
+      {..._rows[2], 'arrival_greeter': 'Pedro'},
+      _rows[3],
+      _rows[4],
+    ];
+    final slot = flightSummarySheets(l10n, 'ko', rows, FlightLeg.arrival)[2];
+    // 맞이 칸은 사람 칸 바로 앞.
+    expect(slot.headers.indexOf('맞이') + 1, slot.headers.indexOf('사람'));
+    // 같은 분은 한 번만, 안 적힌 묶음은 빈칸.
+    expect(_col(slot, '맞이'), ['김목자', 'Pedro', '', '']);
+  });
+
+  test('날짜·시각별: 출발에는 맞이 칸이 없다', () {
+    final slot = flightSummarySheets(l10n, 'ko', _rows, FlightLeg.departure)[2];
+    expect(slot.headers, isNot(contains('맞이')));
+  });
+
   test('엑셀: 셈 시트 셋 다음 명단', () {
     final sheets = [
       ...flightSummarySheets(l10n, 'ko', _rows, FlightLeg.arrival),

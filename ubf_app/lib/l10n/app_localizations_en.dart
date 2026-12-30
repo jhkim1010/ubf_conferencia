@@ -5511,4 +5511,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colStudyLang => 'Study language';
+
+  @override
+  String get colStudyGroup => 'Study group';
+
+  @override
+  String get colRoom => 'Room';
 }

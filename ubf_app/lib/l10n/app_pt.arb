@@ -1620,5 +1620,7 @@
   "asnRosterNoMatch": "Ninguém corresponde",
   "asnMovedTo": "{name} → {group}",
   "asnRemoveFromGroup": "Tirar do grupo",
-  "colStudyLang": "Idioma de estudo"
+  "colStudyLang": "Idioma de estudo",
+  "colStudyGroup": "Grupo de estudo",
+  "colRoom": "Quarto"
 }

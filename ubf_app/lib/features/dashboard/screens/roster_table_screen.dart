@@ -208,6 +208,9 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           'age': c['age'],
           'phone': null,
           'companions': const [],
+          // 분반·숙소는 동반자마다 다르다 — 서버가 동반자에 따로 적어 준다.
+          'study_group_name': c['studyGroupName'],
+          'room_name': c['roomName'],
           _parentKey: r,
         },
   ];
@@ -401,6 +404,22 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
         header: l10n.colStudyLang,
         sortKey: (r) => studyLanguagesLabel(r['study_languages']).toLowerCase(),
       ),
+    // 분반·숙소(2026-12). 배정 화면에 가지 않고도 누가 몇 조, 몇 호인지
+    // 명단에서 본다. 아직 안 정한 사람이 맨 뒤로 가도록 빈 값을 뒤에 둔다.
+    if (_view == RosterView.all) ...[
+      (
+        id: 'studyGroup',
+        width: 130,
+        header: l10n.colStudyGroup,
+        sortKey: (r) => _placementKey(r['study_group_name']),
+      ),
+      (
+        id: 'room',
+        width: 120,
+        header: l10n.colRoom,
+        sortKey: (r) => _placementKey(r['room_name']),
+      ),
+    ],
     // 도착·출발 표의 항공편은 날짜 · 시각 · 편명 세 칸으로 나눈다(2026-12).
     // 한 칸에 몰아 두면 날짜끼리, 시각끼리 훑어 내려갈 수가 없다.
     if (_isFlight) ...[
@@ -518,13 +537,21 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     return no.isNotEmpty;
   }
 
+  /// 분반·숙소 정렬 열쇠. "10조" 가 "2조" 앞에 오지 않게 숫자를 자릿수로
+  /// 맞추고, 안 정한 사람은 맨 뒤로 보낸다.
+  static String _placementKey(Object? v) {
+    final s = '${v ?? ''}'.trim().toLowerCase();
+    if (s.isEmpty) return '\uffff';
+    return s.replaceAllMapped(RegExp(r'\d+'), (m) => m[0]!.padLeft(6, '0'));
+  }
+
   List<String> _headers(AppLocalizations l10n) => [
     for (final c in _columns(l10n)) c.header,
   ];
 
   List<double> get _flex => switch (_view) {
     RosterView.meals => [0.5, 2.0, 1.3, 1.3, 0.9, 3.6],
-    RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.2, 1.1, 1.8],
+    RosterView.all => [0.5, 2.0, 1.2, 1.3, 0.9, 1.6, 1.2, 1.0, 0.9, 1.1, 1.8],
     RosterView.payments => [0.5, 2.0, 1.2, 1.3, 0.9, 1.9, 1.4],
     RosterView.arrival => [
       0.5,
@@ -664,6 +691,10 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           if (_view == RosterView.all) '${data[i]['phone'] ?? ''}',
           if (_view == RosterView.all)
             studyLanguagesLabel(data[i]['study_languages']),
+          if (_view == RosterView.all) ...[
+            '${data[i]['study_group_name'] ?? ''}',
+            '${data[i]['room_name'] ?? ''}',
+          ],
           if (_isFlight) ...[
             () {
               final w = _legWhen(data[i]);

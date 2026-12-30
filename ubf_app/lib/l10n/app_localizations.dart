@@ -9827,6 +9827,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Study language'**
   String get colStudyLang;
+
+  /// No description provided for @colStudyGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Study group'**
+  String get colStudyGroup;
+
+  /// No description provided for @colRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get colRoom;
 }
 
 class _AppLocalizationsDelegate
