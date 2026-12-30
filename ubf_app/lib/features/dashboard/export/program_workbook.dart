@@ -104,7 +104,18 @@ class ExportSheet {
   final String title;
   final List<String> headers;
   final List<List<Object?>> rows;
-  const ExportSheet(this.title, this.headers, this.rows);
+
+  /// 노란 바탕으로 칠할 줄([rows] 의 번호). 도착·출발에서 AEP(아에로파르케)
+  /// 로 오가는 사람을 EZE 와 한눈에 갈라 보려고 쓴다(2026-12) — 두 공항은
+  /// 차로 한 시간 떨어져 있어, 섞여 읽히면 마중 차가 엉뚱한 데로 간다.
+  final Set<int> highlightRows;
+
+  const ExportSheet(
+    this.title,
+    this.headers,
+    this.rows, {
+    this.highlightRows = const {},
+  });
 }
 
 List<Map<String, dynamic>> _maps(Object? v) => [
@@ -361,11 +372,14 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
       if (regs == null) return null;
       final arrival = s == WorkbookSheet.arrival;
       final key = arrival ? 'arrival_flight' : 'departure_flight';
-      final rows = regs.where(
-        (r) => arrival
-            ? arrivalRow(r, d.hostCountry)
-            : r[key] != null && (!isHostCountry(r, d.hostCountry)),
-      );
+      final rows = regs
+          .where(
+            (r) => arrival
+                ? arrivalRow(r, d.hostCountry)
+                : r[key] != null && (!isHostCountry(r, d.hostCountry)),
+          )
+          .toList();
+      final airportField = arrival ? 'arrival_airport' : 'departure_airport';
       return ExportSheet(
         title,
         [
@@ -436,6 +450,10 @@ ExportSheet? _build(AppLocalizations l10n, WorkbookData d, WorkbookSheet s) {
               ];
             }(),
         ],
+        highlightRows: {
+          for (var i = 0; i < rows.length; i++)
+            if (isAeroparque((rows[i][key] as Map?)?[airportField])) i,
+        },
       );
     case WorkbookSheet.volunteers:
       final board = d.board;
@@ -614,6 +632,10 @@ Uint8List? encodeWorkbook(List<ExportSheet> sheets) {
     backgroundColorHex: ExcelColor.fromHexString('#455A64'),
     fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
   );
+  // 인쇄해도 글자가 묻히지 않는 옅은 노랑.
+  final highlightStyle = CellStyle(
+    backgroundColorHex: ExcelColor.fromHexString('#FFF176'),
+  );
   final used = <String>{};
   for (var si = 0; si < sheets.length; si++) {
     final s = sheets[si];
@@ -648,6 +670,22 @@ Uint8List? encodeWorkbook(List<ExportSheet> sheets) {
                 : DoubleCellValue(num.parse(v).toDouble()),
           _ => TextCellValue('$v'),
         };
+      }
+      // 칠할 줄은 빈 칸까지 칠한다 — 값이 있는 칸만 칠하면 줄이 끊겨
+      // 보여 어디까지가 한 사람인지 흐려진다. 값을 넣으면 그 칸의 모양이
+      // 지워지므로 값을 다 넣은 뒤에 칠한다.
+      if (s.highlightRows.contains(r)) {
+        final width = s.rows[r].length > s.headers.length
+            ? s.rows[r].length
+            : s.headers.length;
+        for (var c = 0; c < width; c++) {
+          sheet
+                  .cell(
+                    CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r + 1),
+                  )
+                  .cellStyle =
+              highlightStyle;
+        }
       }
     }
     for (var c = 0; c < s.headers.length; c++) {

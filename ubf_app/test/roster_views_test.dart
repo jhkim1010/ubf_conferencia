@@ -229,6 +229,30 @@ void main() {
     expect(find.text('분반'), findsNothing);
   });
 
+  testWidgets('프리미엄 방을 고른 사람은 이름 앞에 * — 동반자 줄에는 없다', (tester) async {
+    final people = [
+      {
+        ..._people[0],
+        'fee_tier': 'premium',
+        'companions': [
+          {
+            'id': 'c1',
+            'name': 'Rita',
+            'gender': 'F',
+            'registersSeparately': false,
+          },
+        ],
+      },
+      {..._people[1], 'fee_tier': 'basic'},
+      _people[2],
+    ];
+    await _open(tester, RosterView.all, people: people);
+    expect(find.textContaining('* Paulo'), findsOneWidget);
+    // * 가 붙은 이름은 Paulo 하나뿐이다.
+    expect(find.textContaining(RegExp(r'^\* ')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^↳ Rita')), findsOneWidget);
+  });
+
   testWidgets('식사 보기는 서버가 고른 사람을 같은 명단에서 보여 준다', (tester) async {
     await _open(tester, RosterView.meals);
     expect(find.text('1건'), findsOneWidget);

@@ -24,6 +24,9 @@ String airportKey(Object? raw) {
   return s;
 }
 
+/// 아에로파르케(AEP)인가. 엑셀에서 EZE 와 갈라 칠할 때 쓴다(2026-12).
+bool isAeroparque(Object? raw) => airportKey(raw) == 'AEP';
+
 /// 주최국. 국제 수양회가 아니거나 모르면 null — 그때는 아무도 빼지 않는다.
 String? hostCountryOf(Map<String, dynamic>? program) =>
     program?['program_type'] == 'international'

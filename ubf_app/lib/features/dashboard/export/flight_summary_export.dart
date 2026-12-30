@@ -54,6 +54,10 @@ List<ExportSheet> flightSummarySheets(
         tally.estimated,
       ],
     ],
+    highlightRows: {
+      for (var i = 0; i < tally.byAirport.length; i++)
+        if (tally.byAirport[i].key == 'AEP') i,
+    },
   );
 
   final byDay = ExportSheet(
@@ -171,6 +175,10 @@ List<ExportSheet> flightSummarySheets(
           s.people.join(', '),
         ],
     ],
+    highlightRows: {
+      for (var i = 0; i < ordered.length; i++)
+        if (ordered[i].airport == 'AEP') i,
+    },
   );
 
   return [byAirport, byDay, bySlot];

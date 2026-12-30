@@ -163,6 +163,31 @@ void main() {
     expect(_col(s, '공항 (적은 그대로)'), ['ezeiza']);
     expect(_col(s, '인원'), ['2']);
     expect(_col(s, '시각'), ['2027-01-20 09:30']);
+    // EZE 는 칠하지 않는다.
+    expect(s.highlightRows, isEmpty);
+  });
+
+  test('도착 비행 시트: AEP 로 오는 사람 줄만 노랗게 칠할 줄로 고른다', () {
+    final data = WorkbookData(
+      program: _program,
+      registrations: [
+        _regs[0],
+        {
+          ..._regs[0],
+          'id': 'r9',
+          'real_name': 'Ana',
+          'arrival_flight': {
+            'flight_no': 'LA441',
+            'arrival_airport': 'Aeroparque',
+            'scheduled_arrival': '2027-01-21T11:10',
+          },
+        },
+      ],
+    );
+    final s = buildSheets(l10n, data, [WorkbookSheet.arrival]).single;
+    final aep = _col(s, '공항').indexOf('AEP');
+    expect(aep, isNonNegative);
+    expect(s.highlightRows, {aep});
   });
 
   // 담당자가 도착·출발 표에 적는 칸(086~088)이 파일에 하나도 안 나왔다

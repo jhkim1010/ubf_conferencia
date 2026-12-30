@@ -658,7 +658,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                 return '↳ ${data[i]['real_name'] ?? ''}\n'
                     '${l10n.rosterCompanionOf(_regName(l10n, parent))}';
               }
-              return _regName(l10n, data[i]);
+              // 프리미엄 방을 고른 등록은 이름 앞에 * 를 붙인다. 방을
+              // 나눌 때 이 사람들부터 챙겨야 해서, 표를 훑으면서 보여야
+              // 한다. 등록에 붙은 선택이라 동반자 줄에는 붙이지 않는다.
+              final star = data[i]['fee_tier'] == 'premium' ? '* ' : '';
+              return '$star${_regName(l10n, data[i])}';
             }(),
             // 동반자 이름을 이름 칸에 붙인다(069). 누가 혼자 오고 누가
             // 가족과 오는지가 표를 훑으면서 보여야 한다. 자기 줄이 있는
@@ -1187,6 +1191,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     List<String> headers,
     List<List<String>> rows, {
     List<ExportSheet> summary = const [],
+    Set<int> highlightRows = const {},
   }) async {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
@@ -1212,7 +1217,12 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       } else if (summary.isNotEmpty) {
         final bytes = encodeWorkbook([
           ...summary,
-          ExportSheet(l10n.flxSheetList, headers, rows),
+          ExportSheet(
+            l10n.flxSheetList,
+            headers,
+            rows,
+            highlightRows: highlightRows,
+          ),
         ]);
         if (bytes != null) {
           await saveBytes(
@@ -1331,8 +1341,21 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           final lines = _lines(data);
           final rows = _rows(l10n, lines, currency);
           // 파일은 화면의 줄 세우기와 상관없이 국가 → 지부 → 이름(2026-11).
+          List<Map<String, dynamic>> exportLines() =>
+              _lines(sortedForExport(data));
           List<List<String>> exportRows() =>
-              _rows(l10n, _lines(sortedForExport(data)), currency);
+              _rows(l10n, exportLines(), currency);
+          // 엑셀 명단에서 노랗게 칠할 줄 — AEP 로 오가는 사람(2026-12).
+          // 동반자 줄은 등록한 사람의 항공편을 물려받으므로 함께 칠해진다.
+          Set<int> aepRows() {
+            if (!_isFlight) return const {};
+            final ls = exportLines();
+            return {
+              for (var i = 0; i < ls.length; i++)
+                if (legAirportKey(ls[i], _leg) == 'AEP') i,
+            };
+          }
+
           // 도착·출발은 왼쪽 셈(공항별·날짜별)에 날짜·시각별을 더해 함께
           // 내보낸다(2026-11). 셈은 지금 표에 남은 사람들 것이다.
           List<ExportSheet> exportSummary() => _isFlight
@@ -1552,6 +1575,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                             headers,
                             exportRows(),
                             summary: exportSummary(),
+                            highlightRows: aepRows(),
                           ),
                     icon: const Icon(Icons.table_view_outlined, size: 18),
                     label: Text(l10n.tblExportExcel),

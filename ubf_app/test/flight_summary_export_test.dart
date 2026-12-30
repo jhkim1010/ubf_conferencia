@@ -132,6 +132,50 @@ void main() {
     expect(book.tables['공항별']!.rows.last[1]?.value.toString(), '7');
   });
 
+  test('AEP 를 알아본다 — 코드, 이름, 괄호', () {
+    expect(isAeroparque('AEP'), isTrue);
+    expect(isAeroparque('aeroparque'), isTrue);
+    expect(isAeroparque('Buenos Aires ( AEP)'), isTrue);
+    expect(isAeroparque('ezeiza'), isFalse);
+    expect(isAeroparque(null), isFalse);
+  });
+
+  test('엑셀: AEP 줄은 노란 바탕 — 셈 시트와 명단 모두, 빈 칸까지', () {
+    final sheets = [
+      ...flightSummarySheets(l10n, 'ko', _rows, FlightLeg.arrival),
+      const ExportSheet(
+        '명단',
+        ['이름', '공항', '맞이'],
+        [
+          ['Ana', 'EZE', ''],
+          ['Carlos', 'AEP', ''],
+        ],
+        highlightRows: {1},
+      ),
+    ];
+    // 셈 시트에서 AEP 줄을 고른다: 공항별 1번(EZE 다음), 날짜·시각별 1번.
+    expect(sheets[0].highlightRows, {1});
+    expect(sheets[1].highlightRows, isEmpty);
+    expect(sheets[2].highlightRows, {1});
+
+    final book = Excel.decodeBytes(encodeWorkbook(sheets)!);
+    String? fill(String sheet, int row, int col) => book.tables[sheet]!
+        .cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row))
+        .cellStyle
+        ?.backgroundColor
+        .colorHex;
+    bool yellow(String sheet, int row, int col) =>
+        (fill(sheet, row, col) ?? '').toUpperCase().endsWith('FFF176');
+    // 머리글이 0번 줄이라 시트의 줄 번호는 하나씩 밀린다.
+    expect(yellow('공항별', 2, 0), isTrue);
+    expect(yellow('공항별', 1, 0), isFalse);
+    expect(yellow('날짜·시각별', 2, 2), isTrue);
+    expect(yellow('명단', 2, 0), isTrue);
+    // 값이 없는 칸도 칠해 줄이 끊기지 않는다.
+    expect(yellow('명단', 2, 2), isTrue);
+    expect(yellow('명단', 1, 0), isFalse);
+  });
+
   test('PDF: 셈 표를 명단 앞에 넣어도 만들어진다', () async {
     final bytes = await TableExport.buildPdf(
       title: '도착 비행',
