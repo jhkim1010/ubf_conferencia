@@ -5056,6 +5056,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rtGroupPlace => '장소';
 
   @override
+  String get rtTapTwiceHint => '단추를 두 번 누르면 같이 쓰는 사람·조원이 보입니다';
+
+  @override
+  String get rtProgram => '수양회 프로그램';
+
+  @override
+  String get rtFullSchedule => '전체 일정';
+
+  @override
+  String get rtNoSchedule => '아직 올라온 일정이 없습니다';
+
+  @override
+  String get rtAssignPending => '숙소와 분반은 담당자가 공개하면 여기에 나옵니다';
+
+  @override
   String get crqButton => '변경을 요구합니다';
 
   @override

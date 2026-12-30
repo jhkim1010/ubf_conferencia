@@ -879,7 +879,7 @@ async function myRoomAndGroup(programId, regId) {
   const groupByReg = viaCompanion ? null : regId;
   const groupByCompanion = viaCompanion ? cover.companionId : null;
   const [group] = await sql`
-    SELECT g.id, g.name, g.location, g.passage,
+    SELECT g.id, g.name, g.location, g.passage, g.study_language,
            COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader
     FROM group_members gm
     JOIN groups g ON g.id = gm.group_id
@@ -939,6 +939,8 @@ router.get('/:programId/mine', requireAuth, async (req, res) => {
           location: group.location,
           passage: group.passage,
           leader: group.leader,
+          // 조의 공부 언어(025). 참가자 홈 단추에 「5조 (Español)」로 붙는다.
+          language: group.study_language ?? null,
           members: groupMembers,
         }
         : null,

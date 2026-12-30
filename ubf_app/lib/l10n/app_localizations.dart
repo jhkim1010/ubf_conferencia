@@ -9234,6 +9234,36 @@ abstract class AppLocalizations {
   /// **'Place'**
   String get rtGroupPlace;
 
+  /// No description provided for @rtTapTwiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap a button to see roommates or group members'**
+  String get rtTapTwiceHint;
+
+  /// No description provided for @rtProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Retreat program'**
+  String get rtProgram;
+
+  /// No description provided for @rtFullSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Full schedule'**
+  String get rtFullSchedule;
+
+  /// No description provided for @rtNoSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'The schedule hasn\'t been posted yet'**
+  String get rtNoSchedule;
+
+  /// No description provided for @rtAssignPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room and study group will appear here once they are published'**
+  String get rtAssignPending;
+
   /// No description provided for @crqButton.
   ///
   /// In en, this message translates to:

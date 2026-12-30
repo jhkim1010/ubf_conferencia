@@ -13,6 +13,7 @@ import '../providers/retreat_provider.dart';
 import '../retreat_phase.dart';
 import 'change_request_section.dart';
 import 'my_people_card.dart';
+import 'schedule_days_card.dart';
 import 'travel_day_card.dart';
 
 const _brand = Color(0xFF2F4A7A);
@@ -60,13 +61,13 @@ class RetreatNowSection extends ConsumerWidget {
         win = w;
       }
     }
-    // 담당자가 조·숙소를 공개한 수양회(091) — 이틀 전이 아니어도 보인다.
-    // 끝난 수양회는 빼고, 곧 시작하는 것 하나.
+    // 이틀 전보다 이른 수양회(2026-12-30 시안) — 프로그램은 늘, 숙소·분반은
+    // 담당자가 공개한 뒤에(091) 보인다. 끝난 수양회는 빼고, 곧 시작하는 것
+    // 하나.
     final today = DateTime(now.year, now.month, now.day);
     Map<String, dynamic>? published;
     for (final r in rows.whereType<Map>()) {
       if (r['cancelled_at'] != null || r['submitted'] != true) continue;
-      if (r['assignments_published'] != true) continue;
       final end = dayOf(r['end_date']) ?? dayOf(r['start_date']);
       if (end == null || end.isBefore(today)) continue;
       final start = dayOf(r['start_date']);
@@ -113,6 +114,7 @@ class RetreatNowSection extends ConsumerWidget {
             _PublishedView(
               programId: published['program_id'] as String,
               name: (published['program_name'] as String?) ?? '',
+              row: published,
             ),
         ],
       ),
@@ -144,31 +146,109 @@ class _AssignmentBlock extends StatelessWidget {
   }
 }
 
-/// 이틀 전보다 이르지만 담당자가 조·숙소를 공개한 수양회(091).
+/// 이틀 전보다 이른 수양회 — 이름·날짜·장소, 프로그램, 그리고 공개됐으면
+/// 내 방·내 조(사용자 시안, 2026-12-30). 공개 전이면 방·조 자리에 "공개되면
+/// 여기에 나온다" 고 적는다 — 빈자리로 두면 아예 없는 기능인 줄 안다.
 class _PublishedView extends ConsumerWidget {
-  const _PublishedView({required this.programId, required this.name});
+  const _PublishedView({
+    required this.programId,
+    required this.name,
+    required this.row,
+  });
 
   final String programId;
   final String name;
 
+  /// GET /registrations/mine 의 한 줄(날짜·장소).
+  final Map<String, dynamic> row;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = _locale(context);
     final mine = ref.watch(myAssignmentProvider(programId)).valueOrNull;
-    if (mine == null || mine['published'] != true) {
-      return const SizedBox.shrink();
-    }
+    final start = dayOf(row['start_date']);
+    final end = dayOf(row['end_date']);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dates = [
+      if (start != null) DateFormat.MMMEd(locale).format(start),
+      if (end != null && end != start) DateFormat.MMMEd(locale).format(end),
+    ].join(' – ');
+    final place = '${row['location'] ?? ''}'.trim();
+    final published = mine?['published'] == true;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          name,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: _muted,
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _brandDeep,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  if (start != null && start.isAfter(today)) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2C14E),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        l10n.rtDday(start.difference(today).inDays),
+                        style: const TextStyle(
+                          color: _brandDeep,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (dates.isNotEmpty || place.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  [dates, place].where((x) => x.isNotEmpty).join(' · '),
+                  style: const TextStyle(color: _onBrandMuted, fontSize: 13),
+                ),
+              ],
+            ],
           ),
         ),
-        _AssignmentBlock(programId: programId, mine: mine),
+        const SizedBox(height: 12),
+        ScheduleDaysCard(programId: programId),
+        if (published)
+          _AssignmentBlock(programId: programId, mine: mine)
+        else if (mine != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            l10n.rtAssignPending,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _muted, fontSize: 13),
+          ),
+        ],
         const SizedBox(height: 8),
       ],
     );
@@ -292,6 +372,10 @@ class _PrepView extends ConsumerWidget {
         ],
         // 같은 방·같은 조에 누가 있는지(2026-12). 공개 뒤에만(091).
         _AssignmentBlock(programId: programId, mine: mine),
+        // 날짜별 프로그램(2026-12-30 시안). 이틀 전 화면으로 넘어와도
+        // 그 전에 보던 카드가 그대로 있어야 한다.
+        const SizedBox(height: 12),
+        ScheduleDaysCard(programId: programId),
         const SizedBox(height: 12),
         _Shortcuts(programId: programId, withTransport: true),
       ],

@@ -5167,6 +5167,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rtGroupPlace => 'Place';
 
   @override
+  String get rtTapTwiceHint =>
+      'Double-tap a button to see roommates or group members';
+
+  @override
+  String get rtProgram => 'Retreat program';
+
+  @override
+  String get rtFullSchedule => 'Full schedule';
+
+  @override
+  String get rtNoSchedule => 'The schedule hasn\'t been posted yet';
+
+  @override
+  String get rtAssignPending =>
+      'Your room and study group will appear here once they are published';
+
+  @override
   String get crqButton => 'Request a change';
 
   @override

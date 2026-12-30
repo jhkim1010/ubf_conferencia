@@ -1,4 +1,4 @@
-// 참가자 홈 — 내 방·내 조에서 함께하는 사람(2026-12).
+// 참가자 홈 — 내 방·내 조 단추, 두 번 누르면 함께하는 사람(2026-12).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,39 +14,71 @@ Widget _wrap(Map<String, dynamic>? mine) => MaterialApp(
     GlobalCupertinoLocalizations.delegate,
   ],
   supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: MyPeopleCard(mine: mine)),
+  home: Scaffold(
+    body: SingleChildScrollView(child: MyPeopleCard(mine: mine)),
+  ),
 );
 
+Future<void> _twice(WidgetTester tester, Finder f) async {
+  await tester.tap(f);
+  await tester.pump(const Duration(milliseconds: 60));
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+final _full = {
+  'room': {
+    'name': '302호',
+    'floor': 3,
+    'roommates': ['David Kim', 'Joy Kim'],
+  },
+  'group': {
+    'name': '9조',
+    'language': 'es',
+    'leader': 'Noé Jeong',
+    'members': ['André Kim', 'Joseph'],
+  },
+};
+
 void main() {
-  testWidgets('방과 조, 같은 방 사람과 조원 이름이 보인다', (tester) async {
-    await tester.pumpWidget(
-      _wrap({
-        'room': {
-          'name': '302호',
-          'floor': 3,
-          'roommates': ['David Kim', 'Joy Kim'],
-        },
-        'group': {
-          'name': '9조',
-          'leader': 'Noé Jeong',
-          'location': '세미나실 B',
-          'members': ['André Kim', 'Joseph'],
-        },
-      }),
-    );
+  testWidgets('처음에는 방 번호와 조 번호(언어)만, 이름은 접혀 있다', (tester) async {
+    await tester.pumpWidget(_wrap(_full));
     await tester.pumpAndSettle();
-    expect(find.text('내 방 · 302호 · 3층'), findsOneWidget);
-    expect(find.text('같은 방을 쓰는 분'), findsOneWidget);
-    expect(find.text('David Kim'), findsOneWidget);
-    expect(find.text('Joy Kim'), findsOneWidget);
-    expect(find.text('내 조 · 9조'), findsOneWidget);
-    expect(find.text('리더: Noé Jeong · 장소: 세미나실 B'), findsOneWidget);
-    expect(find.text('조원'), findsOneWidget);
-    expect(find.text('André Kim'), findsOneWidget);
-    expect(find.text('Joseph'), findsOneWidget);
+    expect(find.text('302호'), findsOneWidget);
+    expect(find.text('9조 (Español)'), findsOneWidget);
+    expect(find.text('단추를 두 번 누르면 같이 쓰는 사람·조원이 보입니다'), findsOneWidget);
+    expect(find.text('David Kim'), findsNothing);
+    expect(find.text('André Kim'), findsNothing);
+    // 층·리더는 단추에 싣지 않는다.
+    expect(find.textContaining('Noé'), findsNothing);
   });
 
-  testWidgets('조만 있고 방은 아직이면 조만, 혼자면 그렇다고', (tester) async {
+  testWidgets('두 번 누르면 펼치고 다시 두 번이면 접는다 — 방과 조는 따로', (tester) async {
+    await tester.pumpWidget(_wrap(_full));
+    await tester.pumpAndSettle();
+    await _twice(tester, find.text('302호'));
+    expect(find.text('David Kim'), findsOneWidget);
+    expect(find.text('Joy Kim'), findsOneWidget);
+    expect(find.text('André Kim'), findsNothing);
+
+    await _twice(tester, find.text('9조 (Español)'));
+    expect(find.text('André Kim'), findsOneWidget);
+    expect(find.text('Joseph'), findsOneWidget);
+
+    await _twice(tester, find.text('302호'));
+    expect(find.text('David Kim'), findsNothing);
+    expect(find.text('André Kim'), findsOneWidget);
+  });
+
+  testWidgets('한 번 누르기로는 열리지 않는다', (tester) async {
+    await tester.pumpWidget(_wrap(_full));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('302호'));
+    await tester.pumpAndSettle();
+    expect(find.text('David Kim'), findsNothing);
+  });
+
+  testWidgets('조만 있고 방은 아직이면 조 단추만, 혼자면 그렇다고', (tester) async {
     await tester.pumpWidget(
       _wrap({
         'room': null,
@@ -54,15 +86,17 @@ void main() {
       }),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('내 방'), findsNothing);
-    expect(find.text('내 조 · 2조'), findsOneWidget);
+    expect(find.byIcon(Icons.bed_outlined), findsNothing);
+    // 언어가 없으면 괄호도 없다.
+    expect(find.text('2조'), findsOneWidget);
+    await _twice(tester, find.text('2조'));
     expect(find.text('아직 같은 조에 배정된 분이 없습니다'), findsOneWidget);
   });
 
   testWidgets('방도 조도 없으면 아무것도 그리지 않는다', (tester) async {
     await tester.pumpWidget(_wrap({'room': null, 'group': null}));
-    expect(find.byType(Card), findsNothing);
+    expect(find.byType(Row), findsNothing);
     await tester.pumpWidget(_wrap(null));
-    expect(find.byType(Card), findsNothing);
+    expect(find.byType(Row), findsNothing);
   });
 }
