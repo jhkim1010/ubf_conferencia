@@ -232,6 +232,13 @@ class _RoomsAssignTab extends ConsumerWidget {
           right: [
             for (final room in rooms) _roomCard(context, ref, room, refresh),
           ],
+          // 넓은 화면에서 방 카드를 두 칸으로 담는다. 한 줄에 방 하나씩이면
+          // 방 수십 개를 보려고 한참 내려야 한다. 방 칩은 동반자 이름까지
+          // 붙어 길어서 대개 한 줄에 하나씩 서므로 사람 수만큼 높이를 잡는다.
+          rightWeights: [
+            for (final room in rooms)
+              2 + ((room['members'] as List?)?.length ?? 0).toDouble(),
+          ],
         );
       },
     );
@@ -271,7 +278,10 @@ class _RoomsAssignTab extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${room['floor'] ?? ''} ${room['name']}'.trim(),
+                    // 이름 뒤 괄호는 최대 수용 인원(정원 + 여유 침상).
+                    // 오른쪽 끝의 '사용/정원' 숫자는 넓은 화면에서 눈에서
+                    // 멀어, 방을 고를 때 바로 보이는 자리에 한 번 더 적는다.
+                    '${'${room['floor'] ?? ''} ${room['name']}'.trim()} (${cap + extra})',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
