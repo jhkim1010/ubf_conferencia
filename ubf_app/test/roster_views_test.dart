@@ -446,7 +446,8 @@ void main() {
     // Paulo · Rita · Carlos · Hugo — 등록 3건, 사람 4명, 줄 4개.
     expect(find.text('3건 · 4명'), findsOneWidget);
     expect(find.textContaining('↳ Rita'), findsOneWidget);
-    expect(find.textContaining('Paulo의 동반'), findsOneWidget);
+    // 누구의 동반인지는 적지 않는다 — 바로 위 줄이 그 사람이다.
+    expect(find.textContaining('Paulo의 동반'), findsNothing);
     // Paulo 줄에 "＋ Rita" 를 붙이지 않는다 — 바로 아래 줄에 있다.
     expect(find.textContaining('＋ Rita'), findsNothing);
     expect(find.byTooltip('참석 취소'), findsNWidgets(3));

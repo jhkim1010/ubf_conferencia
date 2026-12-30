@@ -654,9 +654,10 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
             () {
               final parent = data[i][_parentKey] as Map<String, dynamic>?;
               if (parent != null) {
-                // 동반자 줄 — 누구와 함께 왔는지 둘째 줄에 적는다.
-                return '↳ ${data[i]['real_name'] ?? ''}\n'
-                    '${l10n.rosterCompanionOf(_regName(l10n, parent))}';
+                // 동반자 줄. 늘 등록한 사람 바로 아래에 오므로 ↳ 로
+                // 이어 보이는 것으로 충분하다 — "누구의 동반" 을 또 적으면
+                // 엑셀에서 이름 뒤에 붙어 읽기만 어렵다(2026-12).
+                return '↳ ${data[i]['real_name'] ?? ''}';
               }
               // 프리미엄 방을 고른 등록은 이름 앞에 * 를 붙인다. 방을
               // 나눌 때 이 사람들부터 챙겨야 해서, 표를 훑으면서 보여야
