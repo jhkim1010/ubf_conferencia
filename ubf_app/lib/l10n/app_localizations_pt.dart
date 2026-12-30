@@ -5520,6 +5520,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get asnRosterSearch => 'Buscar por nome, capítulo, país ou idioma';
 
   @override
+  String get asnRoomSearch => 'Procurar quarto pelo nome';
+
+  @override
+  String get asnSearchNoHit =>
+      'Nenhum quarto ou grupo tem esse nome; todos são mostrados';
+
+  @override
   String get asnFilterAll => 'Todos';
 
   @override

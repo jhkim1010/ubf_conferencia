@@ -7,6 +7,7 @@ import 'package:mana/l10n/app_localizations.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/money.dart';
 import '../../program/providers/program_provider.dart';
+import '../../retreat/retreat_phase.dart';
 import '../providers/registration_provider.dart';
 import 'cancel_sheet.dart';
 
@@ -45,6 +46,19 @@ String _day(BuildContext context, Object? iso) {
   return DateFormat.MMMd(
     Localizations.localeOf(context).toLanguageTag(),
   ).format(d.toLocal());
+}
+
+/// 수양회 시작·끝 같은 DATE 칸. 시각이 없는 날짜라 시간대를 바꾸지 않는다.
+///
+/// 서버는 `2027-01-21T00:00:00.000Z` 꼴로 보낸다. [_day] 처럼 기기 시간대로
+/// 바꾸면 아르헨티나(UTC-3)에서는 1월 20일로 하루 앞당겨 보였다(2026-12-30
+/// 확인 — 실제는 21~24일). 취소·환불 시각은 진짜 시각이라 [_day] 가 맞다.
+String _date(BuildContext context, Object? raw) {
+  final d = dayOf(raw);
+  if (d == null) return '';
+  return DateFormat.MMMd(
+    Localizations.localeOf(context).toLanguageTag(),
+  ).format(d);
 }
 
 class MyRegistrationCard extends ConsumerWidget {
@@ -144,8 +158,8 @@ class MyRegistrationCard extends ConsumerWidget {
     final cancelled = row['cancelled_at'] != null;
     final heads = (row['heads'] as num?)?.toInt() ?? 1;
     final pay = (row['payment'] as Map?) ?? const {};
-    final start = _day(context, row['start_date']);
-    final end = _day(context, row['end_date']);
+    final start = _date(context, row['start_date']);
+    final end = _date(context, row['end_date']);
     final where = [
       '${row['location'] ?? ''}'.trim(),
       [start, end].where((e) => e.isNotEmpty).toSet().join('–'),

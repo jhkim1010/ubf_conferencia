@@ -5506,6 +5506,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asnRosterSearch => 'Search name, chapter, country, language';
 
   @override
+  String get asnRoomSearch => 'Find a room by name';
+
+  @override
+  String get asnSearchNoHit =>
+      'No room or group has that name, so all are shown';
+
+  @override
   String get asnFilterAll => 'All';
 
   @override

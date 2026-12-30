@@ -9816,6 +9816,18 @@ abstract class AppLocalizations {
   /// **'Search name, chapter, country, language'**
   String get asnRosterSearch;
 
+  /// No description provided for @asnRoomSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a room by name'**
+  String get asnRoomSearch;
+
+  /// No description provided for @asnSearchNoHit.
+  ///
+  /// In en, this message translates to:
+  /// **'No room or group has that name, so all are shown'**
+  String get asnSearchNoHit;
+
   /// No description provided for @asnFilterAll.
   ///
   /// In en, this message translates to:

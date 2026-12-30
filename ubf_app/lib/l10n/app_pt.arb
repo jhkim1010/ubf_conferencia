@@ -1619,6 +1619,8 @@
   "colBeforeLodging": "Hospedagem antes do retiro",
   "asnRosterTitle": "{count} participantes",
   "asnRosterSearch": "Buscar por nome, capítulo, país ou idioma",
+  "asnRoomSearch": "Procurar quarto pelo nome",
+  "asnSearchNoHit": "Nenhum quarto ou grupo tem esse nome; todos são mostrados",
   "asnFilterAll": "Todos",
   "asnFilterAssigned": "Atribuídos",
   "asnRosterDragHint": "Arraste um nome para um grupo ou toque nele para escolher",

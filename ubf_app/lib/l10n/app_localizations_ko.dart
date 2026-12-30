@@ -5390,6 +5390,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asnRosterSearch => '이름·지부·나라·언어로 찾기';
 
   @override
+  String get asnRoomSearch => '이름으로 방 찾기';
+
+  @override
+  String get asnSearchNoHit => '그 이름이 든 방·조가 없어 모두 보여 줍니다';
+
+  @override
   String get asnFilterAll => '전체';
 
   @override

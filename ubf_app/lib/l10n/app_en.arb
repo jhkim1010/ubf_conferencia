@@ -3420,6 +3420,8 @@
   "colBeforeLodging": "Lodging before retreat",
   "asnRosterTitle": "{count} attendees",
   "asnRosterSearch": "Search name, chapter, country, language",
+  "asnRoomSearch": "Find a room by name",
+  "asnSearchNoHit": "No room or group has that name, so all are shown",
   "asnFilterAll": "All",
   "asnFilterAssigned": "Assigned",
   "asnRosterDragHint": "Drag a name onto a group, or tap it to choose one",

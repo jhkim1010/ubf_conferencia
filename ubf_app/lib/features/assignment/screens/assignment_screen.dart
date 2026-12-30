@@ -4,6 +4,7 @@ import '../../../core/constants/admin_scopes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/study_language.dart';
+import '../assignment_search.dart';
 import '../providers/assignment_provider.dart';
 import 'service_assign_tab.dart';
 import '../widgets/assignment_admin_actions.dart';
@@ -97,8 +98,12 @@ Widget _personChip(
   VoidCallback? onRemove, {
   bool isLeader = false,
   VoidCallback? onTap,
+  // 이름 찾기에 걸린 사람. 방·조의 다른 사람 사이에서 바로 보여야 한다.
+  bool hit = false,
 }) {
   final chip = Chip(
+    backgroundColor: hit ? const Color(0xFFFFE9A8) : null,
+    side: hit ? const BorderSide(color: Color(0xFFC98A16), width: 1.5) : null,
     avatar: CircleAvatar(
       backgroundColor: _genderColor(gender),
       child: Text(
@@ -207,6 +212,19 @@ class _RoomsAssignTab extends ConsumerWidget {
         if (rooms.isEmpty) {
           return _emptyHint(Icons.meeting_room_outlined, l10n.asnNoRooms);
         }
+        // 이름 찾기(2026-12) — 그 사람이 든 방만 남기고, 방 사람은 모두.
+        final searchKey = '$programId:rooms';
+        final query = foldForSearch(
+          ref.watch(assignmentSearchProvider(searchKey)),
+        );
+        final hitRooms = [
+          for (final room in rooms)
+            if (nameHits(_roomNames(room), query)) room,
+        ];
+        // 아무 방에도 없으면(아직 미배정인 사람) 방을 모두 둔다 — 그 사람을
+        // 넣을 방을 골라야 하는데 방이 사라지면 할 수가 없다.
+        final noHit = hitRooms.isEmpty;
+        final shownRooms = noHit ? rooms : hitRooms;
         return SplitBoard(
           onRefresh: () async => refresh(),
           action: FilledButton.icon(
@@ -218,6 +236,15 @@ class _RoomsAssignTab extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _SearchField(
+                hint: l10n.asnRoomSearch,
+                onChanged: (v) =>
+                    ref
+                            .read(assignmentSearchProvider(searchKey).notifier)
+                            .state =
+                        v,
+              ),
+              const SizedBox(height: 8),
               _RoomDemandCard(
                 demand: (data['demand'] as Map?)?.cast<String, dynamic>(),
                 rooms: rooms,
@@ -230,13 +257,16 @@ class _RoomsAssignTab extends ConsumerWidget {
             ],
           ),
           right: [
-            for (final room in rooms) _roomCard(context, ref, room, refresh),
+            if (noHit && query.isNotEmpty) _noHit(l10n),
+            for (final room in shownRooms)
+              _roomCard(context, ref, room, refresh, query: query),
           ],
           // 넓은 화면에서 방 카드를 두 칸으로 담는다. 한 줄에 방 하나씩이면
           // 방 수십 개를 보려고 한참 내려야 한다. 방 칩은 동반자 이름까지
           // 붙어 길어서 대개 한 줄에 하나씩 서므로 사람 수만큼 높이를 잡는다.
           rightWeights: [
-            for (final room in rooms)
+            if (noHit && query.isNotEmpty) 1,
+            for (final room in shownRooms)
               2 + ((room['members'] as List?)?.length ?? 0).toDouble(),
           ],
         );
@@ -248,8 +278,9 @@ class _RoomsAssignTab extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Map<String, dynamic> room,
-    VoidCallback refresh,
-  ) {
+    VoidCallback refresh, {
+    String query = '',
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final members = (room['members'] as List).cast<Map<String, dynamic>>();
     final occupied = _occupiedBeds(members);
@@ -351,6 +382,12 @@ class _RoomsAssignTab extends ConsumerWidget {
                         },
                         // 이름을 누르면 방장이 된다. 이미 방장이면 내린다.
                         isLeader: m['registrationId'] == leaderId,
+                        hit:
+                            query.isNotEmpty &&
+                            nameHits([
+                              '${m['name'] ?? ''}',
+                              for (final c in _companionsOf(m)) '${c['name']}',
+                            ], query),
                         // 다른 방을 쓰는 동반자(077)는 계정이 없어 방장이
                         // 될 수 없다.
                         onTap: m['isCompanion'] == true
@@ -534,6 +571,24 @@ class _GroupsAssignTab extends ConsumerWidget {
                 '${b.person['name']}'.toLowerCase(),
               ),
             );
+        // 왼쪽 명단의 찾기가 오른쪽 조 카드도 거른다(2026-12) — 그 사람이
+        // 든 조만 남기고, 조원은 모두 보인다. 찾는 칸은 하나다.
+        final searchKey = '$programId:groups';
+        final query = foldForSearch(
+          ref.watch(assignmentSearchProvider(searchKey)),
+        );
+        final hitGroups = [
+          for (final g in groups)
+            if (query.isEmpty ||
+                (g['members'] as List).cast<Map<String, dynamic>>().any(
+                  (m) => _seatHay((person: m, group: g)).contains(query),
+                ))
+              g,
+        ];
+        // 아무 조에도 없으면(미배정인 사람을 찾았을 때) 조를 모두 둔다 —
+        // 그 사람을 끌어다 넣을 조가 보여야 한다.
+        final noHit = hitGroups.isEmpty;
+        final shownGroups = noHit ? groups : hitGroups;
         // 끌어 놓기는 좌우로 나뉜 넓은 화면에서만 — 폰에서는 명단과 조
         // 카드가 위아래로 쌓여 끌어 갈 곳이 화면 밖에 있다.
         final wide = MediaQuery.sizeOf(context).width >= SplitBoard.breakpoint;
@@ -555,6 +610,9 @@ class _GroupsAssignTab extends ConsumerWidget {
             // 폰에서는 전체 명단이 조 카드를 한참 아래로 밀어낸다. 남은
             // 사람부터 보여 준다.
             startUnassigned: !wide && unassigned.isNotEmpty,
+            onQuery: (v) =>
+                ref.read(assignmentSearchProvider(searchKey).notifier).state =
+                    v,
             onTap: (seat) async {
               final picked = await _pickGroup(
                 context,
@@ -566,7 +624,8 @@ class _GroupsAssignTab extends ConsumerWidget {
             },
           ),
           right: [
-            for (final group in groups)
+            if (noHit && query.isNotEmpty) _noHit(l10n),
+            for (final group in shownGroups)
               DragTarget<Map<String, dynamic>>(
                 onAcceptWithDetails: (d) => move(d.data, group['id'] as String),
                 builder: (context, candidates, _) => _groupCard(
@@ -575,11 +634,13 @@ class _GroupsAssignTab extends ConsumerWidget {
                   group,
                   refresh,
                   highlight: candidates.isNotEmpty,
+                  query: query,
                 ),
               ),
           ],
           rightWeights: [
-            for (final group in groups)
+            if (noHit && query.isNotEmpty) 1,
+            for (final group in shownGroups)
               2 + ((group['members'] as List?)?.length ?? 0) / 2,
           ],
         );
@@ -593,6 +654,7 @@ class _GroupsAssignTab extends ConsumerWidget {
     Map<String, dynamic> group,
     VoidCallback refresh, {
     bool highlight = false,
+    String query = '',
   }) {
     final l10n = AppLocalizations.of(context)!;
     final members = (group['members'] as List).cast<Map<String, dynamic>>();
@@ -677,6 +739,9 @@ class _GroupsAssignTab extends ConsumerWidget {
                       (m) => _personChip(
                         m['name'] as String? ?? '',
                         m['gender'] as String?,
+                        hit:
+                            query.isNotEmpty &&
+                            _seatHay((person: m, group: group)).contains(query),
                         () async {
                           await ApiClient.unassignFromGroup(
                             programId,
@@ -813,6 +878,62 @@ class _GroupsAssignTab extends ConsumerWidget {
 /// 명단의 한 줄 — 사람과, 그 사람이 든 조(없으면 null).
 typedef _Seat = ({Map<String, dynamic> person, Map<String, dynamic>? group});
 
+/// 명단 한 줄의 둘째 줄 — 언어·지부·나라.
+String _seatSub(Map<String, dynamic> p) => [
+  studyLanguagesLabel(p['studyLanguages']),
+  '${p['branch'] ?? ''}'.trim(),
+  '${p['country'] ?? ''}'.trim(),
+].where((t) => t.isNotEmpty).join(' · ');
+
+/// 찾기가 보는 글 — 이름·언어·지부·나라·조 이름. 왼쪽 명단과 오른쪽 조
+/// 카드가 같은 것으로 걸러야 둘이 어긋나지 않는다.
+String _seatHay(_Seat s) => foldForSearch(
+  [
+    '${s.person['name']}',
+    _seatSub(s.person),
+    '${s.group?['name'] ?? ''}',
+  ].join(' '),
+);
+
+/// 방에서 찾을 이름 — 등록자와 그에 딸린 동반자.
+List<String> _roomNames(Map<String, dynamic> room) => [
+  for (final m in (room['members'] as List).cast<Map>()) ...[
+    '${m['name'] ?? ''}',
+    for (final c in _companionsOf(m)) '${c['name'] ?? ''}',
+  ],
+];
+
+/// 찾는 이름이 든 곳이 없을 때 — 모두 보여 준다고 알린다.
+Widget _noHit(AppLocalizations l10n) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 8),
+  child: Text(
+    l10n.asnSearchNoHit,
+    textAlign: TextAlign.center,
+    style: TextStyle(color: Colors.grey[700]),
+  ),
+);
+
+/// 숙소 탭 왼쪽 위의 찾기 칸. 말씀조 탭 명단의 것과 같은 모양.
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.hint, required this.onChanged});
+
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    decoration: InputDecoration(
+      isDense: true,
+      prefixIcon: const Icon(Icons.search, size: 18),
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 12),
+      border: const OutlineInputBorder(),
+    ),
+    style: const TextStyle(fontSize: 13),
+    onChanged: onChanged,
+  );
+}
+
 enum _RosterFilter { all, unassigned, assigned }
 
 /// 말씀조 탭 왼쪽의 참석자 전체 명단(2026-12).
@@ -831,11 +952,15 @@ class _GroupRoster extends StatefulWidget {
   /// 미배정 거르기로 시작할지.
   final bool startUnassigned;
 
+  /// 찾는 말이 바뀔 때 — 오른쪽 조 카드도 그것으로 거른다.
+  final ValueChanged<String>? onQuery;
+
   const _GroupRoster({
     required this.seats,
     required this.onTap,
     required this.draggable,
     required this.startUnassigned,
+    this.onQuery,
   });
 
   @override
@@ -848,21 +973,9 @@ class _GroupRosterState extends State<_GroupRoster> {
       : _RosterFilter.all;
   String _query = '';
 
-  static String _sub(Map<String, dynamic> p) => [
-    studyLanguagesLabel(p['studyLanguages']),
-    '${p['branch'] ?? ''}'.trim(),
-    '${p['country'] ?? ''}'.trim(),
-  ].where((t) => t.isNotEmpty).join(' · ');
+  static String _sub(Map<String, dynamic> p) => _seatSub(p);
 
-  bool _matches(_Seat s) {
-    if (_query.isEmpty) return true;
-    final hay = [
-      '${s.person['name']}',
-      _sub(s.person),
-      '${s.group?['name'] ?? ''}',
-    ].join(' ').toLowerCase();
-    return hay.contains(_query);
-  }
+  bool _matches(_Seat s) => _query.isEmpty || _seatHay(s).contains(_query);
 
   @override
   Widget build(BuildContext context) {
@@ -904,7 +1017,10 @@ class _GroupRosterState extends State<_GroupRoster> {
             border: const OutlineInputBorder(),
           ),
           style: const TextStyle(fontSize: 13),
-          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+          onChanged: (v) {
+            setState(() => _query = foldForSearch(v));
+            widget.onQuery?.call(v);
+          },
         ),
         const SizedBox(height: 8),
         Wrap(
