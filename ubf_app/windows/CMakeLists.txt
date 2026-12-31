@@ -31,6 +31,11 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
+# local_auth_windows 플러그인이 <experimental/coroutine> 을 쓰는데, 새 MSVC
+# (VS 18)는 이를 오류로 막는다(STL1011). 이 앱은 윈도우에서 생체 로그인을
+# 쓰지 않으므로 경고를 끄고 빌드만 통과시킨다(2026-12). 플러그인 폴더는
+# 아래 generated_plugins.cmake 에서 붙으므로 이 정의를 물려받는다.
+add_definitions(-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 
 # Compilation settings that should be applied to most targets.
 #
