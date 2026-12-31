@@ -5,6 +5,8 @@
 // 동반자까지 넣는다. 따로 등록한 동반자는 자기 줄이 있으므로 넣지 않는다
 // (두 번 세면 차가 남는다).
 
+import 'roster_sort.dart';
+
 /// 공항 칸은 사람이 손으로 적는다 — "ezeiza", "EZE", "Buenos Aires ( AEP)".
 /// 같은 공항이 셋으로 갈리면 셈이 쓸모없으므로 IATA 세 글자로 모은다.
 /// 모르는 것은 적은 그대로(앞뒤 공백만 뺀다). 비었으면 ''.
@@ -87,6 +89,21 @@ String legTimeKey(Map<String, dynamic> r, FlightLeg leg) {
   final t = when.substring(11, 16);
   return t == '00:00' ? '' : t;
 }
+
+/// 도착·출발 표를 내보낼 줄 순서(2026-12): **날짜 → 시각**, 같으면 국가 →
+/// 지부 → 이름. 맞이·배웅 담당자는 파일을 위에서부터 시간 순으로 읽으며
+/// 차를 보낸다. 날짜·시각을 모르는 사람은 맨 뒤.
+List<Map<String, dynamic>> sortedByFlight(
+  Iterable<Map<String, dynamic>> rows,
+  FlightLeg leg,
+) => [...rows]
+  ..sort((a, b) {
+    for (final key in [legDayKey, legTimeKey]) {
+      final c = compareRosterKeys(key(a, leg), key(b, leg), ascending: true);
+      if (c != 0) return c;
+    }
+    return compareForExport(a, b);
+  });
 
 /// 그 쪽 비행의 공항 열쇠.
 String legAirportKey(Map<String, dynamic> r, FlightLeg leg) =>

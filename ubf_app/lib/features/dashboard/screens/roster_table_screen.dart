@@ -103,6 +103,8 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
   final _pickedCountries = <String>{};
   final _pickedGenders = <String>{};
   final _pickedBands = <String>{};
+  // 공부 언어 — 표의 「공부 언어」 칸에 보이는 그대로(2026-12).
+  final _pickedLangs = <String>{};
   // 도착 비행 표에서만 — 공항, 도착 날.
   final _pickedAirports = <String>{};
   final _pickedDays = <String>{};
@@ -111,6 +113,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
       _pickedCountries.isNotEmpty ||
       _pickedGenders.isNotEmpty ||
       _pickedBands.isNotEmpty ||
+      _pickedLangs.isNotEmpty ||
       _pickedAirports.isNotEmpty ||
       _pickedDays.isNotEmpty;
 
@@ -118,6 +121,7 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     _pickedCountries.clear();
     _pickedGenders.clear();
     _pickedBands.clear();
+    _pickedLangs.clear();
     _pickedAirports.clear();
     _pickedDays.clear();
   });
@@ -155,6 +159,9 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     }
     if (skip != 'band' && _pickedBands.isNotEmpty) {
       if (!_pickedBands.contains(_bandKey(p))) return false;
+    }
+    if (skip != 'lang' && _pickedLangs.isNotEmpty) {
+      if (!_pickedLangs.contains(_langKey(p))) return false;
     }
     return true;
   }
@@ -1342,8 +1349,10 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
           final lines = _lines(data);
           final rows = _rows(l10n, lines, currency);
           // 파일은 화면의 줄 세우기와 상관없이 국가 → 지부 → 이름(2026-11).
-          List<Map<String, dynamic>> exportLines() =>
-              _lines(sortedForExport(data));
+          // 도착·출발은 날짜 → 시각 순이다(2026-12).
+          List<Map<String, dynamic>> exportLines() => _lines(
+            _isFlight ? sortedByFlight(data, _leg) : sortedForExport(data),
+          );
           List<List<String>> exportRows() =>
               _rows(l10n, exportLines(), currency);
           // 엑셀 명단에서 노랗게 칠할 줄 — AEP 로 오가는 사람(2026-12).
@@ -1439,9 +1448,11 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
             pickedCountries: _pickedCountries,
             pickedGenders: _pickedGenders,
             pickedBands: _pickedBands,
+            pickedLangs: _pickedLangs,
             onCountry: (k) => _toggle(_pickedCountries, k),
             onGender: (k) => _toggle(_pickedGenders, k),
             onBand: (k) => _toggle(_pickedBands, k),
+            onLang: (k) => _toggle(_pickedLangs, k),
             onClear: _filtering ? _clearPicked : null,
           );
           final panel = Column(
@@ -2164,7 +2175,13 @@ List<Map<String, dynamic>> _persons(Map<String, dynamic> r) => [
     if (c is Map &&
         c['registersSeparately'] != true &&
         c['hasOwnRegistration'] != true)
-      {'country': r['country'], 'gender': c['gender'], 'age': c['age']},
+      {
+        'country': r['country'],
+        'gender': c['gender'],
+        'age': c['age'],
+        // 동반자는 따로 고르지 않는다 — 함께 오는 사람과 같은 말로 공부한다.
+        'study_languages': r['study_languages'],
+      },
 ];
 
 String _genderKey(Map<String, dynamic> r) => switch (r['gender']) {
@@ -2172,6 +2189,11 @@ String _genderKey(Map<String, dynamic> r) => switch (r['gender']) {
   'F' => 'F',
   _ => '?',
 };
+
+/// 공부 언어. 여럿 고른 사람은 표에 적힌 그대로 "한국어 · Español" 로 묶는다 —
+/// 첫 언어로만 세면 두 조 어디에 넣을지 아직 안 정한 사람이 숨는다.
+String _langKey(Map<String, dynamic> r) =>
+    studyLanguagesLabel(r['study_languages']);
 
 String _bandKey(Map<String, dynamic> r) {
   final age = r['age'] is int
@@ -2184,7 +2206,7 @@ String _bandKey(Map<String, dynamic> r) {
   return '${(age ~/ 10) * 10}s';
 }
 
-/// 누가 오는가 — 나라·성별·나이.
+/// 누가 오는가 — 나라·성별·나이·공부 언어.
 ///
 /// 돈 옆의 빈 자리에 붙인다. 담당자가 방을 잡고 통역을 세우고 밥을 준비할 때
 /// 먼저 묻는 것이 "어느 나라에서 몇 명, 남녀 몇 명, 나이대가 어떤가" 이고,
@@ -2198,9 +2220,11 @@ class _WhoSummary extends StatelessWidget {
   final Set<String> pickedCountries;
   final Set<String> pickedGenders;
   final Set<String> pickedBands;
+  final Set<String> pickedLangs;
   final void Function(String) onCountry;
   final void Function(String) onGender;
   final void Function(String) onBand;
+  final void Function(String) onLang;
 
   /// 고른 것이 하나도 없으면 null — 그때는 단추를 감춘다.
   final VoidCallback? onClear;
@@ -2210,9 +2234,11 @@ class _WhoSummary extends StatelessWidget {
     required this.pickedCountries,
     required this.pickedGenders,
     required this.pickedBands,
+    required this.pickedLangs,
     required this.onCountry,
     required this.onGender,
     required this.onBand,
+    required this.onLang,
     required this.onClear,
   });
 
@@ -2262,6 +2288,7 @@ class _WhoSummary extends StatelessWidget {
     );
     final byGender = _tally('gender', _genderKey, pickedGenders);
     final byBand = _tally('band', _bandKey, pickedBands);
+    final byLang = _tally('lang', _langKey, pickedLangs);
 
     // 많은 나라가 위로. 같으면 이름순이라 볼 때마다 순서가 흔들리지 않는다.
     final countries = byCountry.entries.toList()
@@ -2278,6 +2305,14 @@ class _WhoSummary extends StatelessWidget {
     final bands = byBand.keys.toList()
       ..sort((a, b) => rank(a).compareTo(rank(b)));
     final genders = ['M', 'F', '?'].where(byGender.containsKey).toList();
+    // 언어는 많은 쪽부터, 안 고른 사람은 맨 뒤.
+    final langs = byLang.entries.toList()
+      ..sort((a, b) {
+        if (a.key.isEmpty != b.key.isEmpty) return a.key.isEmpty ? 1 : -1;
+        return b.value != a.value
+            ? b.value.compareTo(a.value)
+            : a.key.compareTo(b.key);
+      });
 
     /// 누를 수 있는 칩. 고른 것은 색으로 채워 한눈에 보이게 한다.
     Widget chip(String label, int n, bool picked, VoidCallback onTap) =>
@@ -2364,6 +2399,15 @@ class _WhoSummary extends StatelessWidget {
                   byBand[b]!,
                   pickedBands.contains(b),
                   () => onBand(b),
+                ),
+            ]),
+            group(l10n.statByStudyLang, [
+              for (final e in langs)
+                chip(
+                  e.key.isEmpty ? l10n.statUnknown : e.key,
+                  e.value,
+                  pickedLangs.contains(e.key),
+                  () => onLang(e.key),
                 ),
             ]),
             // 무엇을 골라 뒀는지 잊고 "왜 사람이 몇 없지" 하는 일을 막는다.

@@ -6456,6 +6456,12 @@ abstract class AppLocalizations {
   /// **'BY AGE'**
   String get statByAge;
 
+  /// No description provided for @statByStudyLang.
+  ///
+  /// In en, this message translates to:
+  /// **'BY STUDY LANGUAGE'**
+  String get statByStudyLang;
+
   /// Row for people who did not fill this in
   ///
   /// In en, this message translates to:

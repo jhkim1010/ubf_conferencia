@@ -3560,6 +3560,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statByAge => 'BY AGE';
 
   @override
+  String get statByStudyLang => 'BY STUDY LANGUAGE';
+
+  @override
   String get statUnknown => 'Not given';
 
   @override

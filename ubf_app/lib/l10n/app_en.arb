@@ -2355,6 +2355,7 @@
   "statByCountry": "BY COUNTRY",
   "statByGender": "BY GENDER",
   "statByAge": "BY AGE",
+  "statByStudyLang": "BY STUDY LANGUAGE",
   "statUnknown": "Not given",
   "statAgeUnder10": "Under 10",
   "statAgeDecade": "{from}–{to}",

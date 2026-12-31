@@ -177,4 +177,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('5건 · 6명'), findsOneWidget);
   });
+
+  test('엑셀 줄 순서 — 날짜 → 시각, 같으면 나라 → 이름, 모르는 것은 맨 뒤', () {
+    Map<String, dynamic> dep(String name, String when) => {
+      'real_name': name,
+      'country': 'BR',
+      'departure_flight': {'scheduled_departure': when},
+    };
+    final rows = [
+      _p('Zeca', when: '2027-01-21T13:55'),
+      _p('Nodate'),
+      _p('Ana', when: '2027-01-21T13:55'),
+      _p('Onlyday', when: '2027-01-20T00:00'),
+      _p('Early', when: '2027-01-21T07:35'),
+      _p('First', when: '2027-01-19T18:35', country: 'BO'),
+    ];
+    expect(sortedByFlight(rows, FlightLeg.arrival).map((r) => r['real_name']), [
+      'First',
+      'Onlyday',
+      'Early',
+      'Ana',
+      'Zeca',
+      'Nodate',
+    ]);
+    expect(
+      sortedByFlight([
+        dep('B', '2027-01-25T10:00'),
+        dep('A', '2027-01-24T22:00'),
+      ], FlightLeg.departure).map((r) => r['real_name']),
+      ['A', 'B'],
+    );
+  });
 }

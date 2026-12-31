@@ -293,6 +293,42 @@ void main() {
     expect(h.offset, greaterThan(0));
   });
 
+  testWidgets('공부 언어별 칩 — 동반자는 대표자 것, 안 고른 사람은 맨 뒤, 누르면 걸러진다', (tester) async {
+    await _open(
+      tester,
+      RosterView.all,
+      people: [
+        _p(
+          'a',
+          'Ana',
+          'BR',
+          langs: ['es'],
+          companions: [
+            {
+              'name': 'Rui',
+              'gender': 'M',
+              'age': 40,
+              'registersSeparately': false,
+            },
+          ],
+        ),
+        _p('b', 'Bia', 'BR', langs: ['ko']),
+        _p('c', 'Caio', 'BR', langs: ['ko', 'es']),
+        _p('d', 'Davi', 'BR'),
+      ],
+    );
+    expect(find.text('공부 언어별'), findsOneWidget);
+    expect(_chip('Español', 2), findsOneWidget); // Ana + 동반자 Rui
+    expect(_chip('한국어', 1), findsOneWidget);
+    expect(_chip('한국어 · Español', 1), findsOneWidget);
+    expect(_chip('미기재', 1), findsOneWidget);
+
+    await tester.tap(_chip('Español', 2));
+    await tester.pumpAndSettle();
+    expect(find.text('1건 · 2명'), findsOneWidget);
+    expect(find.text('Bia'), findsNothing);
+  });
+
   testWidgets('나이는 10살 단위로 — 아이와 청소년, 70대와 80대가 갈린다', (tester) async {
     await _open(
       tester,
