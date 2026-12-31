@@ -661,6 +661,8 @@ class _GroupsAssignTab extends ConsumerWidget {
     final male = members.where((m) => m['gender'] == 'M').length;
     final female = members.where((m) => m['gender'] == 'F').length;
     final leader = group['leader_name'] as String?;
+    // 조장은 조원 중에서 고른다(2026-12-31). 방장과 같이 이름을 누르면 된다.
+    final leaderId = group['leaderRegistrationId'] as String?;
     final lang = studyLanguageLabel(group['studyLanguage'] as String?);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -716,8 +718,11 @@ class _GroupsAssignTab extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       (leader == null || leader.isEmpty)
-                          ? l10n.asnNoGroupLeader
-                          : leader,
+                          // 빈 줄로 두면 이름을 눌러 정할 수 있다는 것을 모른다.
+                          ? (members.isEmpty
+                                ? l10n.asnNoGroupLeader
+                                : l10n.asnGroupLeaderTapHint)
+                          : l10n.asnGroupLeaderIs(leader),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: (leader == null || leader.isEmpty)
@@ -749,6 +754,18 @@ class _GroupsAssignTab extends ConsumerWidget {
                           );
                           refresh();
                         },
+                        // 이름을 누르면 조장이 된다. 이미 조장이면 내린다.
+                        isLeader: m['registrationId'] == leaderId,
+                        // 동반자(078)는 계정이 없어 조장이 될 수 없다.
+                        onTap: m['isCompanion'] == true
+                            ? null
+                            : () => _setGroupLeader(
+                                context,
+                                group,
+                                m,
+                                isLeader: m['registrationId'] == leaderId,
+                                refresh: refresh,
+                              ),
                       ),
                     )
                     .toList(),
@@ -758,6 +775,42 @@ class _GroupsAssignTab extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// 조장을 세우거나 내린다. 이미 조장인 사람을 다시 누르면 내려간다.
+  Future<void> _setGroupLeader(
+    BuildContext context,
+    Map<String, dynamic> group,
+    Map<String, dynamic> person, {
+    required bool isLeader,
+    required VoidCallback refresh,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ApiClient.setGroupLeader(
+        programId,
+        group['id'] as String,
+        isLeader ? null : person['registrationId'] as String,
+      );
+      refresh();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isLeader
+                  ? l10n.asnNoGroupLeader
+                  : l10n.asnGroupLeaderIs('${person['name']}'),
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   /// 조를 고른다. 이미 조가 있는 사람이면 그 조에 표시를 하고, 맨 아래에

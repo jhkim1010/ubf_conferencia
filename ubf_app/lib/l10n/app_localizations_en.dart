@@ -3328,6 +3328,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asnNoGroupLeader => 'no leader yet';
 
   @override
+  String asnGroupLeaderIs(String name) {
+    return 'Leader: $name';
+  }
+
+  @override
+  String get asnGroupLeaderTapHint =>
+      'no leader yet · tap a member\'s name to make them leader';
+
+  @override
+  String get setupLeaderPickHint =>
+      'Choose the leader on the group assignment screen by tapping a member\'s name.';
+
+  @override
   String get svcMineTitle => 'What I am helping with';
 
   @override

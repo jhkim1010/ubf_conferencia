@@ -1180,9 +1180,6 @@ class _GroupTile extends StatelessWidget {
     final nameCtrl = TextEditingController(
       text: group['name'] as String? ?? '',
     );
-    final leaderCtrl = TextEditingController(
-      text: group['leader_name'] as String? ?? '',
-    );
     final phoneCtrl = TextEditingController(
       text: group['leader_phone'] as String? ?? '',
     );
@@ -1216,9 +1213,19 @@ class _GroupTile extends StatelessWidget {
                   decoration: InputDecoration(labelText: l10n.setupGroupName),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: leaderCtrl,
-                  decoration: InputDecoration(labelText: l10n.setupLeaderName),
+                // 조장은 이름을 적지 않고 분반 편성 화면에서 조원 중에
+                // 고른다(2026-12-31). 여기서는 누가 조장인지만 보여 준다.
+                InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: l10n.setupLeaderName,
+                    helperText: l10n.setupLeaderPickHint,
+                    helperMaxLines: 3,
+                  ),
+                  child: Text(
+                    (group['leader_name'] as String?)?.isNotEmpty == true
+                        ? group['leader_name'] as String
+                        : l10n.asnNoGroupLeader,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -1294,7 +1301,6 @@ class _GroupTile extends StatelessWidget {
     if (saved != true) return;
     await ApiClient.updateGroup(programId, group['id'] as String, {
       'name': nameCtrl.text.trim(),
-      'leaderName': leaderCtrl.text.trim(),
       'leaderPhone': phoneCtrl.text.trim(),
       'passage': passageCtrl.text.trim(),
       'location': locationCtrl.text.trim(),

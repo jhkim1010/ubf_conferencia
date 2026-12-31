@@ -9,12 +9,16 @@ router.get('/:programId', requireAuth, async (req, res) => {
   const { programId } = req.params;
   try {
     const groups = await sql`
-      SELECT id, name, passage, location,
-             leader_registration_id, leader_name, leader_phone, sort_order,
-             study_language AS "studyLanguage", capacity, created_at
-      FROM groups
-      WHERE program_id = ${programId}
-      ORDER BY sort_order ASC, created_at ASC
+      SELECT g.id, g.name, g.passage, g.location,
+             g.leader_registration_id,
+             -- 조원 중에서 고른 조장(2026-12-31)의 이름. 없으면 적어 둔 이름.
+             COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader_name,
+             g.leader_phone, g.sort_order,
+             g.study_language AS "studyLanguage", g.capacity, g.created_at
+      FROM groups g
+      LEFT JOIN registrations lr ON lr.id = g.leader_registration_id
+      WHERE g.program_id = ${programId}
+      ORDER BY g.sort_order ASC, g.created_at ASC
     `;
 
     const [regAgg] = await sql`

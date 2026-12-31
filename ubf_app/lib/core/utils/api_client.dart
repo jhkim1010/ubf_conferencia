@@ -1662,6 +1662,20 @@ class ApiClient {
     _decode(response);
   }
 
+  /// 조장을 세운다(그 조에 든 사람만). null 이면 조장을 내린다.
+  static Future<void> setGroupLeader(
+    String programId,
+    String groupId,
+    String? registrationId,
+  ) async {
+    final response = await http.put(
+      _uri('/assignments/$programId/groups/$groupId/leader'),
+      headers: await _headers(),
+      body: jsonEncode({'registrationId': registrationId}),
+    );
+    _decode(response);
+  }
+
   static Future<void> assignToGroup(
     String programId,
     String groupId,

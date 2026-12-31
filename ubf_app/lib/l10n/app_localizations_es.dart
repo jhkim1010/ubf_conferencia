@@ -3339,6 +3339,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get asnNoGroupLeader => 'sin líder';
 
   @override
+  String asnGroupLeaderIs(String name) {
+    return 'Líder: $name';
+  }
+
+  @override
+  String get asnGroupLeaderTapHint =>
+      'sin líder · toque el nombre de un miembro para hacerlo líder';
+
+  @override
+  String get setupLeaderPickHint =>
+      'El líder se elige en la pantalla de grupos tocando el nombre de un miembro.';
+
+  @override
   String get svcMineTitle => 'En qué ayudo';
 
   @override

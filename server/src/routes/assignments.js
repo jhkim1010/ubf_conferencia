@@ -303,10 +303,15 @@ router.get('/:programId/groups', requireAuth, requireProgramAdmin, requireScope(
     // 조의 언어(025)를 함께 보낸다. 담당자가 사람을 조에 넣을 때 가장 먼저
     // 맞춰 보는 것이 언어인데, 화면에 없으면 조 이름만 보고 짐작해야 한다.
     const groups = await sql`
-      SELECT g.id, g.name, g.passage, g.location, g.leader_name,
+      SELECT g.id, g.name, g.passage, g.location,
+        -- 조장은 조원 중에서 고른다(2026-12-31). 예전처럼 이름만 적어 둔
+        -- 조는 그 이름을 그대로 보인다.
+        COALESCE(display_name(lr.bible_name, lr.real_name), g.leader_name) AS leader_name,
+        g.leader_registration_id AS "leaderRegistrationId",
         g.study_language AS "studyLanguage", g.age_band AS "ageBand",
         g.capacity
       FROM groups g
+      LEFT JOIN registrations lr ON lr.id = g.leader_registration_id
       WHERE g.program_id = ${programId}
       ORDER BY g.sort_order, g.created_at
     `;
@@ -757,6 +762,11 @@ router.post('/:programId/groups/assign', requireAuth, requireProgramAdmin, requi
           'INSERT INTO group_members (group_id, registration_id) VALUES ($1, $2)',
           [groupId, registrationId],
         );
+        // 다른 조로 옮겼으면 옛 조의 조장이 아니다.
+        await client.query(
+          'UPDATE groups SET leader_registration_id = NULL WHERE leader_registration_id = $1 AND id <> $2',
+          [registrationId, groupId],
+        );
       }
     });
     res.json({ success: true });
@@ -774,10 +784,56 @@ router.delete('/:programId/groups/:registrationId', requireAuth, requireProgramA
       await sql`DELETE FROM group_members WHERE companion_id = ${who.companionId}`;
     } else if (who?.registrationId) {
       await sql`DELETE FROM group_members WHERE registration_id = ${who.registrationId}`;
+      // 조에서 뺐으면 조장도 아니다.
+      await sql`
+        UPDATE groups SET leader_registration_id = NULL
+        WHERE leader_registration_id = ${who.registrationId}
+      `;
     }
     res.json({ success: true });
   } catch (err) {
     console.error('말씀조 배정 해제 오류:', err);
+    res.status(500).json({ error: '서버 오류' });
+  }
+});
+
+// ── PUT 조장 세우기 { registrationId } ───────────────────────
+//
+// 방장과 같은 규칙이다 — 조장은 **그 조에 든 사람** 이라야 하고, 동반자는
+// 앱에 계정이 없어 조장이 될 수 없다. 예전에는 이름만 적는 칸이라 조원
+// 명단·참가자 홈과 이어지지 않았다(2026-12-31). 고르면 적어 둔 이름은
+// 지운다 — 둘이 함께 남으면 어느 쪽이 조장인지 화면마다 달라진다.
+//
+// registrationId 를 비우면 조장을 내린다.
+router.put('/:programId/groups/:groupId/leader', requireAuth, requireProgramAdmin, requireScope('groups'), async (req, res) => {
+  const { programId, groupId } = req.params;
+  const registrationId = req.body?.registrationId ?? null;
+  try {
+    const [group] = await sql`
+      SELECT id FROM groups WHERE id = ${groupId} AND program_id = ${programId}
+    `;
+    if (!group) return res.status(404).json({ error: '조를 찾을 수 없습니다' });
+
+    if (parseOccupant(registrationId)?.companionId) {
+      return res.status(400).json({ error: '동반자는 조장이 될 수 없습니다' });
+    }
+    if (registrationId) {
+      const [inGroup] = await sql`
+        SELECT 1 FROM group_members
+        WHERE group_id = ${groupId} AND registration_id = ${registrationId}
+      `;
+      if (!inGroup) {
+        return res.status(400).json({ error: '그 조에 든 사람만 조장이 될 수 있습니다' });
+      }
+    }
+
+    await sql`
+      UPDATE groups SET leader_registration_id = ${registrationId}, leader_name = NULL
+      WHERE id = ${groupId}
+    `;
+    res.json({ success: true, leaderRegistrationId: registrationId });
+  } catch (err) {
+    console.error('조장 지정 오류:', err);
     res.status(500).json({ error: '서버 오류' });
   }
 });

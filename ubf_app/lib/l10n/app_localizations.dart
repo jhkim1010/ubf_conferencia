@@ -6036,6 +6036,24 @@ abstract class AppLocalizations {
   /// **'no leader yet'**
   String get asnNoGroupLeader;
 
+  /// 말씀조의 조장
+  ///
+  /// In en, this message translates to:
+  /// **'Leader: {name}'**
+  String asnGroupLeaderIs(String name);
+
+  /// 조장이 없는 조 카드에서, 조원 이름을 누르면 조장이 된다는 안내
+  ///
+  /// In en, this message translates to:
+  /// **'no leader yet · tap a member\'s name to make them leader'**
+  String get asnGroupLeaderTapHint;
+
+  /// 조 편집 창에서 조장은 분반 편성 화면에서 고른다는 안내
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the leader on the group assignment screen by tapping a member\'s name.'**
+  String get setupLeaderPickHint;
+
   /// 참가자 홈에서 자기가 맡은 봉사 목록의 제목
   ///
   /// In en, this message translates to:

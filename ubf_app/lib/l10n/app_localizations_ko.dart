@@ -3258,6 +3258,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asnNoGroupLeader => '조장 없음';
 
   @override
+  String asnGroupLeaderIs(String name) {
+    return '조장 $name';
+  }
+
+  @override
+  String get asnGroupLeaderTapHint => '조장 없음 · 조원 이름을 누르면 조장이 됩니다';
+
+  @override
+  String get setupLeaderPickHint => '조장은 분반 편성 화면에서 조원 이름을 눌러 정합니다.';
+
+  @override
   String get svcMineTitle => '내가 맡은 봉사';
 
   @override

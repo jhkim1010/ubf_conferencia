@@ -50,7 +50,11 @@ Map<String, dynamic> _data() => {
   ],
 };
 
-Future<void> _pump(WidgetTester tester, {required double width}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required double width,
+  Map<String, dynamic> Function() data = _data,
+}) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -58,7 +62,7 @@ Future<void> _pump(WidgetTester tester, {required double width}) async {
     ProviderScope(
       overrides: [
         programStatsProvider('p').overrideWith((_) async => null),
-        groupAssignmentsProvider('p').overrideWith((_) async => _data()),
+        groupAssignmentsProvider('p').overrideWith((_) async => data()),
       ],
       child: const MaterialApp(
         locale: Locale('ko'),
@@ -138,5 +142,33 @@ void main() {
     expect(find.text('김철수'), findsOneWidget); // 조 카드의 칩만
     expect(find.byType(Draggable<Map<String, dynamic>>), findsNothing);
     expect(find.textContaining('끌어다 놓거나'), findsNothing);
+  });
+
+  // 조장은 조원 중에서 고른다(2026-12-31). 조원 칩에 별이 붙고, 조장이
+  // 없는 조는 이름을 누르면 된다고 알려 준다.
+  testWidgets('조장: 고른 사람에 별, 없으면 누르라는 안내', (tester) async {
+    await _pump(tester, width: 1400);
+    expect(find.text('조장 없음 · 조원 이름을 누르면 조장이 됩니다'), findsOneWidget);
+    // 빈 조는 누를 사람이 없으니 안내 없이 「조장 없음」.
+    expect(find.text('조장 없음'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsNWidgets(2));
+  });
+
+  testWidgets('조장: 고른 사람은 「조장 이름」과 칩의 별로 보인다', (tester) async {
+    await _pump(
+      tester,
+      width: 1400,
+      data: () {
+        final d = _data();
+        final g1 = (d['groups'] as List).first as Map<String, dynamic>;
+        g1['leaderRegistrationId'] = 'r1';
+        g1['leader_name'] = '김철수';
+        return d;
+      },
+    );
+    expect(find.text('조장 김철수'), findsOneWidget);
+    expect(find.text('조장 없음 · 조원 이름을 누르면 조장이 됩니다'), findsNothing);
+    // 조 줄의 별 둘 + 조장 칩의 별 하나.
+    expect(find.byIcon(Icons.star), findsNWidgets(3));
   });
 }

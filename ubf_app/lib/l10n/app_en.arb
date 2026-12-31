@@ -2103,6 +2103,23 @@
   "@asnNoGroupLeader": {
     "description": "아직 조장이 없는 말씀조"
   },
+  "asnGroupLeaderIs": "Leader: {name}",
+  "@asnGroupLeaderIs": {
+    "description": "말씀조의 조장",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "asnGroupLeaderTapHint": "no leader yet · tap a member's name to make them leader",
+  "@asnGroupLeaderTapHint": {
+    "description": "조장이 없는 조 카드에서, 조원 이름을 누르면 조장이 된다는 안내"
+  },
+  "setupLeaderPickHint": "Choose the leader on the group assignment screen by tapping a member's name.",
+  "@setupLeaderPickHint": {
+    "description": "조 편집 창에서 조장은 분반 편성 화면에서 고른다는 안내"
+  },
   "svcMineTitle": "What I am helping with",
   "@svcMineTitle": {
     "description": "참가자 홈에서 자기가 맡은 봉사 목록의 제목"

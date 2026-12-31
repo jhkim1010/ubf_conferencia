@@ -273,6 +273,16 @@ const T = {
     en: 'A companion cannot lead a room',
     pt: 'Um acompanhante não pode ser o responsável do quarto',
   },
+  '동반자는 조장이 될 수 없습니다': {
+    es: 'Un acompañante no puede ser líder del grupo',
+    en: 'A companion cannot lead a group',
+    pt: 'Um acompanhante não pode ser líder do grupo',
+  },
+  '그 조에 든 사람만 조장이 될 수 있습니다': {
+    es: 'Solo un miembro del grupo puede ser su líder',
+    en: 'Only a member of the group can lead it',
+    pt: 'Só um membro do grupo pode ser o líder',
+  },
   '단체실은 같은 성별만 배정할 수 있습니다': {
     es: 'Los cuartos compartidos son de un solo género',
     en: 'Shared rooms take one gender only',
