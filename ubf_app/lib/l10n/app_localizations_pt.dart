@@ -5584,4 +5584,45 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get colRoom => 'Quarto';
+
+  @override
+  String get bioSignIn => 'Entrar com digital ou rosto';
+
+  @override
+  String get bioReasonSignIn => 'Entrar no Mana';
+
+  @override
+  String get bioReasonEnable => 'Ativar a entrada com digital ou rosto';
+
+  @override
+  String get bioPromptTitle => 'Confirme que é você';
+
+  @override
+  String get bioOfferTitle => 'Entrar com digital ou rosto da próxima vez?';
+
+  @override
+  String get bioOfferBody =>
+      'Neste aparelho você entrará com sua digital ou rosto, sem usar de novo sua conta Google ou Apple. Ao sair, isso é desativado.';
+
+  @override
+  String get bioOfferLater => 'Mais tarde';
+
+  @override
+  String get bioOfferEnable => 'Ativar';
+
+  @override
+  String get bioMenuOn => 'Ativar entrada com digital/rosto';
+
+  @override
+  String get bioMenuOff => 'Desativar entrada com digital/rosto';
+
+  @override
+  String get bioEnabled => 'Entrada com digital/rosto ativada';
+
+  @override
+  String get bioDisabled => 'Entrada com digital/rosto desativada';
+
+  @override
+  String get bioFailed =>
+      'Não foi possível entrar com digital ou rosto. Entre com Google ou Apple.';
 }

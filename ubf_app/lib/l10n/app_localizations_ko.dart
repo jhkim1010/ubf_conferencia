@@ -5449,4 +5449,44 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get colRoom => '숙소';
+
+  @override
+  String get bioSignIn => '지문·얼굴로 로그인';
+
+  @override
+  String get bioReasonSignIn => 'Mana에 로그인합니다';
+
+  @override
+  String get bioReasonEnable => '지문·얼굴 로그인을 켭니다';
+
+  @override
+  String get bioPromptTitle => '본인 확인';
+
+  @override
+  String get bioOfferTitle => '다음부터 지문·얼굴로 로그인할까요?';
+
+  @override
+  String get bioOfferBody =>
+      '이 기기에서는 구글이나 Apple 계정을 다시 넣지 않고 지문이나 얼굴로 들어옵니다. 로그아웃하면 꺼집니다.';
+
+  @override
+  String get bioOfferLater => '나중에';
+
+  @override
+  String get bioOfferEnable => '켜기';
+
+  @override
+  String get bioMenuOn => '지문·얼굴 로그인 켜기';
+
+  @override
+  String get bioMenuOff => '지문·얼굴 로그인 끄기';
+
+  @override
+  String get bioEnabled => '지문·얼굴 로그인을 켰습니다';
+
+  @override
+  String get bioDisabled => '지문·얼굴 로그인을 껐습니다';
+
+  @override
+  String get bioFailed => '지문·얼굴로 들어오지 못했습니다. 구글이나 Apple로 로그인해 주세요.';
 }

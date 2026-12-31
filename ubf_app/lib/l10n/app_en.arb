@@ -3455,5 +3455,57 @@
   "@asnMovedTo": {"placeholders": {"name": {"type": "String"}, "group": {"type": "String"}}},
   "colStudyLang": "Study language",
   "colStudyGroup": "Study group",
-  "colRoom": "Room"
+  "colRoom": "Room",
+  "bioSignIn": "Sign in with fingerprint or face",
+  "@bioSignIn": {
+    "description": "로그인 화면의 지문·얼굴 로그인 단추"
+  },
+  "bioReasonSignIn": "Sign in to Mana",
+  "@bioReasonSignIn": {
+    "description": "지문·얼굴 확인 창에 뜨는 이유(로그인)"
+  },
+  "bioReasonEnable": "Turn on fingerprint or face sign-in",
+  "@bioReasonEnable": {
+    "description": "지문·얼굴 확인 창에 뜨는 이유(켜기)"
+  },
+  "bioPromptTitle": "Confirm it's you",
+  "@bioPromptTitle": {
+    "description": "안드로이드 지문 창의 제목"
+  },
+  "bioOfferTitle": "Sign in with fingerprint or face next time?",
+  "@bioOfferTitle": {
+    "description": "로그인 뒤 한 번 묻는 창의 제목"
+  },
+  "bioOfferBody": "On this device you will get in with your fingerprint or face, without your Google or Apple account. Signing out turns it off.",
+  "@bioOfferBody": {
+    "description": "로그인 뒤 한 번 묻는 창의 설명"
+  },
+  "bioOfferLater": "Later",
+  "@bioOfferLater": {
+    "description": "묻는 창의 거절 단추"
+  },
+  "bioOfferEnable": "Turn on",
+  "@bioOfferEnable": {
+    "description": "묻는 창의 켜기 단추"
+  },
+  "bioMenuOn": "Turn on fingerprint/face sign-in",
+  "@bioMenuOn": {
+    "description": "홈 메뉴 항목(켜기)"
+  },
+  "bioMenuOff": "Turn off fingerprint/face sign-in",
+  "@bioMenuOff": {
+    "description": "홈 메뉴 항목(끄기)"
+  },
+  "bioEnabled": "Fingerprint/face sign-in is on",
+  "@bioEnabled": {
+    "description": "켠 뒤 알림"
+  },
+  "bioDisabled": "Fingerprint/face sign-in is off",
+  "@bioDisabled": {
+    "description": "끈 뒤 알림"
+  },
+  "bioFailed": "Could not sign in with fingerprint or face. Please sign in with Google or Apple.",
+  "@bioFailed": {
+    "description": "열쇠가 끝났거나 서버가 거절했을 때"
+  }
 }

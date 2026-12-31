@@ -89,6 +89,8 @@ dependencies:
   # 경로 유틸
   path_provider: ^2.1.5
   sign_in_with_apple: ^8.2.0
+  local_auth: ^3.0.4
+  local_auth_android: ^2.4.0
 
 dev_dependencies:
   flutter_test:

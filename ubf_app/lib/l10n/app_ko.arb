@@ -1650,5 +1650,18 @@
   "asnRemoveFromGroup": "조에서 빼기",
   "colStudyLang": "공부 언어",
   "colStudyGroup": "분반",
-  "colRoom": "숙소"
+  "colRoom": "숙소",
+  "bioSignIn": "지문·얼굴로 로그인",
+  "bioReasonSignIn": "Mana에 로그인합니다",
+  "bioReasonEnable": "지문·얼굴 로그인을 켭니다",
+  "bioPromptTitle": "본인 확인",
+  "bioOfferTitle": "다음부터 지문·얼굴로 로그인할까요?",
+  "bioOfferBody": "이 기기에서는 구글이나 Apple 계정을 다시 넣지 않고 지문이나 얼굴로 들어옵니다. 로그아웃하면 꺼집니다.",
+  "bioOfferLater": "나중에",
+  "bioOfferEnable": "켜기",
+  "bioMenuOn": "지문·얼굴 로그인 켜기",
+  "bioMenuOff": "지문·얼굴 로그인 끄기",
+  "bioEnabled": "지문·얼굴 로그인을 켰습니다",
+  "bioDisabled": "지문·얼굴 로그인을 껐습니다",
+  "bioFailed": "지문·얼굴로 들어오지 못했습니다. 구글이나 Apple로 로그인해 주세요."
 }

@@ -7,6 +7,9 @@ import { sql } from '../db.js';
 import { pickLanguage } from '../services/messages.js';
 import { verifyAppleToken } from '../services/apple_token.js';
 import { claimInvitedRegistrations } from '../services/admin_registration.js';
+import {
+  newSecret, hashSecret, secretMatches, expiryFrom, isExpired, cleanDeviceName,
+} from '../services/device_key.js';
 
 export { SCOPES, EVERY_SCOPE, requireScope };
 
@@ -221,6 +224,93 @@ export async function appleLogin(req, res) {
     return res.status(401).json({ error: '인증에 실패했습니다' });
   }
 }
+
+// ── 기기 열쇠 — 지문·얼굴로 로그인 (093) ─────────────────────
+//
+// 앱이 지문이나 얼굴을 확인한 뒤에만 기기 보안 저장소에서 열쇠를 꺼내 보낸다.
+// 서버는 그 확인을 볼 수 없으므로, 열쇠 자체를 "이 기기에서 이미 로그인했던
+// 사람" 의 증거로 쓴다. 그래서 원문은 저장하지 않고, 쓸 때마다 새 열쇠로
+// 바꾸며(훔친 열쇠는 한 번 쓰이면 주인 쪽 것이 무효가 되어 드러난다),
+// 90일 동안 안 쓰면 끝난다.
+
+// POST /auth/device-key { deviceName } — 로그인한 사람이 이 기기에 열쇠를 받는다.
+export async function deviceKeyEnroll(req, res) {
+  try {
+    const secret = newSecret();
+    const [row] = await sql`
+      INSERT INTO device_keys (user_id, key_hash, device_name, expires_at)
+      VALUES (${req.user.userId}, ${hashSecret(secret)},
+              ${cleanDeviceName(req.body?.deviceName)}, ${expiryFrom()})
+      RETURNING id
+    `;
+    return res.json({ keyId: row.id, secret });
+  } catch (err) {
+    console.error('기기 열쇠 발급 오류:', err.message);
+    return res.status(500).json({ error: '서버 오류' });
+  }
+}
+
+// POST /auth/device-key/login { keyId, secret } — 로그인 표를 새로 받는다.
+// 응답의 secret 이 다음에 쓸 새 열쇠다.
+export async function deviceKeyLogin(req, res) {
+  const { keyId, secret } = req.body ?? {};
+  if (typeof keyId !== 'string' || !UUID_RE.test(keyId) || typeof secret !== 'string') {
+    return res.status(401).json({ error: '인증에 실패했습니다' });
+  }
+  try {
+    const [key] = await sql`
+      SELECT k.id, k.key_hash, k.expires_at, u.id AS user_id, u.email, u.name, u.role
+        FROM device_keys k JOIN users u ON u.id = k.user_id
+       WHERE k.id = ${keyId}
+    `;
+    if (!key || !secretMatches(secret, key.key_hash)) {
+      return res.status(401).json({ error: '인증에 실패했습니다' });
+    }
+    if (isExpired(key.expires_at)) {
+      await sql`DELETE FROM device_keys WHERE id = ${key.id}`;
+      return res.status(401).json({ error: '인증에 실패했습니다' });
+    }
+    const next = newSecret();
+    // 옛 해시가 그대로일 때만 바꾼다 — 같은 열쇠로 동시에 두 번 들어오면
+    // 하나만 성공한다.
+    const changed = await sql`
+      UPDATE device_keys
+         SET key_hash = ${hashSecret(next)}, last_used_at = NOW(), expires_at = ${expiryFrom()}
+       WHERE id = ${key.id} AND key_hash = ${key.key_hash}
+       RETURNING id
+    `;
+    if (changed.length === 0) return res.status(401).json({ error: '인증에 실패했습니다' });
+
+    const user = { id: key.user_id, email: key.email, name: key.name, role: key.role };
+    const [leader] = await sql`SELECT id FROM leaders WHERE user_id = ${user.id}`;
+    const out = issueToken(user, leader);
+    console.log(`[LOGIN] 기기 열쇠 | userId=${user.id} role=${out.user.role}`);
+    return res.json({ ...out, secret: next });
+  } catch (err) {
+    console.error('기기 열쇠 로그인 오류:', err.message);
+    return res.status(401).json({ error: '인증에 실패했습니다' });
+  }
+}
+
+// DELETE /auth/device-key { keyId, secret } — 로그아웃·끄기. 로그인 표가 이미
+// 끝났어도 지울 수 있게 열쇠로 확인한다. 없거나 틀려도 같은 답을 준다.
+export async function deviceKeyRevoke(req, res) {
+  const { keyId, secret } = req.body ?? {};
+  try {
+    if (typeof keyId === 'string' && UUID_RE.test(keyId)) {
+      const [key] = await sql`SELECT key_hash FROM device_keys WHERE id = ${keyId}`;
+      if (key && secretMatches(secret, key.key_hash)) {
+        await sql`DELETE FROM device_keys WHERE id = ${keyId}`;
+      }
+    }
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('기기 열쇠 삭제 오류:', err.message);
+    return res.status(500).json({ error: '서버 오류' });
+  }
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // JWT 인증 미들웨어
 export function requireAuth(req, res, next) {

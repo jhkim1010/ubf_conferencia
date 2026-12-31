@@ -1650,5 +1650,18 @@
   "asnRemoveFromGroup": "Quitar del grupo",
   "colStudyLang": "Idioma de estudio",
   "colStudyGroup": "Grupo de estudio",
-  "colRoom": "Habitación"
+  "colRoom": "Habitación",
+  "bioSignIn": "Entrar con huella o rostro",
+  "bioReasonSignIn": "Iniciar sesión en Mana",
+  "bioReasonEnable": "Activar el ingreso con huella o rostro",
+  "bioPromptTitle": "Confirme que es usted",
+  "bioOfferTitle": "¿Entrar con huella o rostro la próxima vez?",
+  "bioOfferBody": "En este dispositivo entrará con su huella o rostro, sin volver a usar su cuenta de Google o Apple. Al cerrar sesión se desactiva.",
+  "bioOfferLater": "Más tarde",
+  "bioOfferEnable": "Activar",
+  "bioMenuOn": "Activar ingreso con huella/rostro",
+  "bioMenuOff": "Desactivar ingreso con huella/rostro",
+  "bioEnabled": "Ingreso con huella/rostro activado",
+  "bioDisabled": "Ingreso con huella/rostro desactivado",
+  "bioFailed": "No se pudo entrar con huella o rostro. Inicie sesión con Google o Apple."
 }

@@ -43,6 +43,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Mana uses the camera to scan contact-card QR codes.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Mana uses Face ID to sign you in without entering your Google or Apple account again.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mana sends your location to the organizers only when you press the SOS button, so they can find you.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

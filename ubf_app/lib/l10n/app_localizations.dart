@@ -9923,6 +9923,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Room'**
   String get colRoom;
+
+  /// 로그인 화면의 지문·얼굴 로그인 단추
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with fingerprint or face'**
+  String get bioSignIn;
+
+  /// 지문·얼굴 확인 창에 뜨는 이유(로그인)
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Mana'**
+  String get bioReasonSignIn;
+
+  /// 지문·얼굴 확인 창에 뜨는 이유(켜기)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on fingerprint or face sign-in'**
+  String get bioReasonEnable;
+
+  /// 안드로이드 지문 창의 제목
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you'**
+  String get bioPromptTitle;
+
+  /// 로그인 뒤 한 번 묻는 창의 제목
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with fingerprint or face next time?'**
+  String get bioOfferTitle;
+
+  /// 로그인 뒤 한 번 묻는 창의 설명
+  ///
+  /// In en, this message translates to:
+  /// **'On this device you will get in with your fingerprint or face, without your Google or Apple account. Signing out turns it off.'**
+  String get bioOfferBody;
+
+  /// 묻는 창의 거절 단추
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bioOfferLater;
+
+  /// 묻는 창의 켜기 단추
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get bioOfferEnable;
+
+  /// 홈 메뉴 항목(켜기)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on fingerprint/face sign-in'**
+  String get bioMenuOn;
+
+  /// 홈 메뉴 항목(끄기)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off fingerprint/face sign-in'**
+  String get bioMenuOff;
+
+  /// 켠 뒤 알림
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint/face sign-in is on'**
+  String get bioEnabled;
+
+  /// 끈 뒤 알림
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint/face sign-in is off'**
+  String get bioDisabled;
+
+  /// 열쇠가 끝났거나 서버가 거절했을 때
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in with fingerprint or face. Please sign in with Google or Apple.'**
+  String get bioFailed;
 }
 
 class _AppLocalizationsDelegate

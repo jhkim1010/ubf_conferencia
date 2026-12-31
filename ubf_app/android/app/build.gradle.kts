@@ -92,3 +92,9 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // 지문 창(local_auth)이 Android 8 이하에서 죽지 않으려면 LaunchTheme 이
+    // AppCompat 테마라야 한다(styles.xml). 그 테마가 이 라이브러리에 있다.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

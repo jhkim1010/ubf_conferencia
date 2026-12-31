@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/api_client.dart';
+import '../../../core/utils/biometric_login.dart';
 
 // 사용자 역할 (서버와 일치)
 enum UserRole { director, admin, participant }
@@ -220,6 +221,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _init();
   }
 
+  // 지문·얼굴로 로그인(2026-12-31). 취소하면 false, 서버가 열쇠를
+  // 거절하면 ApiException 이 그대로 올라간다.
+  Future<bool> signInWithBiometric({
+    required String reason,
+    required String title,
+    required String cancel,
+  }) async {
+    final ok = await BiometricLogin.signIn(
+      reason: reason,
+      title: title,
+      cancel: cancel,
+    );
+    if (ok) await _init();
+    return ok;
+  }
+
   // 본인 계정 삭제 (애플 심사 지침 5.1.1(v)). 지운 뒤 로그아웃한다.
   // 수양회를 만든 사람이면 AccountDeleteBlockedException 이 그대로 올라간다.
   Future<void> deleteAccount() async {
@@ -235,6 +252,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   // 로그아웃 — disconnect()로 계정 캐시까지 삭제해서 다른 계정으로 전환 가능
   Future<void> signOut() async {
+    // 지문·얼굴 열쇠도 지운다 — 로그아웃한 기기에 다른 사람이 지문으로
+    // 들어오면 안 된다.
+    await BiometricLogin.disable();
     try {
       await _googleSignIn.disconnect();
     } catch (_) {}

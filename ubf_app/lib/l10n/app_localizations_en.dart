@@ -5570,4 +5570,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colRoom => 'Room';
+
+  @override
+  String get bioSignIn => 'Sign in with fingerprint or face';
+
+  @override
+  String get bioReasonSignIn => 'Sign in to Mana';
+
+  @override
+  String get bioReasonEnable => 'Turn on fingerprint or face sign-in';
+
+  @override
+  String get bioPromptTitle => 'Confirm it\'s you';
+
+  @override
+  String get bioOfferTitle => 'Sign in with fingerprint or face next time?';
+
+  @override
+  String get bioOfferBody =>
+      'On this device you will get in with your fingerprint or face, without your Google or Apple account. Signing out turns it off.';
+
+  @override
+  String get bioOfferLater => 'Later';
+
+  @override
+  String get bioOfferEnable => 'Turn on';
+
+  @override
+  String get bioMenuOn => 'Turn on fingerprint/face sign-in';
+
+  @override
+  String get bioMenuOff => 'Turn off fingerprint/face sign-in';
+
+  @override
+  String get bioEnabled => 'Fingerprint/face sign-in is on';
+
+  @override
+  String get bioDisabled => 'Fingerprint/face sign-in is off';
+
+  @override
+  String get bioFailed =>
+      'Could not sign in with fingerprint or face. Please sign in with Google or Apple.';
 }

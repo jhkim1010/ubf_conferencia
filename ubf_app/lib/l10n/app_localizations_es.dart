@@ -5583,4 +5583,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get colRoom => 'Habitación';
+
+  @override
+  String get bioSignIn => 'Entrar con huella o rostro';
+
+  @override
+  String get bioReasonSignIn => 'Iniciar sesión en Mana';
+
+  @override
+  String get bioReasonEnable => 'Activar el ingreso con huella o rostro';
+
+  @override
+  String get bioPromptTitle => 'Confirme que es usted';
+
+  @override
+  String get bioOfferTitle => '¿Entrar con huella o rostro la próxima vez?';
+
+  @override
+  String get bioOfferBody =>
+      'En este dispositivo entrará con su huella o rostro, sin volver a usar su cuenta de Google o Apple. Al cerrar sesión se desactiva.';
+
+  @override
+  String get bioOfferLater => 'Más tarde';
+
+  @override
+  String get bioOfferEnable => 'Activar';
+
+  @override
+  String get bioMenuOn => 'Activar ingreso con huella/rostro';
+
+  @override
+  String get bioMenuOff => 'Desactivar ingreso con huella/rostro';
+
+  @override
+  String get bioEnabled => 'Ingreso con huella/rostro activado';
+
+  @override
+  String get bioDisabled => 'Ingreso con huella/rostro desactivado';
+
+  @override
+  String get bioFailed =>
+      'No se pudo entrar con huella o rostro. Inicie sesión con Google o Apple.';
 }

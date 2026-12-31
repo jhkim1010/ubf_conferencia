@@ -7,7 +7,10 @@ import rateLimit from 'express-rate-limit';
 import cron from 'node-cron';
 import { sql } from './db.js';
 import jwt from 'jsonwebtoken';
-import { googleLogin, appleLogin, requireAuth, effectiveRole } from './middleware/auth.js';
+import {
+  googleLogin, appleLogin, requireAuth, effectiveRole,
+  deviceKeyEnroll, deviceKeyLogin, deviceKeyRevoke,
+} from './middleware/auth.js';
 import { deleteAccount, AccountDeleteBlocked } from './services/account_delete.js';
 import { claimInvitedRegistrations } from './services/admin_registration.js';
 import { sendDailySummary } from './services/telegram.js';
@@ -125,6 +128,11 @@ app.use(apiLimiter);
 // 인증
 app.post('/auth/google', authLimiter, googleLogin);
 app.post('/auth/apple', authLimiter, appleLogin);
+// 지문·얼굴로 로그인 — 기기 열쇠(093). 받기는 로그인한 뒤에만, 쓰기·지우기는
+// 열쇠 자체로 확인한다(로그인 표가 이미 끝났을 때 쓰는 것이므로).
+app.post('/auth/device-key', authLimiter, requireAuth, deviceKeyEnroll);
+app.post('/auth/device-key/login', authLimiter, deviceKeyLogin);
+app.delete('/auth/device-key', authLimiter, deviceKeyRevoke);
 // /auth/dev-login — 개발 전용 테스트 로그인 (OAuth 생략)
 //
 // 이 엔드포인트는 **아무 이메일로나 유효한 JWT 를 발급한다.** 열려 있으면

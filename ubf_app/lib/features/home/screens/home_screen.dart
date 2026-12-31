@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/ubf_chapters.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/widgets/biometric_offer.dart';
+import '../../../core/utils/biometric_login.dart';
 import 'package:mana/l10n/app_localizations.dart';
 import '../../settings/widgets/language_picker.dart';
 
@@ -32,6 +34,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _uuidController.dispose();
     super.dispose();
+  }
+
+  // 지문·얼굴 로그인(2026-12-31). 메뉴 항목을 보일지, 켜기·끄기 중 무엇일지.
+  bool _bioOfferDone = false;
+  bool _bioAvailable = false;
+  bool _bioEnabled = false;
+
+  Future<void> _refreshBio() async {
+    final available = await BiometricLogin.available();
+    final enabled = await BiometricLogin.isEnabled();
+    if (mounted) {
+      setState(() {
+        _bioAvailable = available;
+        _bioEnabled = enabled;
+      });
+    }
   }
 
   Future<void> _confirmDeleteAccount() async {
@@ -85,6 +103,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
 
+    // 로그인 뒤 한 번 — 지문·얼굴로 로그인을 켤지 묻는다(휴대폰·태블릿).
+    if (user.isLoggedIn && !_bioOfferDone && BiometricLogin.platformSupported) {
+      _bioOfferDone = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await offerBiometricOnce(context);
+        await _refreshBio();
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTagline),
@@ -113,14 +140,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
               if (ok == true) {
                 _leaderCheckDone = false;
+                _bioOfferDone = false;
                 await ref.read(authProvider.notifier).signOut();
               }
             },
           ),
           // 계정 삭제 (애플 심사 지침 5.1.1(v)). 잘못 누르지 않게 메뉴 안에 둔다.
           PopupMenuButton<String>(
-            onSelected: (_) => _confirmDeleteAccount(),
+            onSelected: (v) async {
+              if (v == 'bio') {
+                await toggleBiometric(context);
+                await _refreshBio();
+              } else {
+                await _confirmDeleteAccount();
+              }
+            },
             itemBuilder: (_) => [
+              // 지문·얼굴 로그인 켜기·끄기. 쓸 수 없는 기기에는 안 보인다.
+              if (_bioAvailable)
+                PopupMenuItem(
+                  value: 'bio',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.fingerprint, size: 20),
+                      const SizedBox(width: 10),
+                      Text(_bioEnabled ? l10n.bioMenuOff : l10n.bioMenuOn),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 value: 'delete',
                 child: Text(

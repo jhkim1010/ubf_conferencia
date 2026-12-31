@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/utils/api_client.dart';
+import '../../../core/utils/biometric_login.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../settings/widgets/language_picker.dart';
 
@@ -17,6 +19,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isLoading = false;
   int _logoTapCount = 0;
   bool _showDevLogin = false;
+
+  // 이 기기에 지문·얼굴 열쇠가 있으면 단추를 보이고, 화면이 처음 뜰 때 한 번
+  // 바로 묻는다(2026-12-31). 로그인 표가 끝나 이 화면으로 온 사람이 단추를
+  // 찾지 않아도 되게.
+  bool _bioEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    BiometricLogin.isEnabled().then((on) {
+      if (!mounted || !on) return;
+      setState(() => _bioEnabled = true);
+      _signInWithBiometric();
+    });
+  }
+
+  Future<void> _signInWithBiometric() async {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isLoading = true);
+    try {
+      await ref
+          .read(authProvider.notifier)
+          .signInWithBiometric(
+            reason: l10n.bioReasonSignIn,
+            title: l10n.bioPromptTitle,
+            cancel: l10n.actionCancel,
+          );
+    } on ApiException catch (e) {
+      debugPrint('[AUTH] 지문·얼굴 오류: $e');
+      // 401 이면 열쇠가 지워졌다 — 단추도 거둔다.
+      final still = await BiometricLogin.isEnabled();
+      if (mounted) {
+        setState(() => _bioEnabled = still);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.bioFailed)));
+      }
+    } catch (e) {
+      debugPrint('[AUTH] 지문·얼굴 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.bioFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
@@ -149,6 +199,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const Spacer(flex: 2),
+                      // 지문·얼굴로 로그인 — 켜 둔 기기에서만.
+                      if (_bioEnabled && !_isLoading) ...[
+                        FilledButton.icon(
+                          onPressed: _signInWithBiometric,
+                          icon: const Icon(Icons.fingerprint, size: 26),
+                          label: Text(
+                            l10n.bioSignIn,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       // 구글 로그인 버튼
                       _isLoading
                           ? const CircularProgressIndicator()

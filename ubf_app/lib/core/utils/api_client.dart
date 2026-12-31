@@ -163,6 +163,43 @@ class ApiClient {
     return data;
   }
 
+  // ─── 기기 열쇠 — 지문·얼굴로 로그인(093) ─────────────────
+  //
+  // 열쇠를 언제 꺼내도 되는지(지문·얼굴 확인)는 BiometricLogin 이 정한다.
+  // 여기서는 주고받기만 한다.
+
+  /// 로그인한 사람이 이 기기 전용 열쇠를 받는다. {keyId, secret}
+  static Future<Map<String, dynamic>> enrollDeviceKey(String deviceName) async {
+    final response = await http.post(
+      _uri('/auth/device-key'),
+      headers: await _headers(),
+      body: jsonEncode({'deviceName': deviceName}),
+    );
+    return _decode(response);
+  }
+
+  /// 열쇠로 로그인한다. 로그인 표를 저장하고, 다음에 쓸 새 열쇠를 돌려준다.
+  static Future<String> loginWithDeviceKey(String keyId, String secret) async {
+    final response = await http.post(
+      _uri('/auth/device-key/login'),
+      headers: _publicHeaders,
+      body: jsonEncode({'keyId': keyId, 'secret': secret}),
+    );
+    final data = _decode(response);
+    await saveToken(data['token'] as String);
+    return data['secret'] as String;
+  }
+
+  /// 열쇠를 지운다. 로그인 표가 끝났어도 열쇠로 확인하므로 지워진다.
+  static Future<void> revokeDeviceKey(String keyId, String secret) async {
+    final response = await http.delete(
+      _uri('/auth/device-key'),
+      headers: _publicHeaders,
+      body: jsonEncode({'keyId': keyId, 'secret': secret}),
+    );
+    _decode(response);
+  }
+
   /// 본인 계정 삭제. 수양회를 만든 사람이면 409 와 reason('owner'·'director').
   static Future<void> deleteMyAccount() async {
     final r = await http.delete(_uri('/auth/me'), headers: await _headers());

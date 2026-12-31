@@ -1636,5 +1636,18 @@
   "asnRemoveFromGroup": "Tirar do grupo",
   "colStudyLang": "Idioma de estudo",
   "colStudyGroup": "Grupo de estudo",
-  "colRoom": "Quarto"
+  "colRoom": "Quarto",
+  "bioSignIn": "Entrar com digital ou rosto",
+  "bioReasonSignIn": "Entrar no Mana",
+  "bioReasonEnable": "Ativar a entrada com digital ou rosto",
+  "bioPromptTitle": "Confirme que é você",
+  "bioOfferTitle": "Entrar com digital ou rosto da próxima vez?",
+  "bioOfferBody": "Neste aparelho você entrará com sua digital ou rosto, sem usar de novo sua conta Google ou Apple. Ao sair, isso é desativado.",
+  "bioOfferLater": "Mais tarde",
+  "bioOfferEnable": "Ativar",
+  "bioMenuOn": "Ativar entrada com digital/rosto",
+  "bioMenuOff": "Desativar entrada com digital/rosto",
+  "bioEnabled": "Entrada com digital/rosto ativada",
+  "bioDisabled": "Entrada com digital/rosto desativada",
+  "bioFailed": "Não foi possível entrar com digital ou rosto. Entre com Google ou Apple."
 }
