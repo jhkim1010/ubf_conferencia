@@ -71,9 +71,15 @@ if (IS_PROD) app.set('trust proxy', 1);
 
 // ── 레이트 리밋 ──────────────────────────────────────────────
 // 인증 경로는 별도로 더 조인다. 무차별 시도와 토큰 발급 남용을 막는다.
+//
+// **실패한 시도만 센다(2026-12).** 예전에는 성공까지 IP 하나에 15분 20번이라,
+// 행사장 와이파이처럼 여럿이 한 IP 로 나가는 곳에서 스무 명째부터 로그인이
+// 막혔다. 구글 토큰·기기 열쇠(32바이트)는 맞혀 볼 수 있는 값이 아니므로,
+// 막을 것은 실패를 되풀이하는 쪽뿐이다.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: 100,
+  skipSuccessfulRequests: true,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: '시도가 너무 잦습니다. 잠시 후 다시 시도해 주세요.' },
