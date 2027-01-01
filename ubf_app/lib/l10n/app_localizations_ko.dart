@@ -3485,6 +3485,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statByStudyLang => '공부 언어별';
 
   @override
+  String get studyLangPick => '고르기';
+
+  @override
   String get statUnknown => '미기재';
 
   @override

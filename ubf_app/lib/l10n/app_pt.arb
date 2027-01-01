@@ -1060,6 +1060,7 @@
   "statByGender": "POR SEXO",
   "statByAge": "POR IDADE",
   "statByStudyLang": "POR IDIOMA DE ESTUDO",
+  "studyLangPick": "Escolher",
   "statUnknown": "Não informado",
   "statAgeUnder10": "Menos de 10",
   "statAgeDecade": "{from}–{to}",

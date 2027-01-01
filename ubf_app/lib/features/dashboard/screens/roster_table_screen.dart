@@ -795,6 +795,28 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
     }
   }
 
+  /// 한 사람의 공부 언어를 바꾼다(2027-01).
+  ///
+  /// _saveCare 와 같이 표를 다시 받지 않고 들고 있는 등록에 바로 적는다.
+  /// 동반자는 등록한 사람의 언어를 따르므로 그 줄들도 함께 바뀐다.
+  Future<void> _saveStudyLang(Map<String, dynamic> line, String code) async {
+    final reg = _src(line);
+    try {
+      await ApiClient.updateRegistrationAdmin(
+        widget.programId,
+        reg['id'] as String,
+        profile: {'studyLanguage': code},
+      );
+      if (mounted) setState(() => reg['study_languages'] = [code]);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   /// 숙박비 한 칸: "3박 · 300".
   ///
   /// 수양회 기간 안에만 머무는 사람은 낼 것이 없으므로 빈 칸으로 둔다 —
@@ -2001,7 +2023,25 @@ class _RosterTableScreenState extends ConsumerState<RosterTableScreen> {
                         ),
                       ),
                       for (var ci = 0; ci < rows[ri].length; ci++)
-                        if (_careOf(cols[ci].id) case final f?)
+                        // 공부 언어는 그 자리에서 골라 바꾼다(2027-01). 등록
+                        // 담당만 — 서버도 막는다. 동반자 줄은 등록한 사람의
+                        // 언어를 따르므로 그 줄에서 바꾼다.
+                        if (cols[ci].id == 'studyLang' &&
+                            canCancel &&
+                            data[ri][_parentKey] == null)
+                          DataCell(
+                            SizedBox(
+                              width: widths[ci],
+                              child: _StudyLangCell(
+                                key: ValueKey('${data[ri]['id']}|studyLang'),
+                                codes: data[ri]['study_languages'],
+                                hint: l10n.studyLangPick,
+                                onPick: (code) =>
+                                    _saveStudyLang(data[ri], code),
+                              ),
+                            ),
+                          )
+                        else if (_careOf(cols[ci].id) case final f?)
                           // 맞이·픽업·숙소 칸은 누르면 그 자리에서 적는다
                           // (086·087). 편집 창까지 갈 일이 아니다.
                           DataCell(
@@ -2731,6 +2771,62 @@ _CareField? _careOf(String colId) {
 ///
 /// 줄을 누르면 편집 창이 열리는데, 이 칸은 그 누름을 가로챈다 — 적으려고
 /// 누른 사람에게 창이 뜨면 안 된다.
+/// 공부 언어 콤보 상자(2027-01).
+///
+/// 하나를 고른 사람은 그 언어가 골라져 있다. 여럿 고른 사람은 표에 보이던
+/// 그대로("한국어 · Español")를 흐리게 보여 주고, 하나를 고르면 그것으로
+/// 바뀐다 — 말씀조 규칙은 여럿 고른 사람을 조에 넣지 못한다.
+class _StudyLangCell extends StatelessWidget {
+  final Object? codes;
+  final String hint;
+  final ValueChanged<String> onPick;
+
+  const _StudyLangCell({
+    super.key,
+    required this.codes,
+    required this.hint,
+    required this.onPick,
+  });
+
+  static const _langs = ['ko', 'en', 'es', 'pt'];
+
+  @override
+  Widget build(BuildContext context) {
+    final list = [
+      for (final c in (codes is List ? codes as List : const [])) '$c',
+    ];
+    final one = list.length == 1 && _langs.contains(list.first)
+        ? list.first
+        : null;
+    final now = studyLanguagesLabel(list);
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: one,
+        isDense: true,
+        isExpanded: true,
+        hint: Text(
+          now.isEmpty ? hint : now,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 15, color: Colors.grey[600]),
+        ),
+        items: [
+          for (final c in _langs)
+            DropdownMenuItem(
+              value: c,
+              child: Text(
+                studyLanguageLabel(c),
+                style: const TextStyle(fontSize: 15),
+              ),
+            ),
+        ],
+        onChanged: (c) {
+          if (c != null && c != one) onPick(c);
+        },
+      ),
+    );
+  }
+}
+
 class _InlineCareCell extends StatefulWidget {
   final String value;
   final String hint;

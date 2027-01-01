@@ -1074,6 +1074,7 @@
   "statByGender": "성별",
   "statByAge": "나이대별",
   "statByStudyLang": "공부 언어별",
+  "studyLangPick": "고르기",
   "statUnknown": "미기재",
   "statAgeUnder10": "10세 미만",
   "statAgeDecade": "{from}대",

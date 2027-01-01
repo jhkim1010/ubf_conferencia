@@ -96,6 +96,7 @@ Future<void> _open(
   RosterView view, {
   List<Map<String, dynamic>>? people,
   Size size = const Size(1600, 1200),
+  Map<String, dynamic> stats = const {},
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = size;
@@ -115,7 +116,7 @@ Future<void> _open(
             'host_country': 'AR',
           },
         ),
-        programStatsProvider('p1').overrideWith((_) async => {}),
+        programStatsProvider('p1').overrideWith((_) async => stats),
         // 식사 제한 판정은 서버가 한다 — id 만 준다.
         programMealsProvider('p1').overrideWith(
           (_) async => {
@@ -195,6 +196,38 @@ void main() {
     // 다른 보기에는 없다 — 각자 볼 것이 따로 있다.
     await _tapView(tester, '출발');
     expect(find.text('공부 언어'), findsNothing);
+  });
+
+  testWidgets('공부 언어는 콤보 상자로 고친다 — 등록한 사람 줄에만, 등록 담당만', (tester) async {
+    await _open(tester, RosterView.all);
+    final combos = find.byWidgetPredicate((w) => w is DropdownButton<String>);
+    // Paulo · Carlos · Hugo 의 줄. 동반자 Rita 는 Paulo 것을 따르므로 없다.
+    expect(combos, findsNWidgets(3));
+    // 여럿 고른 Paulo 는 고른 것이 없고, 지금 값을 흐리게 보여 준다.
+    final paulo = tester.widget<DropdownButton<String>>(combos.first);
+    expect(paulo.value, isNull);
+    expect(find.text('Português · Español'), findsNWidgets(2));
+    // 누르면 네 언어가 펼쳐진다.
+    await tester.tap(combos.first);
+    await tester.pumpAndSettle();
+    for (final l in ['한국어', 'English', 'Español', 'Português']) {
+      expect(find.text(l), findsWidgets);
+    }
+  });
+
+  testWidgets('등록 담당이 아니면 공부 언어는 글로만 보인다', (tester) async {
+    await _open(
+      tester,
+      RosterView.all,
+      stats: {
+        'myScopes': ['ledger'],
+      },
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is DropdownButton<String>),
+      findsNothing,
+    );
+    expect(find.text('Português · Español'), findsNWidgets(2));
   });
 
   testWidgets('전체 명단에 분반·숙소 칸 — 동반자는 자기 것', (tester) async {

@@ -25,6 +25,17 @@ test('성별·나이·등급은 정해진 값만', () => {
   assert.deepEqual(cleanProfile({ age: null, gender: null }).set, { age: null, gender: null });
 });
 
+test('공부 언어는 하나만, 정해진 말만 — 여럿 고른 것을 하나로 바꾼다', () => {
+  assert.deepEqual(cleanProfile({ studyLanguage: 'es' }).set, {
+    study_language: 'es', study_languages: ['es'],
+  });
+  assert.deepEqual(cleanProfile({ studyLanguage: null }).set, {
+    study_language: null, study_languages: [],
+  });
+  assert.ok(cleanProfile({ studyLanguage: 'fr' }).error);
+  assert.ok(cleanProfile({ studyLanguage: 'ko,es' }).error);
+});
+
 test('planTours: 모르는 투어·남의 동반자를 버리고, 대표자가 안 가는 투어에는 동반자를 안 넣는다', () => {
   const { selected, toursOf } = planTours({
     selected: ['t1', 't2', 'dead', 't1'],

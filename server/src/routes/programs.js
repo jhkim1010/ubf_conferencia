@@ -1546,7 +1546,7 @@ router.patch(
       `;
       if (!reg) return res.status(404).json({ error: '참가자를 찾을 수 없습니다' });
 
-      // 기본 정보 — 이름·성경 이름·나라·지부·성별·나이·전화·식사·참가비 등급.
+      // 기본 정보 — 이름·성경 이름·나라·지부·성별·나이·전화·식사·참가비 등급·공부 언어.
       // 보낸 칸만 바꾼다(services/profile_edit.js).
       let tierChanged = false;
       if (body.profile && typeof body.profile === 'object') {
@@ -1572,6 +1572,14 @@ router.patch(
               food_requirements = CASE WHEN ${on('food_requirements')}
                                        THEN ${set.food_requirements ?? null} ELSE food_requirements END,
               fee_tier = CASE WHEN ${on('fee_tier')} THEN ${set.fee_tier ?? null} ELSE fee_tier END,
+              study_language = CASE WHEN ${on('study_language')}
+                                    THEN ${set.study_language ?? null} ELSE study_language END,
+              study_languages = CASE WHEN ${on('study_languages')}
+                                     THEN ${set.study_languages ?? []}::text[] ELSE study_languages END,
+              -- 담당자가 한 사람씩 정한 언어는 본인이 고른 것으로 친다(089 의
+              -- 한꺼번에 채운 값과 다르다). 말씀조 규칙이 이 값을 따른다.
+              study_language_auto = CASE WHEN ${on('study_languages')}
+                                         THEN false ELSE study_language_auto END,
               updated_at = NOW()
             WHERE id = ${registrationId}
           `;
@@ -1622,6 +1630,7 @@ router.patch(
       const [row] = await sql`
         SELECT r.id, r.submitted, r.real_name, r.bible_name, r.country, r.branch,
                r.gender, r.age, r.phone, r.food_requirements, r.fee_tier, r.total_cost,
+               r.study_languages,
                json_build_object('status', pay.status, 'amount', pay.amount) AS payment
         FROM registrations r
         LEFT JOIN payments pay ON pay.registration_id = r.id

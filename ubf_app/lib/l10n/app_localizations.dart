@@ -6462,6 +6462,12 @@ abstract class AppLocalizations {
   /// **'BY STUDY LANGUAGE'**
   String get statByStudyLang;
 
+  /// No description provided for @studyLangPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get studyLangPick;
+
   /// Row for people who did not fill this in
   ///
   /// In en, this message translates to:

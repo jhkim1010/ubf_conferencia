@@ -3574,6 +3574,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statByStudyLang => 'POR IDIOMA DE ESTUDO';
 
   @override
+  String get studyLangPick => 'Escolher';
+
+  @override
   String get statUnknown => 'Não informado';
 
   @override

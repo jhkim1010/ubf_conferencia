@@ -9,6 +9,9 @@
 //
 // DB 도 HTTP 도 쓰지 않는다. test/profile_edit.test.js 로 그대로 확인한다.
 
+/// 고를 수 있는 공부 언어 — 등록 화면(study_language_step)과 같다.
+const STUDY_LANGS = new Set(['ko', 'en', 'es', 'pt']);
+
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o ?? {}, k);
 
 function text(v) {
@@ -53,6 +56,17 @@ export function cleanProfile(body) {
       }
       set.age = n;
     }
+  }
+  // 공부 언어(2027-01) — 담당자는 하나만 고른다. 여럿 고른 사람은 말씀조
+  // 규칙이 조를 정하지 못하므로, 담당자가 하나로 정해 주는 길이다.
+  // null 이면 비운다.
+  if (has(b, 'studyLanguage')) {
+    const l = text(b.studyLanguage);
+    if (l !== null && !STUDY_LANGS.has(l)) {
+      return { set: {}, error: '값이 올바르지 않습니다' };
+    }
+    set.study_language = l;
+    set.study_languages = l ? [l] : [];
   }
   if (has(b, 'feeTier')) {
     const t = text(b.feeTier);
