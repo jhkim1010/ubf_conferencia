@@ -13,6 +13,14 @@ import '../../../core/utils/study_language.dart';
 // 서버(GET /assignments/:programId/mine)가 나를 뺀 이름만 준다 — 연락처는
 // 주지 않는다. 방도 조도 아직 없으면 그리지 않는다.
 
+/// 방의 층(2027-01). 숫자만 적었으면 「3층」처럼 말로, 「PB」·「3층」처럼
+/// 글자가 섞였으면 적은 그대로. 비었으면 ''.
+String floorLabel(AppLocalizations l10n, Object? floor) {
+  final f = floor == null ? '' : '$floor'.trim();
+  if (f.isEmpty) return '';
+  return RegExp(r'^\d+$').hasMatch(f) ? l10n.rtFloor(f) : f;
+}
+
 const _ink = Color(0xFF1E3257);
 const _muted = Color(0xFF5A6275);
 const _roomTint = Color(0xFFF5F6FA);
@@ -48,15 +56,19 @@ class _MyPeopleCardState extends State<MyPeopleCard> {
     if (room == null && group == null) return const SizedBox.shrink();
 
     final lang = studyLanguageLabel(group?['language'] as String?);
+    // 숙소 위치 — 방 단추에 층을 붙인다. 분반 장소는 단추 밑에 한 줄로.
+    final floor = floorLabel(l10n, room?['floor']);
+    final place = _text(group?['location']);
     final buttons = <Widget>[
       if (room != null)
         Expanded(
           child: _TwiceButton(
             icon: Icons.bed_outlined,
             label: _text(room['name']),
+            extra: floor.isEmpty ? null : '($floor)',
             color: _ink,
             open: _roomOpen,
-            semantics: '${l10n.rtRoom} ${_text(room['name'])}',
+            semantics: '${l10n.rtRoom} ${_text(room['name'])} $floor'.trim(),
             onToggle: () => setState(() => _roomOpen = !_roomOpen),
           ),
         ),
@@ -85,6 +97,26 @@ class _MyPeopleCardState extends State<MyPeopleCard> {
             ],
           ],
         ),
+        if (group != null && place.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.place_outlined, size: 16, color: _group),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  l10n.rtGroupMeetsAt(place),
+                  style: const TextStyle(
+                    color: _group,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 6),
         Text(
           l10n.rtTapTwiceHint,

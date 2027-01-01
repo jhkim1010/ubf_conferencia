@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/study_language.dart';
+import '../../home/widgets/my_home_button.dart';
 import '../../../core/constants/admin_scopes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,6 +150,9 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // 공동 관리자는 앱을 켜면 이 화면으로 곧장 온다(059). 휴대폰에서는
+            // 여기에도 「나의 첫 화면 보기」를 둔다(2027-01).
+            const MyHomeButton(padding: EdgeInsets.only(bottom: 16)),
             // 통계 카드 그리드
             statsAsync.when(
               loading: () => const LinearProgressIndicator(),

@@ -9252,6 +9252,42 @@ abstract class AppLocalizations {
   /// **'Sharing the room'**
   String get rtRoommates;
 
+  /// No description provided for @rtFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor {floor}'**
+  String rtFloor(String floor);
+
+  /// No description provided for @rtGroupMeetsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Group meets at: {place}'**
+  String rtGroupMeetsAt(String place);
+
+  /// No description provided for @myHomeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View my home screen'**
+  String get myHomeButton;
+
+  /// No description provided for @myHomeButtonSub.
+  ///
+  /// In en, this message translates to:
+  /// **'My retreat schedule, group and room'**
+  String get myHomeButtonSub;
+
+  /// No description provided for @myHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My home screen'**
+  String get myHomeTitle;
+
+  /// No description provided for @myHomeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not registered for an upcoming retreat yet.'**
+  String get myHomeEmpty;
+
   /// No description provided for @rtRoomAlone.
   ///
   /// In en, this message translates to:

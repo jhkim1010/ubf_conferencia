@@ -392,7 +392,13 @@ class _InfoTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final room = (mine?['room'] as Map?)?['name'] as String?;
+    // 방 칸에 층도 붙인다(2027-01) — 「302호 · 3층」.
+    final roomMap = mine?['room'] as Map?;
+    final floor = floorLabel(l10n, roomMap?['floor']);
+    final roomName = roomMap?['name'] as String?;
+    final room = roomName == null
+        ? null
+        : [roomName, floor].where((x) => x.isNotEmpty).join(' · ');
     final group = (mine?['group'] as Map?)?['name'] as String?;
     final services = ((mine?['services'] as List?) ?? const [])
         .whereType<Map>()

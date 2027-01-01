@@ -5068,6 +5068,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rtRoommates => '같은 방을 쓰는 분';
 
   @override
+  String rtFloor(String floor) {
+    return '$floor층';
+  }
+
+  @override
+  String rtGroupMeetsAt(String place) {
+    return '분반 장소: $place';
+  }
+
+  @override
+  String get myHomeButton => '나의 첫 화면 보기';
+
+  @override
+  String get myHomeButtonSub => '내 수양회 프로그램 · 분반 · 숙소';
+
+  @override
+  String get myHomeTitle => '나의 첫 화면';
+
+  @override
+  String get myHomeEmpty => '아직 등록한 수양회가 없습니다.';
+
+  @override
   String get rtRoomAlone => '아직 같은 방에 배정된 분이 없습니다';
 
   @override

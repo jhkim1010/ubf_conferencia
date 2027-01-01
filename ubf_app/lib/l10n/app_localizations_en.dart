@@ -5182,6 +5182,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rtRoommates => 'Sharing the room';
 
   @override
+  String rtFloor(String floor) {
+    return 'Floor $floor';
+  }
+
+  @override
+  String rtGroupMeetsAt(String place) {
+    return 'Group meets at: $place';
+  }
+
+  @override
+  String get myHomeButton => 'View my home screen';
+
+  @override
+  String get myHomeButtonSub => 'My retreat schedule, group and room';
+
+  @override
+  String get myHomeTitle => 'My home screen';
+
+  @override
+  String get myHomeEmpty =>
+      'You have not registered for an upcoming retreat yet.';
+
+  @override
   String get rtRoomAlone => 'No one else is in this room yet';
 
   @override

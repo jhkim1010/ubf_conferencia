@@ -5196,6 +5196,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get rtRoommates => 'Dividem o quarto';
 
   @override
+  String rtFloor(String floor) {
+    return 'Andar $floor';
+  }
+
+  @override
+  String rtGroupMeetsAt(String place) {
+    return 'Local do grupo: $place';
+  }
+
+  @override
+  String get myHomeButton => 'Ver minha tela inicial';
+
+  @override
+  String get myHomeButtonSub => 'Meu programa, grupo e quarto';
+
+  @override
+  String get myHomeTitle => 'Minha tela inicial';
+
+  @override
+  String get myHomeEmpty => 'Você ainda não se inscreveu em um retiro próximo.';
+
+  @override
   String get rtRoomAlone => 'Ainda não há mais ninguém neste quarto';
 
   @override

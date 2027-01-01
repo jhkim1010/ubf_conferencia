@@ -14,6 +14,7 @@ import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/profile_setup_screen.dart';
 import 'features/home/screens/home_screen.dart';
+import 'features/home/screens/my_home_screen.dart';
 import 'features/program/screens/become_leader_screen.dart';
 import 'features/program/screens/ledger_screen.dart';
 import 'features/program/screens/create_program_screen.dart';
@@ -120,6 +121,8 @@ class _UbfAppState extends ConsumerState<UbfApp> {
               BecomeLeaderScreen(chapterInfo: s.extra as Map<String, dynamic>?),
         ),
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+        // 관리자가 참석자로서 보는 홈(2027-01) — 휴대폰 관리자 화면 맨 위 단추.
+        GoRoute(path: '/my-home', builder: (_, _) => const MyHomeScreen()),
         GoRoute(
           path: '/leader/create-program',
           builder: (_, _) => const CreateProgramScreen(),

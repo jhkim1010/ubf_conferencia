@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../../registration/widgets/my_registration_card.dart';
 import '../../retreat/widgets/retreat_now_section.dart';
 import '../widgets/announcement_inbox.dart';
+import '../widgets/my_home_button.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/service_role_label.dart';
 import '../../assignment/providers/assignment_provider.dart';
@@ -304,6 +305,8 @@ class _DirectorHomeView extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 휴대폰에서만 — 관리자 화면은 그대로 두고 맨 위에 얹는다(2027-01).
+          const MyHomeButton(padding: EdgeInsets.only(bottom: 12)),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -453,6 +456,8 @@ class _LeaderHomeViewState extends ConsumerState<_LeaderHomeView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 휴대폰에서만 — 관리자 화면은 그대로 두고 맨 위에 얹는다(2027-01).
+          const MyHomeButton(padding: EdgeInsets.only(bottom: 12)),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),

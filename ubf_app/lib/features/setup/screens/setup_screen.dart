@@ -429,7 +429,8 @@ class _RoomTile extends StatelessWidget {
     );
   }
 
-  /// 이름·정원·여유 자리를 고친다.
+  /// 이름·층·정원·여유 자리를 고친다. 층은 참석자 홈에 숙소 위치로
+  /// 나간다(2027-01) — 만들 때 안 적은 방에도 나중에 넣을 수 있어야 한다.
   ///
   /// 유형과 성별은 여기서 바꾸지 않는다 — 단체실을 부부실로 바꾸면 이미
   /// 그 방에 든 사람들의 혼숙 방침이 깨진다. 그런 경우는 방을 새로 만드는
@@ -437,6 +438,7 @@ class _RoomTile extends StatelessWidget {
   Future<void> _edit(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final nameCtrl = TextEditingController(text: '${room['name'] ?? ''}');
+    final floorCtrl = TextEditingController(text: '${room['floor'] ?? ''}');
     final capCtrl = TextEditingController(
       text: '${(room['capacity'] as num?)?.toInt() ?? 0}',
     );
@@ -454,6 +456,11 @@ class _RoomTile extends StatelessWidget {
             TextField(
               controller: nameCtrl,
               decoration: InputDecoration(labelText: l10n.setupRoomsMadeName),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: floorCtrl,
+              decoration: InputDecoration(labelText: l10n.setupFloor),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -496,6 +503,9 @@ class _RoomTile extends StatelessWidget {
     try {
       await ApiClient.updateRoom(programId, room['id'] as String, {
         'name': nameCtrl.text.trim(),
+        // 비우면 '' 로 보낸다 — 서버는 null 이면 그대로 두므로, 지운 층이
+        // 남지 않게 빈 글로 덮는다.
+        'floor': floorCtrl.text.trim(),
         'capacity': cap,
         'extraCapacity': int.tryParse(extraCtrl.text.trim()) ?? 0,
       });

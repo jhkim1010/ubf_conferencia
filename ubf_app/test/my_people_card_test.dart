@@ -44,7 +44,7 @@ void main() {
   testWidgets('처음에는 방 번호와 조 번호(언어)만, 이름은 접혀 있다', (tester) async {
     await tester.pumpWidget(_wrap(_full));
     await tester.pumpAndSettle();
-    expect(find.text('302호'), findsOneWidget);
+    expect(find.text('302호 (3층)'), findsOneWidget);
     expect(find.text('9조 (Español)'), findsOneWidget);
     expect(find.text('단추를 두 번 누르면 같이 쓰는 사람·조원이 보입니다'), findsOneWidget);
     expect(find.text('David Kim'), findsNothing);
@@ -56,7 +56,7 @@ void main() {
   testWidgets('두 번 누르면 펼치고 다시 두 번이면 접는다 — 방과 조는 따로', (tester) async {
     await tester.pumpWidget(_wrap(_full));
     await tester.pumpAndSettle();
-    await _twice(tester, find.text('302호'));
+    await _twice(tester, find.text('302호 (3층)'));
     expect(find.text('David Kim'), findsOneWidget);
     expect(find.text('Joy Kim'), findsOneWidget);
     expect(find.text('André Kim'), findsNothing);
@@ -65,7 +65,7 @@ void main() {
     expect(find.text('André Kim'), findsOneWidget);
     expect(find.text('Joseph'), findsOneWidget);
 
-    await _twice(tester, find.text('302호'));
+    await _twice(tester, find.text('302호 (3층)'));
     expect(find.text('David Kim'), findsNothing);
     expect(find.text('André Kim'), findsOneWidget);
   });
@@ -73,7 +73,7 @@ void main() {
   testWidgets('한 번 누르기로는 열리지 않는다', (tester) async {
     await tester.pumpWidget(_wrap(_full));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('302호'));
+    await tester.tap(find.text('302호 (3층)'));
     await tester.pumpAndSettle();
     expect(find.text('David Kim'), findsNothing);
   });
@@ -98,5 +98,34 @@ void main() {
     expect(find.byType(Row), findsNothing);
     await tester.pumpWidget(_wrap(null));
     expect(find.byType(Row), findsNothing);
+  });
+
+  testWidgets('층은 말로, 글자가 섞이면 그대로 — 분반 장소는 단추 밑에', (tester) async {
+    await tester.pumpWidget(
+      _wrap({
+        'room': {'name': 'Hab. 4', 'floor': 'PB', 'roommates': []},
+        'group': {
+          'name': '2조',
+          'language': 'ko',
+          'location': 'Salón B',
+          'members': [],
+        },
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hab. 4 (PB)'), findsOneWidget);
+    expect(find.text('분반 장소: Salón B'), findsOneWidget);
+  });
+
+  testWidgets('층·장소가 비었으면 붙이지 않는다', (tester) async {
+    await tester.pumpWidget(
+      _wrap({
+        'room': {'name': 'Hab. 4', 'floor': '', 'roommates': []},
+        'group': {'name': '2조', 'location': null, 'members': []},
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hab. 4'), findsOneWidget);
+    expect(find.textContaining('분반 장소'), findsNothing);
   });
 }

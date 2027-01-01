@@ -85,15 +85,15 @@ void main() {
       _app(const RetreatNowSection(), _home(published: true, mine: _mine)),
     );
     await tester.pumpAndSettle();
-    // 방 번호·조 번호만 단추로. 이름은 접혀 있다.
-    expect(find.text('101'), findsOneWidget);
+    // 방 번호(층)·조 번호만 단추로. 이름은 접혀 있다.
+    expect(find.text('101 (1층)'), findsOneWidget);
     expect(find.text('3조'), findsOneWidget);
     expect(find.text('Luis'), findsNothing);
     expect(find.text('변경을 요구합니다'), findsOneWidget);
     // 단추를 두 번 누르면 같이 쓰는 사람이 펼쳐지고, 다시 두 번이면 접힌다.
-    await _twice(tester, find.text('101'));
+    await _twice(tester, find.text('101 (1층)'));
     expect(find.text('Luis'), findsOneWidget);
-    await _twice(tester, find.text('101'));
+    await _twice(tester, find.text('101 (1층)'));
     expect(find.text('Luis'), findsNothing);
   });
 
